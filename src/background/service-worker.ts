@@ -897,13 +897,27 @@ async function broadcastProviderEvent(
   data: unknown,
   namespace: "evm" | "tron" = "evm",
 ): Promise<void> {
-  const tabs = await chrome.tabs.query({});
+  // Deliver provider events ONLY to tabs whose origin is an actively CONNECTED
+  // site. Sending to every tab leaked the wallet's full multi-account address
+  // set (e.g. simpl_accountsChanged / accountsChanged) to any background page
+  // that merely embeds the inpage provider. Per EIP-1193 an unconnected dApp has
+  // no accounts, so no account/chain event is due to it. Connected dApps are
+  // unaffected — they keep receiving events. (Permissions read once, not per tab.)
+  const [tabs, perms] = await Promise.all([chrome.tabs.query({}), readPermissions()]);
+  const now = Date.now();
   for (const tab of tabs) {
-    if (tab.id !== undefined) {
-      chrome.tabs
-        .sendMessage(tab.id, { type: "SIMPL_PROVIDER_EVENT", event, data, namespace })
-        .catch(() => {});
+    if (tab.id === undefined || !tab.url) continue;
+    let origin: string;
+    try {
+      origin = new URL(tab.url).origin;
+    } catch {
+      continue;
     }
+    const perm = findByOrigin(perms, origin);
+    if (!perm || !isPermissionActive(perm, now)) continue;
+    chrome.tabs
+      .sendMessage(tab.id, { type: "SIMPL_PROVIDER_EVENT", event, data, namespace })
+      .catch(() => {});
   }
 }
 
