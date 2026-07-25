@@ -10,6 +10,7 @@
     "check:accounts": "tsx scripts/check-accounts.ts",
     "check:vault": "tsx scripts/check-vault.ts",
     "check:storage": "tsx scripts/check-storage.ts",
+  "check:address-book": "tsx scripts/check-address-book.ts",
     "check:reset": "tsx scripts/check-reset.ts",
     "check:balance": "tsx scripts/check-balance.ts",
     "check:wallet": "tsx scripts/check-wallet.ts",
