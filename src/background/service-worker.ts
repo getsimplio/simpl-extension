@@ -20,6 +20,7 @@ import {
   hasAccountPermission,
   hasChainPermission,
   getPermittedAddresses,
+  withSelectedAccountFirst,
   grantConnectedSitePermission,
   touchConnectedSitePermission,
   appendAuditEvent,
@@ -963,7 +964,7 @@ async function handleDappRequest(
         const permitted = perm
           ? getPermittedAddresses(perm, "evm").filter((a) => walletAddrs.has(a.toLowerCase()))
           : [];
-        sendResponse({ ok: true, result: permitted });
+        sendResponse({ ok: true, result: withSelectedAccountFirst(permitted, address) });
         return;
       }
 
@@ -991,7 +992,7 @@ async function handleDappRequest(
           await writePermissions(
             touchConnectedSitePermission(await readPermissions(), { origin }, new Date().toISOString()),
           );
-          sendResponse({ ok: true, result: permitted });
+          sendResponse({ ok: true, result: withSelectedAccountFirst(permitted, address) });
           return;
         }
 

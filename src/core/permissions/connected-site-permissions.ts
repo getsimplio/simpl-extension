@@ -225,6 +225,31 @@ export function getPermittedAddresses(
     .map((a) => a.address);
 }
 
+/**
+ * Reorder a permitted-address list so the wallet's CURRENTLY SELECTED account
+ * comes first, when the origin is authorized for it.
+ *
+ * Per EIP-1193 `eth_accounts[0]` is the active account — dApps key their whole
+ * UI on it. Permissions are stored in grant order and approving a
+ * `simpl_switchAccount` APPENDS the newly-selected account, so index 0 stayed
+ * pinned to whichever account the site first connected with and no dApp ever
+ * observed an account switch.
+ *
+ * Ordering ONLY: never adds, removes, or exposes an address the origin was not
+ * already granted. A selected account the origin cannot use leaves the list
+ * untouched, so an unpermitted address can never reach index 0.
+ */
+export function withSelectedAccountFirst(
+  permitted: string[],
+  selected: string | null | undefined,
+): string[] {
+  if (!selected) return permitted;
+  const idx = permitted.findIndex((a) => a.toLowerCase() === selected.toLowerCase());
+  if (idx <= 0) return permitted;
+  const active = permitted[idx] as string;
+  return [active, ...permitted.slice(0, idx), ...permitted.slice(idx + 1)];
+}
+
 // ── lookups ──────────────────────────────────────────────────────────────────
 
 export function findByOrigin(

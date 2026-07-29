@@ -16,6 +16,7 @@ import {
   hasChainPermission,
   hasMethodPermission,
   getPermittedAddresses,
+  withSelectedAccountFirst,
   findByOrigin,
   findByTopic,
   grantConnectedSitePermission,
@@ -97,6 +98,36 @@ check("hasChainPermission false for other chain", !hasChainPermission(perm, { na
 check("hasMethodPermission true", hasMethodPermission(perm, "personal_sign"));
 check("hasMethodPermission false", !hasMethodPermission(perm, "eth_sendTransaction"));
 check("getPermittedAddresses returns evm addr", getPermittedAddresses(perm, "evm").length === 1);
+
+// ── Active-account ordering (eth_accounts[0] must be the SELECTED account) ───
+// Regression: permissions are stored in grant order and a simpl_switchAccount
+// approval APPENDS the new account, so index 0 stayed pinned to the account the
+// site first connected with — dApps never observed an account switch.
+console.log("\nActive-account ordering:");
+const A = "0xAAaAaA00000000000000000000000000000000aa";
+const B = "0xBbBbBb00000000000000000000000000000000bb";
+const C = "0xCcCcCc00000000000000000000000000000000cc";
+const granted = [A, B, C];
+
+check("selected account moves to index 0", withSelectedAccountFirst(granted, C)[0] === C);
+check("relative order of the rest is preserved",
+  withSelectedAccountFirst(granted, C).join() === [C, A, B].join());
+check("no address is added or dropped",
+  withSelectedAccountFirst(granted, C).length === granted.length &&
+    granted.every((a) => withSelectedAccountFirst(granted, C).includes(a)));
+check("input array is not mutated", granted.join() === [A, B, C].join());
+check("selected already first → unchanged",
+  withSelectedAccountFirst(granted, A).join() === granted.join());
+check("address casing is ignored when matching",
+  withSelectedAccountFirst(granted, B.toUpperCase())[0] === B);
+check("returns the PERMITTED casing, not the caller's",
+  withSelectedAccountFirst(granted, B.toUpperCase())[0] !== B.toUpperCase());
+check("UNPERMITTED selected account never reaches index 0",
+  withSelectedAccountFirst(granted, "0xDdDdDd00000000000000000000000000000000dd").join() ===
+    granted.join());
+check("locked wallet (no selection) → unchanged", withSelectedAccountFirst(granted, null).join() === granted.join());
+check("undefined selection → unchanged", withSelectedAccountFirst(granted, undefined).join() === granted.join());
+check("empty permission list stays empty", withSelectedAccountFirst([], A).length === 0);
 
 // ── Expiry / active ─────────────────────────────────────────────────────────
 console.log("\nExpiry / active:");
