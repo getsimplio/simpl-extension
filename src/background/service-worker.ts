@@ -596,9 +596,10 @@ type DappPendingApproval = {
     | "switch_account"
     | "transaction"
     | "tron_connect"
-    | "tron_sign";
-  // "tron" for TRON-namespace requests, "evm" (default) otherwise.
-  namespace?: "evm" | "tron";
+    | "tron_sign"
+    | "solana_sign";
+  // "tron"/"solana" for those namespaces' requests, "evm" (default) otherwise.
+  namespace?: "evm" | "tron" | "solana";
   signingParams?: { method: string; params: unknown[] };
   switchChainId?: number;
   // Target account for an explicit-approval simpl_switchAccount request.
@@ -616,6 +617,10 @@ type DappPendingApproval = {
   tronAddress?: string;
   tronAddressHex?: string;
   tronTransaction?: unknown;
+  // Solana sign context: the account's base58 address + the base64 unsigned
+  // Jupiter/Simpl-API swap transaction to sign.
+  solanaAddress?: string;
+  solanaTransactionBase64?: string;
   resolve: (result: unknown) => void;
   reject: (error: { code: number; message: string }) => void;
 };
@@ -1596,8 +1601,96 @@ async function handleTronDappRequest(
   }
 }
 
-// Route dApp RPC requests from content scripts. TRON-namespace requests go to
-// the TRON-specific handler; everything else uses the EVM handler.
+// Solana-namespace dApp requests (first-party surfaces like the SIMPL dashboard).
+// Answers solana_accounts silently and gates solana_signTransaction behind the
+// same per-signature approval popup as every other signing path. Solana signing
+// reuses the SAME connection as the EVM provider — the dashboard connects once
+// (eth_requestAccounts) and can then request a Solana signature. Only the
+// public base58 address is ever returned; key material stays in the wallet
+// service. Used to execute Jupiter swaps built by getsimpl-api (the wallet
+// signs the unsigned base64 tx; /v1/solana/swap/execute broadcasts it).
+async function handleSolanaDappRequest(
+  message: { method: string; params: unknown[]; origin: string },
+  sendResponse: (response: unknown) => void,
+): Promise<void> {
+  const { method, origin } = message;
+
+  const getInfo = () =>
+    walletService.getSelectedSolanaAccountInfo().catch(() => null);
+
+  try {
+    switch (method) {
+      // Silent: connected account's Solana address, else [].
+      case "solana_accounts": {
+        if (!(await getDappConnectionForOrigin(origin))) {
+          sendResponse({ ok: true, result: [] });
+          return;
+        }
+        const info = await getInfo();
+        sendResponse({ ok: true, result: info ? [info.base58] : [] });
+        return;
+      }
+
+      case "solana_signTransaction": {
+        if (!(await getDappConnectionForOrigin(origin))) {
+          sendResponse({
+            ok: false,
+            error: { code: 4100, message: "Unauthorized. Connect the site first." },
+          });
+          return;
+        }
+
+        const info = await getInfo();
+        if (!info) {
+          sendResponse({
+            ok: false,
+            error: { code: 4900, message: "Wallet is locked or has no Solana account." },
+          });
+          return;
+        }
+
+        const tx = message.params[0];
+        if (typeof tx !== "string" || tx.length === 0) {
+          sendResponse({
+            ok: false,
+            error: { code: -32602, message: "Invalid Solana transaction (expected a base64 string)." },
+          });
+          return;
+        }
+
+        const approvalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+        pendingDappApprovals.set(approvalId, {
+          id: approvalId,
+          origin,
+          kind: "solana_sign",
+          namespace: "solana",
+          solanaAddress: info.base58,
+          solanaTransactionBase64: tx,
+          resolve: (result) => sendResponse({ ok: true, result }),
+          reject: (error) => sendResponse({ ok: false, error }),
+        });
+        await openDappApprovalWindow(approvalId);
+        return;
+      }
+
+      default: {
+        sendResponse({
+          ok: false,
+          error: { code: 4200, message: `Method not supported: ${method}` },
+        });
+        return;
+      }
+    }
+  } catch (err) {
+    sendResponse({
+      ok: false,
+      error: { code: -32603, message: getErrorMessage(err) },
+    });
+  }
+}
+
+// Route dApp RPC requests from content scripts. TRON/Solana-namespace requests
+// go to their specific handlers; everything else uses the EVM handler.
 chrome.runtime.onMessage.addListener(
   (message: any, sender, sendResponse: (response: unknown) => void) => {
     if (message?.type !== "SIMPL_DAPP_REQUEST") return false;
@@ -1610,6 +1703,8 @@ chrome.runtime.onMessage.addListener(
 
     if (message.namespace === "tron") {
       void handleTronDappRequest(request, sendResponse);
+    } else if (message.namespace === "solana") {
+      void handleSolanaDappRequest(request, sendResponse);
     } else {
       void handleDappRequest(request, sendResponse);
     }
@@ -1698,6 +1793,14 @@ chrome.runtime.onMessage.addListener(
                     : {}),
                 }
               : {}),
+            // Solana sign: override with the base58 address + Solana label (the
+            // popup must never show a 0x address for a Solana swap).
+            ...(pending.namespace === "solana"
+              ? {
+                  address: pending.solanaAddress ?? null,
+                  network: "Solana",
+                }
+              : {}),
           },
         });
       })
@@ -1766,6 +1869,14 @@ chrome.runtime.onMessage.addListener(
           pendingDappApprovals.delete(id);
           void auditLog({ type: "method_approved", at: new Date().toISOString(), origin: pending.origin, method: "tron_sign" });
           pending.resolve(signed);
+        } else if (pending.kind === "solana_sign") {
+          const { signedTransaction } = await walletService.signSolanaDappTransaction({
+            transactionBase64: pending.solanaTransactionBase64 ?? "",
+            password,
+          });
+          pendingDappApprovals.delete(id);
+          void auditLog({ type: "method_approved", at: new Date().toISOString(), origin: pending.origin, method: "solana_signTransaction" });
+          pending.resolve(signedTransaction);
         } else if (pending.kind === "personal_sign") {
           const result = await walletService.signSelectedPersonalMessage({
             params: pending.signingParams?.params ?? [],

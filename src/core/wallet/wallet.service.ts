@@ -3099,6 +3099,62 @@ export class WalletService {
     );
   }
 
+  // The selected account's Solana address (base58) for a connected dApp — used
+  // by the injected provider to answer solana_accounts. Returns null when the
+  // wallet is locked or the account has no Solana key (watch-only / private-key
+  // import). Public address only — never key material.
+  async getSelectedSolanaAccountInfo(
+    password?: string,
+  ): Promise<{ base58: string } | null> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    try {
+      const base58 = await this.ensureSolanaAddressForAccount(
+        walletState,
+        account,
+        password,
+      );
+      return { base58 };
+    } catch {
+      return null;
+    }
+  }
+
+  // Sign a dApp-supplied Simpl-API/Jupiter swap transaction (base64 unsigned
+  // VersionedTransaction) with the selected account's Solana key and return the
+  // SIGNED base64 for /v1/solana/swap/execute. It is intentionally NOT broadcast
+  // — the /execute endpoint broadcasts server-side. Unlike
+  // signSelectedSolanaSwapTransaction (the in-popup flow), this does NOT require
+  // the wallet's active network to be Solana: a dApp swap picks its chain
+  // independently of the popup's selected network. Reuses the SAME Solana key
+  // derivation and local signer — the secret key never leaves the wallet service.
+  async signSolanaDappTransaction(input: {
+    transactionBase64: string;
+    password?: string;
+  }): Promise<{ signedTransaction: string; address: string }> {
+    const walletState = await this.storage.getWalletState();
+    const selectedAccount = this.getRequiredSelectedAccount(walletState);
+
+    if (selectedAccount.type === "watch") {
+      throw new Error("Watch-only wallet cannot sign transactions.");
+    }
+
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(
+      input.password,
+    );
+    const material = this.deriveSolanaMaterialForAccount(
+      selectedAccount,
+      payload,
+    );
+
+    const signedTransaction = signSolanaSwapTransaction({
+      transactionBase64: input.transactionBase64,
+      fromSecretKey: material.secretKey,
+    });
+
+    return { signedTransaction, address: material.address };
+  }
+
   // Sign a dApp-supplied message (tron_signMessage) with the selected account's
   // TRON key. Local ECDSA only — never broadcast. Returns the hex signature.
   // The private key is derived inside the signing layer and never returned,

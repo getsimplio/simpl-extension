@@ -61,8 +61,9 @@ type PendingData = {
     | "switch_account"
     | "transaction"
     | "tron_connect"
-    | "tron_sign";
-  // Human network label provided for TRON (e.g. "TRON Mainnet").
+    | "tron_sign"
+    | "solana_sign";
+  // Human network label provided for TRON (e.g. "TRON Mainnet") / Solana.
   network?: string;
   chainIdHex?: string;
   displayMessage?: string;
@@ -521,7 +522,7 @@ export default function DappApprovalPage() {
     if (state.status !== "ready") return;
     setWorking(true);
     setErrorMsg("");
-    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign";
+    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign" || state.data.kind === "solana_sign";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (chrome as any).runtime.sendMessage(
       {
@@ -1270,6 +1271,72 @@ export default function DappApprovalPage() {
           </ApprovalCard>
 
           <OriginNotice domain={domain} method="tron_signTransaction" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.sign")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={!password.trim()}
+        />
+      </Shell>
+    );
+  }
+
+  // ── solana_sign ──
+
+  if (kind === "solana_sign") {
+    return (
+      <Shell>
+        <ApprovalHeader title="Sign Solana swap" onClose={reject} disabled={working} />
+        <ScrollSection>
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={{
+              width: 46, height: 46, borderRadius: 15,
+              background: C.cardBg, border: `1px solid ${C.cardBorder}`,
+              display: "grid", placeItems: "center", fontSize: 22,
+            }}>
+              ◎
+            </div>
+            <div style={{ display: "grid", gap: 7 }}>
+              <h1 style={{
+                margin: 0, fontSize: 24, lineHeight: "27px",
+                letterSpacing: "-0.055em", fontWeight: 880,
+              }}>
+                Sign Solana swap
+              </h1>
+              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
+                {domain} is requesting a signature to complete a Solana swap. Review and sign in your wallet — the transaction is only broadcast after you approve.
+              </p>
+            </div>
+          </div>
+
+          <ApprovalCard>
+            <AccountRow address={data.address!} />
+
+            <PreviewBox title={t("approval.transaction")}>
+              <div style={{ display: "grid", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
+                  <span style={{ color: C.fgMuted }}>{t("common.network")}</span>
+                  <span style={{ fontWeight: 700 }}>{data.network ?? "Solana"}</span>
+                </div>
+              </div>
+            </PreviewBox>
+          </ApprovalCard>
+
+          <SigningWarning />
+
+          <ApprovalCard>
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              onEnter={password.trim() ? approve : undefined}
+              disabled={working}
+            />
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </ApprovalCard>
+
+          <OriginNotice domain={domain} method="solana_signTransaction" />
         </ScrollSection>
         <ApprovalFooter
           primaryLabel={t("approval.sign")}

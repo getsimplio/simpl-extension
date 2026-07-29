@@ -100,12 +100,32 @@
     });
   }
 
+  // Solana-namespace requests (solana_accounts / solana_signTransaction). Tagged
+  // namespace "solana" so the background routes them to the Solana handler and
+  // they never collide with the EVM provider. First-party surfaces (the SIMPL
+  // dashboard) call these on the same window.simpl provider to sign Jupiter
+  // swaps; signing still requires an approval popup. No key material here.
+  function sendSolanaRpc(method: string, params: unknown[]): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const id = nextId();
+      pending.set(id, { resolve, reject });
+      window.postMessage(
+        { type: SIMPL_REQ, id, method, params, namespace: "solana" },
+        "*",
+      );
+    });
+  }
+
   const provider: SimplProvider = {
     isMetaMask: false,
     isSimpl: true,
 
     request(args: RequestArgs): Promise<unknown> {
       const { method, params = [] } = args;
+      // Solana methods route to the Solana namespace; everything else is EVM.
+      if (typeof method === "string" && method.indexOf("solana_") === 0) {
+        return sendSolanaRpc(method, Array.from(params));
+      }
       return sendRpcRequest(method, Array.from(params));
     },
 
