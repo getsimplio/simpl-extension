@@ -1166,6 +1166,9 @@ export const ru: TranslationDictionary = {
   "home.networkChipAria": "Сеть: {label}. Сменить сеть.",
   "home.change24h": "Изменение за 24 ч",
   "home.viewTransaction": "Посмотреть транзакцию",
+  "home.last24h": "за 24 ч",
+  "nav.main": "Основная навигация",
+  "nav.wallet": "Кошелёк",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Подтверждение очистки истории",

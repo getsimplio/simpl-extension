@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import logoUrl from "../../assets/simpl-logo.png";
+import { SimplLogo } from "../../ui/components/SimplLogo";
 import { useTranslation } from "../../i18n";
 import { PreferencesSheet } from "../components/PreferencesSheet";
 
@@ -119,12 +119,7 @@ export function WelcomePage({
   return (
     <div className="ext-popup" data-screen-label="01 Welcome">
       <div className="bar-top">
-        <img
-          className="app-logo"
-          src={logoUrl}
-          alt="Simpl wallet"
-          style={{ height: 28, width: "auto", objectFit: "contain" }}
-        />
+        <SimplLogo />
 
         <span style={{ flex: 1 }} />
 

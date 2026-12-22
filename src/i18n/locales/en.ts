@@ -1173,6 +1173,9 @@ export const en = {
   "home.networkChipAria": "Network: {label}. Change network.",
   "home.change24h": "24h change",
   "home.viewTransaction": "View transaction",
+  "home.last24h": "24h",
+  "nav.main": "Main navigation",
+  "nav.wallet": "Wallet",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Clear history confirmation",

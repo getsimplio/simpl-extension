@@ -746,7 +746,11 @@ export function SolanaSwapPage({
 
   // ── Form / Review ──
   return (
-    <div className="ext-popup swap-page" data-screen-label="Swap – Solana">
+    <div
+      className="ext-popup swap-page"
+      data-screen-label="Swap – Solana"
+      data-flow={step}
+    >
       <SwapHeader
         title={step === "review" ? t("swap.reviewSwap") : t("swap.title")}
         subtitle="Solana"

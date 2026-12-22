@@ -5,6 +5,23 @@ premium fintech, strict lines, no emoji-as-icons**. It does not change brand
 colors; it centralizes tone/variant styling so screens (especially risk /
 approval) stop hand-rolling inline styles.
 
+## Terminal look (December 2026)
+
+`src/ui/styles/terminal.css` is loaded last in every entrypoint and is the source
+of truth for the palette and the shared chrome (top bar, bottom navigation,
+pills, cards, rows, buttons, inputs, Home). Change values there, not per page.
+
+- Dark is the default for new installs; light and system stay in Settings.
+- Popup is 380x600. Top bar and bottom navigation are 56px each.
+- Orange marks brand, active tab/nav, focus and action icons. The main button is
+  ink-inverse. Green/red/amber are for money direction and status only.
+- Numbers use tabular figures; addresses use IBM Plex Mono. Fonts are bundled in
+  `src/assets/fonts`, no remote font requests.
+- The bottom navigation is hidden on onboarding, unlock, seed/key screens, Send,
+  Bridge, overlays, and swap review/signing (`NAV_ROUTES` in `App.tsx`).
+- 24h change comes from the price gateway. The total's change is hidden unless
+  every asset in the total has one.
+
 ## Tokens
 
 - `RiskTone = 'info' | 'warning' | 'danger' | 'blocked'` — maps to the existing

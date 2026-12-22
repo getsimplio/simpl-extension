@@ -1162,6 +1162,9 @@ export const id: TranslationDictionary = {
   "home.networkChipAria": "Jaringan: {label}. Ganti jaringan.",
   "home.change24h": "Perubahan 24j",
   "home.viewTransaction": "Lihat transaksi",
+  "home.last24h": "24 jam",
+  "nav.main": "Navigasi utama",
+  "nav.wallet": "Dompet",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Konfirmasi hapus riwayat",

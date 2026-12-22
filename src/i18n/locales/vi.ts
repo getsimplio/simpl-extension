@@ -1163,6 +1163,9 @@ export const vi: TranslationDictionary = {
   "home.networkChipAria": "Mạng: {label}. Đổi mạng.",
   "home.change24h": "Thay đổi 24h",
   "home.viewTransaction": "Xem giao dịch",
+  "home.last24h": "24 giờ",
+  "nav.main": "Điều hướng chính",
+  "nav.wallet": "Ví",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Xác nhận xóa lịch sử",

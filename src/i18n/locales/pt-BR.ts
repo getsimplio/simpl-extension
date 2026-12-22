@@ -1171,6 +1171,9 @@ export const ptBR: TranslationDictionary = {
   "home.networkChipAria": "Rede: {label}. Trocar de rede.",
   "home.change24h": "Variação 24h",
   "home.viewTransaction": "Ver transação",
+  "home.last24h": "24 h",
+  "nav.main": "Navegação principal",
+  "nav.wallet": "Carteira",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Confirmação de limpar histórico",

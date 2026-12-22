@@ -3,14 +3,12 @@
    Monochrome-first, paper & ink. One accent. Utility over decoration.
    ============================================================ */
 
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
-
 :root {
   /* -------- Type families --------
-     Substitutes for unlicensed Söhne / ABC Diatype.
-     Plex Sans Condensed used for the wordmark + occasional display lockups. */
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+     Bundled with the extension (src/ui/styles/fonts.css) — no remote font
+     requests. */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
   /* -------- Type scale -------- */

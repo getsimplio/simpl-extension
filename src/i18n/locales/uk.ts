@@ -1166,6 +1166,9 @@ export const uk: TranslationDictionary = {
   "home.networkChipAria": "Мережа: {label}. Змінити мережу.",
   "home.change24h": "Зміна за 24 год",
   "home.viewTransaction": "Переглянути транзакцію",
+  "home.last24h": "за 24 год",
+  "nav.main": "Основна навігація",
+  "nav.wallet": "Гаманець",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Підтвердження очищення історії",

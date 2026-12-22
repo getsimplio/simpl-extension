@@ -1,0 +1,940 @@
+/* ============================================================
+   SIMPL extension — design system layer ("terminal" look)
+
+   Loaded LAST in every entrypoint, on top of the older kit + overrides. It owns
+   the palette, the shared chrome (top bar, bottom navigation, pills, cards,
+   rows, buttons, inputs) and Home. Older rules are !important almost everywhere,
+   so the ones here have to be too; the `html` prefix keeps them ahead of the
+   lazily-loaded page stylesheets.
+
+   Rules of the system:
+   - near-black canvas, one step up for cards, one more for chips and inputs;
+   - 1px translucent borders instead of shadows;
+   - orange = brand mark, active tab, active nav, focus, action icons. The main
+     button stays ink-inverse so there is one clear CTA per screen;
+   - green / red / amber only for money direction and status;
+   - every number uses tabular figures so live updates never shift layout.
+   ============================================================ */
+
+/* ── Tokens ─────────────────────────────────────────────────── */
+
+:root {
+  --popup-w: 380px;
+  --popup-h: 600px;
+  --bar-h: 56px;
+  --nav-h: 56px;
+  --gutter: 14px;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+
+  --accent: #ff5a00;
+  --accent-ink: #c2410c; /* orange that carries text or thin strokes */
+  --accent-soft: rgba(255, 90, 0, 0.08);
+  --accent-line: rgba(255, 90, 0, 0.55);
+}
+
+html:not([data-theme="dark"]),
+html:not([data-theme="dark"]) body,
+html:not([data-theme="dark"]) #root {
+  --bg-canvas: #ffffff !important;
+  --bg-surface: #ffffff !important;
+  --bg-card: #fafafa;
+  --bg-chip: #f3f4f6;
+  --bg-muted: #f3f4f6 !important;
+  --bg-hover: #f5f5f6 !important;
+  --bg-active: #ededf0 !important;
+  --line: #e4e4e7 !important;
+  --line-strong: #cfcfd4 !important;
+  --line-focus: #ff5a00 !important;
+  --ink-1: #111113 !important;
+  --ink-2: #3f3f46 !important;
+  --ink-3: #63636b !important;
+  --ink-4: #a1a1aa !important;
+  --secure: #15803d;
+  --secure-soft: #e9f7ee;
+  --warn: #92560a;
+  --warn-soft: #fdf3e1;
+  --danger: #c22626;
+  --danger-soft: #fdecec;
+}
+
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root {
+  --bg-canvas: #0b0b0c !important;
+  --bg-surface: #0b0b0c !important;
+  --bg-sunken: #121315 !important;
+  --bg-card: #121315;
+  --bg-chip: #17181b;
+  --bg-muted: #17181b !important;
+  --bg-hover: #1b1c20 !important;
+  --bg-active: #212227 !important;
+  --line: rgba(255, 255, 255, 0.08) !important;
+  --line-strong: rgba(255, 255, 255, 0.14) !important;
+  --line-focus: #ff6a1a !important;
+  --ink-1: #f5f6f8 !important;
+  --ink-2: #c6cad1 !important;
+  --ink-3: #9ca3af !important;
+  --ink-4: #6b7280 !important;
+  --ink-on-dark: #0b0b0c !important;
+  --ink-rgb: 245, 246, 248;
+  --accent-ink: #ff6a1a;
+  --secure: #22c55e;
+  --secure-soft: rgba(34, 197, 94, 0.12);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.1);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.1);
+}
+
+/* ── Frame ──────────────────────────────────────────────────── */
+
+html,
+body,
+#root {
+  width: var(--popup-w) !important;
+}
+
+html body {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+html .popup-app-shell,
+html .popup-app-frame {
+  width: var(--popup-w) !important;
+  max-width: var(--popup-w) !important;
+}
+
+/* Screen on top, navigation below: the screen takes what the bar leaves. */
+html .popup-app-frame {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+html .popup-app-frame > .ext-popup,
+html .popup-app-frame > main {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+html[data-simple-surface="sidepanel"],
+html[data-simple-surface="sidepanel"] body,
+html[data-simple-surface="sidepanel"] #root {
+  width: 100% !important;
+}
+
+html[data-simple-surface="sidepanel"] .popup-app-shell,
+html[data-simple-surface="sidepanel"] .popup-app-frame {
+  width: 100% !important;
+  max-width: 520px !important;
+}
+
+html[data-simple-surface="approval"],
+html[data-simple-surface="approval"] body,
+html[data-simple-surface="approval"] #root,
+html[data-simple-surface="fullscreen"],
+html[data-simple-surface="fullscreen"] body,
+html[data-simple-surface="fullscreen"] #root {
+  width: 100% !important;
+}
+
+html[data-simple-surface="fullscreen"] .fullscreen-wallet-frame .ext-popup {
+  width: 100% !important;
+  max-width: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-simple-surface="fullscreen"] #root::before {
+  color: var(--ink-3) !important;
+}
+
+html :focus-visible {
+  outline: 2px solid var(--line-focus) !important;
+  outline-offset: 1px !important;
+}
+
+html .screen-body {
+  padding: 16px var(--gutter) !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* ── Top bar ────────────────────────────────────────────────── */
+
+html .bar-top {
+  flex: 0 0 var(--bar-h) !important;
+  height: var(--bar-h) !important;
+  min-height: var(--bar-h) !important;
+  max-height: var(--bar-h) !important;
+  gap: 6px !important;
+  padding: 0 var(--gutter) !important;
+  background-color: var(--bg-canvas) !important;
+}
+
+html .simpl-logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  margin-right: auto;
+  color: var(--ink-1);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+html .simpl-logo--lg {
+  gap: 9px;
+  margin: 0 auto;
+  font-size: 34px;
+}
+
+html .simpl-logo svg {
+  display: block;
+  width: auto;
+  height: 0.94em;
+  flex: 0 0 auto;
+}
+
+html .acct-chip,
+html .net-chip {
+  display: inline-flex !important;
+  flex: 0 1 auto !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 32px !important;
+  max-width: 128px !important;
+  padding: 0 7px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  background: var(--bg-card) !important;
+  color: var(--ink-1) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  transition: border-color var(--dur-base) var(--ease-out);
+}
+
+html .acct-chip-label,
+html .net-chip-label {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+html .acct-chip > :first-child {
+  flex: 0 0 auto !important;
+  border-radius: 5px !important;
+}
+
+html .chip-chevron {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+}
+
+html .icbtn {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  min-width: 30px !important;
+  border-radius: var(--radius-control) !important;
+  color: var(--ink-3) !important;
+}
+
+html .icbtn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* ── Bottom navigation ──────────────────────────────────────── */
+
+.simpl-nav {
+  display: grid;
+  flex: 0 0 var(--nav-h);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: var(--nav-h);
+  padding: 0 var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--bg-card);
+}
+
+.simpl-nav__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.simpl-nav__item[aria-current="page"] {
+  color: var(--accent-ink);
+}
+
+.simpl-nav__item[aria-current="page"]::before {
+  position: absolute;
+  top: -1px;
+  right: 14px;
+  left: 14px;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.simpl-nav__item:disabled {
+  color: var(--ink-4);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Overlays, pickers and every review / signing step own the whole window: no
+   stray tap may leave a flow that is waiting for a signature. */
+.ext-popup[data-flow="review"] ~ .simpl-nav,
+.ext-popup:has(
+    .swap-review-page,
+    .swap-status-page,
+    .swap-token-picker-page,
+    .swap-settings-backdrop,
+    .network-sheet-backdrop,
+    .asset-sheet-backdrop,
+    .account-sheet-backdrop,
+    .prefs-sheet-backdrop,
+    [aria-modal="true"]
+  )
+  ~ .simpl-nav {
+  display: none;
+}
+
+html .popup-app-frame > .ext-popup {
+  box-shadow: none !important;
+}
+
+/* The fullscreen frame resets the height of all its children. */
+html .fullscreen-wallet-frame > .simpl-nav {
+  min-height: var(--nav-h) !important;
+}
+
+html .settings-page .set-card {
+  box-shadow: none !important;
+}
+
+/* ── Buttons, inputs, cards ─────────────────────────────────── */
+
+html .btn {
+  border-radius: var(--radius-control) !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+}
+
+html .btn.lg {
+  height: 46px !important;
+  min-height: 46px !important;
+  font-size: 14px !important;
+}
+
+html .btn.primary {
+  border-color: transparent !important;
+  background-color: var(--ink-1) !important;
+  color: var(--bg-canvas) !important;
+}
+
+html .btn.secondary {
+  border: 1px solid var(--line-strong) !important;
+  background-color: var(--bg-chip) !important;
+  color: var(--ink-1) !important;
+}
+
+html .input,
+html textarea.input {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  background-color: var(--bg-chip) !important;
+  color: var(--ink-1) !important;
+}
+
+html .input:focus,
+html textarea.input:focus {
+  border-color: var(--accent-line) !important;
+  outline: none !important;
+}
+
+html .input::placeholder {
+  color: var(--ink-4) !important;
+}
+
+html .t-h2 {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* ── Rows ───────────────────────────────────────────────────── */
+
+html .row-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 !important;
+  overflow: visible !important;
+  background-color: transparent !important;
+}
+
+html .row {
+  grid-template-columns: 36px minmax(0, 1fr) auto !important;
+  gap: 12px !important;
+  min-height: 64px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  background-color: var(--bg-card) !important;
+  text-align: left;
+  transition: border-color var(--dur-base) var(--ease-out);
+}
+
+html .row .body {
+  gap: 3px !important;
+}
+
+html .row .body .nm,
+html .row .num .v {
+  color: var(--ink-1) !important;
+  font: 600 14px/18px var(--font-sans) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html .row .body .sub,
+html .row .num .q {
+  display: block !important;
+  color: var(--ink-3) !important;
+  font: 400 12px/16px var(--font-sans) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html .row .num {
+  gap: 3px !important;
+  width: auto !important;
+  max-width: 140px !important;
+}
+
+html .row .num .q--up {
+  color: var(--secure) !important;
+}
+
+html .row .num .q--down {
+  color: var(--danger) !important;
+}
+
+/* ── Home ───────────────────────────────────────────────────── */
+
+html .balance-block {
+  padding: 4px 0 0 !important;
+}
+
+html .balance-block .lbl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px !important;
+  color: var(--ink-3) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.08em !important;
+}
+
+.home-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-1);
+  cursor: pointer;
+  text-align: left;
+}
+
+.home-total__value {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 44px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-total__value--long {
+  font-size: 26px;
+}
+
+.home-total__chevron {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+}
+
+.home-delta {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--bg-chip);
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.home-delta--up {
+  background: var(--secure-soft);
+  color: var(--secure);
+}
+
+.home-delta--down {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.home-delta__abs {
+  color: var(--ink-3);
+}
+
+.home-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--bg-chip);
+  color: var(--ink-1);
+  cursor: pointer;
+  font: 500 12px/1 var(--font-mono);
+}
+
+.home-address svg {
+  color: var(--ink-3);
+}
+
+html .actions {
+  gap: 10px !important;
+  margin: 18px 0 16px !important;
+}
+
+html .actions:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+html .actions .action {
+  height: 84px !important;
+  min-height: 84px !important;
+  max-height: 84px !important;
+  gap: 8px !important;
+  padding: 0 6px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  background-color: var(--bg-card) !important;
+  color: var(--ink-1) !important;
+  cursor: pointer;
+  transition: border-color var(--dur-base) var(--ease-out);
+}
+
+html .actions .action__icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  border: 1px solid var(--accent-line) !important;
+  border-radius: 10px !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+html .actions .action .a-lbl {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  letter-spacing: -0.01em !important;
+}
+
+html .actions .action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.home-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-tabs__list {
+  display: flex;
+  height: 100%;
+}
+
+.home-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-tab[aria-selected="true"] {
+  color: var(--ink-1);
+}
+
+.home-tab[aria-selected="true"]::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.home-add-token {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-chip);
+  color: var(--ink-1);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.home-empty {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.home-empty strong {
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ── Activity ───────────────────────────────────────────────── */
+
+html .activity-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+html .activity-date-label {
+  padding: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+html .activity-row {
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+}
+
+html .activity-icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-chip);
+  color: var(--ink-2);
+}
+
+html .activity-icon--receive,
+html .activity-amount--receive {
+  color: var(--secure);
+}
+
+html .activity-icon--failed {
+  color: var(--danger);
+}
+
+html .activity-badge {
+  height: 18px;
+  border-radius: 6px;
+}
+
+html .activity-badge--confirmed {
+  background: var(--secure-soft);
+  color: var(--secure);
+}
+
+html .activity-badge--submitted {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+html .activity-badge--failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* ── Inner pages: receive, swap, token, settings, send ──────── */
+
+/* Content-sized rows: `overflow: hidden` cards used to collapse to zero height
+   once a page was taller than the window (the Receive summary was invisible). */
+html .screen-body {
+  grid-auto-rows: max-content;
+}
+
+html .row-list:has(> .row) {
+  border: 0 !important;
+}
+
+html .receive-summary,
+html .send-summary {
+  gap: 0;
+}
+
+html .asset-details-stats,
+html .asset-chart-card,
+html .asset-market-card,
+html .asset-no-market,
+html .asset-details-info-card,
+html .asset-activity-list,
+html .receive-summary,
+html .receive-address-card,
+html .swap-pair-card,
+html .swap-quote-card,
+html .swap-review-summary,
+html .swap-review-details,
+html .swap-status-card,
+html .swap-status-details,
+html .set-card,
+html .send-asset-card,
+html .acct-active-card,
+html .acct-row-card,
+html .acct-action-card,
+html .acct-details-active-card,
+html .acct-details-address-card,
+html .acct-details-info-card,
+html .unlock-security-card {
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+  background: var(--bg-card) !important;
+  box-shadow: none !important;
+}
+
+html .set-card .set-row,
+html .set-card .row,
+html .receive-summary > *,
+html .acct-action-card > button.row {
+  background-color: transparent !important;
+}
+
+html .receive-page .receive-hero__title,
+html .send-page .send-hero .t-h2,
+html .asset-details-hero__title,
+html .set-hero__title,
+html .import-acct-hero__title,
+html .reveal-hero__title {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 26px !important;
+}
+
+html .asset-details-content {
+  padding: 16px var(--gutter) !important;
+}
+
+html .asset-action-btn {
+  height: 44px !important;
+  border-radius: var(--radius-control) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+html .asset-action-btn--outline {
+  border: 1px solid var(--line-strong) !important;
+  background: var(--bg-chip) !important;
+}
+
+html .asset-activity-amount,
+html .send-page .send-summary .send-meta-value,
+html .send-meta-value {
+  font-family: var(--font-sans) !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html .receive-qr__frame {
+  box-shadow: none !important;
+}
+
+html .receive-address-short {
+  font-size: 16px !important;
+}
+
+/* Swap */
+html .swap-token-pill {
+  height: 40px !important;
+  min-height: 40px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-control) !important;
+  background: var(--bg-chip) !important;
+  box-shadow: none !important;
+}
+
+html .swap-token-pill__sym {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+html .swap-switch-btn {
+  border: 1px solid var(--accent-line) !important;
+  border-radius: var(--radius-control) !important;
+  background: var(--bg-chip) !important;
+  color: var(--accent-ink) !important;
+  box-shadow: none !important;
+}
+
+html .swap-page .swap-percent-chip,
+html .swap-page .swap-max-pill {
+  border: 1px solid var(--line) !important;
+  border-radius: 8px !important;
+  background: var(--bg-chip) !important;
+  color: var(--ink-2) !important;
+}
+
+html .swap-page .swap-max-pill,
+html .swap-page .swap-percent-chip--active,
+html .swap-page .swap-percent-chip__apply,
+html .cc-chip--active,
+html .cc-filter-option--active,
+html .cc-filter-check {
+  color: var(--accent-ink) !important;
+}
+
+html .swap-page .swap-percent-chip--active,
+html .cc-chip--active {
+  border-color: var(--accent-line) !important;
+  background: var(--accent-soft) !important;
+}
+
+html .swap-page .swap-pair-card:focus-within,
+html .send-asset-card:focus-visible {
+  border-color: var(--accent-line) !important;
+}
+
+html .swap-fee-tag--ok,
+html .swap-notice,
+html .swap-success,
+html .swap-success a,
+html .swap-success-actions button,
+html .swap-status-badge--confirmed,
+html .txd-hero-icon--receive,
+html .txd-status--confirmed {
+  color: var(--secure) !important;
+}
+
+html .txd-hero-icon--swap {
+  background: var(--bg-chip);
+  color: var(--ink-2);
+}
+
+html .swap-status-card--confirmed .swap-status-icon {
+  background: var(--secure) !important;
+}
+
+/* Accounts */
+html .acct-active-card,
+html .acct-row-card--active {
+  border-color: var(--accent-line) !important;
+}
+
+html .acct-active-badge {
+  border-radius: 6px !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent-ink) !important;
+}
+
+/* ── Hover (pointer devices only) ───────────────────────────── */
+
+@media (hover: hover) {
+  html .acct-chip:hover,
+  html .net-chip:hover,
+  html .row:hover,
+  html .actions .action:not(:disabled):hover,
+  html .activity-row:hover,
+  .home-address:hover,
+  .home-add-token:hover {
+    border-color: var(--line-strong) !important;
+  }
+
+  html .row:hover,
+  html .actions .action:not(:disabled):hover,
+  html .activity-row:hover {
+    background-color: var(--bg-chip) !important;
+  }
+
+  .simpl-nav__item:not([aria-current="page"], :disabled):hover,
+  .home-tab:hover {
+    color: var(--ink-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html *,
+  html *::before,
+  html *::after {
+    transition: none !important;
+  }
+
+  .home-total-balance-value--loading {
+    animation: none !important;
+  }
+}

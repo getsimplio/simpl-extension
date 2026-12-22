@@ -2730,7 +2730,11 @@ export function BridgePage({
     TRC20_APPROVE_ENERGY_ESTIMATE.toLocaleString("en-US");
 
   return (
-    <div className="ext-popup swap-page" data-screen-label="Swap – Cross-chain">
+    <div
+      className="ext-popup swap-page"
+      data-screen-label="Swap – Cross-chain"
+      data-flow={step}
+    >
       <SwapHeader
         title={step === "review" ? t("swap.reviewSwap") : t("swap.title")}
         subtitle={routeModeLabel}

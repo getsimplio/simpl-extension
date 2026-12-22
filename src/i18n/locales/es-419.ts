@@ -1172,6 +1172,9 @@ export const es419: TranslationDictionary = {
   "home.networkChipAria": "Red: {label}. Cambiar de red.",
   "home.change24h": "Cambio en 24 h",
   "home.viewTransaction": "Ver transacción",
+  "home.last24h": "24 h",
+  "nav.main": "Navegación principal",
+  "nav.wallet": "Billetera",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Confirmación para borrar el historial",

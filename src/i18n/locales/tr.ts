@@ -1167,6 +1167,9 @@ export const tr: TranslationDictionary = {
   "home.networkChipAria": "Ağ: {label}. Ağı değiştir.",
   "home.change24h": "24s değişim",
   "home.viewTransaction": "İşlemi görüntüle",
+  "home.last24h": "24 sa",
+  "nav.main": "Ana gezinme",
+  "nav.wallet": "Cüzdan",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Geçmişi temizleme onayı",

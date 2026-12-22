@@ -14,6 +14,8 @@ export type TokenPrice = {
   // single global rate from the native quote), so it is optional and only the
   // USD price is fetched per token. Kept for backward-compatible cache reads.
   priceEur?: number;
+  // 24h price change in percent, when the gateway returned one. Never invented.
+  change24hPct?: number;
   updatedAt: number;
 };
 
@@ -138,6 +140,9 @@ export class TokenPriceService {
           continue;
         }
         const price: TokenPrice = { priceUsd: item.price, updatedAt: now };
+        if (typeof item.change24h === "number" && Number.isFinite(item.change24h)) {
+          price.change24hPct = item.change24h;
+        }
         result[address] = price;
         writeCachedPrice(chainId, address, price);
         stillMissing.delete(address);
