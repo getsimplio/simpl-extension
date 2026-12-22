@@ -57,7 +57,7 @@ cp .env.example .env.local
 | `VITE_SIMPL_API_URL` | Market-data + swap proxy gateway (default `https://api.getsimpl.io`) |
 | `VITE_SIMPL_SWAP_PROXY_URL` | Optional override for the 0x swap proxy |
 | `VITE_WALLETCONNECT_PROJECT_ID` | Your WalletConnect Cloud project id |
-| `VITE_0X_API_KEY` | Only for the standalone `proxy/` worker, not the extension bundle |
+| `VITE_0X_API_KEY` | Dev-only fallback for direct 0x calls; leave unset for production builds |
 | `VITE_SIMPLE_SWAP_FEE_RECIPIENT` / `VITE_SIMPLE_SWAP_FEE_BPS` | Optional swap fee config |
 | `VITE_LIFI_INTEGRATOR` / `VITE_LIFI_FEE` | LI.FI bridge integrator + fee fraction |
 
@@ -108,8 +108,6 @@ npm run zip:cws    # builds, then zips dist/ into simpl-<version>.zip
 - `public/` — static assets and `manifest.json` (copied verbatim into `dist/`)
 - `scripts/` — local dev/verification scripts (use standard public BIP-39 test
   vectors, not real funds)
-- `proxy/` — optional Cloudflare Worker that proxies 0x swap requests and keeps
-  the 0x API key server-side
 - `native/` — optional macOS native-messaging host (Swift source) for OS-keychain
   vault-key storage
 - `docs/` — Chrome Web Store and public-repo documentation
