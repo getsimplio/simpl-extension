@@ -810,7 +810,7 @@ function getWalletWatchAssetPreviewForUi(params: unknown) {
         ? String(optionsRecord.decimals)
         : "18"
     }`,
-  ].join("\\n");
+  ].join("\n");
 }
 
 
@@ -1008,7 +1008,7 @@ function getWcPreviewTextV2(method: string, params: unknown) {
       `Value: ${getTransactionPreviewValue(params, "value")}`,
       `Gas: ${getTransactionPreviewValue(params, "gas")}`,
       `Chain: ${getWalletConnectTransactionChainId(params) ?? "Selected network"}`,
-    ].join("\\n");
+    ].join("\n");
   }
 
   return formatRequestParams(params);
@@ -1289,7 +1289,7 @@ function getWalletConnectApprovalPreview(method: string, params: unknown) {
       `Chain: ${
         getWalletConnectTransactionChainId(params) ?? "Selected network"
       }`,
-    ].join("\\n");
+    ].join("\n");
   }
 
   return formatRequestParams(params);
@@ -2001,11 +2001,11 @@ export default function WalletConnectPage({
               width: 34,
               height: 34,
               border: "none",
-              borderRadius: 12,
+              borderRadius: "var(--radius-card)",
               background: "transparent",
               color: "var(--ink-1)",
               cursor: "pointer",
-              fontSize: 28,
+              fontSize: 18,
               lineHeight: "30px",
               padding: 0,
             }}
@@ -2016,7 +2016,7 @@ export default function WalletConnectPage({
           <div
             style={{
               fontSize: 16,
-              fontWeight: 800,
+              fontWeight: 600,
               letterSpacing: "-0.02em",
             }}
           >
@@ -2042,13 +2042,13 @@ export default function WalletConnectPage({
               style={{
                 width: 46,
                 height: 46,
-                borderRadius: 15,
+                borderRadius: "var(--radius-control)",
                 background: "var(--ink-1)",
                 color: "var(--bg-surface)",
                 display: "grid",
                 placeItems: "center",
                 fontSize: 15,
-                fontWeight: 800,
+                fontWeight: 600,
               }}
             >
               WC
@@ -2058,10 +2058,10 @@ export default function WalletConnectPage({
               <h1
                 style={{
                   margin: 0,
-                  fontSize: 24,
+                  fontSize: 18,
                   lineHeight: "27px",
-                  letterSpacing: "-0.055em",
-                  fontWeight: 880,
+                  letterSpacing: "-0.01em",
+                  fontWeight: 600,
                 }}
               >
                 {requestTitle}
@@ -2080,22 +2080,11 @@ export default function WalletConnectPage({
             </div>
           </div>
 
-          <div
-            style={{
-              border: "1px solid var(--line)",
-              borderRadius: 16,
-              background: "var(--bg-surface)",
-              padding: 12,
-              width: "100%",
-              display: "grid",
-              gap: 14,
-              overflow: "visible",
-              boxSizing: "border-box",
-            }}
-          >
+          <div className="appr-card">
             <div
               style={{
                 display: "grid",
+                padding: "10px 14px",
                 gap: 8,
                 fontSize: 13,
                 lineHeight: "19px",
@@ -2112,7 +2101,7 @@ export default function WalletConnectPage({
             <div
               style={{
                 border: "1px solid var(--line)",
-                borderRadius: 15,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg-muted)",
                 padding: 14,
                 display: "grid",
@@ -2124,7 +2113,7 @@ export default function WalletConnectPage({
               <div
                 style={{
                   fontSize: 13,
-                  fontWeight: 850,
+                  fontWeight: 600,
                   letterSpacing: "-0.01em",
                 }}
               >
@@ -2155,13 +2144,14 @@ export default function WalletConnectPage({
               style={{
                 display: "grid",
                 gap: 8,
+                padding: 14,
               }}
             >
               <div
                 style={{
                   color: "var(--ink-1)",
                   fontSize: 13,
-                  fontWeight: 850,
+                  fontWeight: 600,
                 }}
               >
                 {t("wc.rawRequestData")}
@@ -2171,7 +2161,7 @@ export default function WalletConnectPage({
                 style={{
                   overflow: "hidden",
                   border: "1px solid var(--line)",
-                  borderRadius: 16,
+                  borderRadius: "var(--radius-card)",
                   background: "var(--bg-surface)",
                   boxSizing: "border-box",
                 }}
@@ -2188,7 +2178,7 @@ export default function WalletConnectPage({
                     background: "var(--bg-muted)",
                     color: "var(--ink-3)",
                     fontSize: 12,
-                    fontWeight: 850,
+                    fontWeight: 600,
                     boxSizing: "border-box",
                   }}
                 >
@@ -2209,11 +2199,11 @@ export default function WalletConnectPage({
                       minWidth: 58,
                       padding: "0 10px",
                       border: "1px solid var(--line-strong)",
-                      borderRadius: 999,
+                      borderRadius: "var(--radius-small)",
                       background: "var(--bg-surface)",
                       color: "var(--ink-1)",
                       fontSize: 12,
-                      fontWeight: 850,
+                      fontWeight: 600,
                       cursor: "pointer",
                     }}
                   >
@@ -2265,7 +2255,7 @@ export default function WalletConnectPage({
                   fontSize: 12,
                   letterSpacing: "0.16em",
                   textTransform: "uppercase",
-                  fontWeight: 850,
+                  fontWeight: 600,
                   color: "var(--ink-2)",
                 }}
               >
@@ -2288,7 +2278,7 @@ export default function WalletConnectPage({
                   width: "100%",
                   minWidth: 0,
                   height: 46,
-                  borderRadius: 13,
+                  borderRadius: "var(--radius-control)",
                   border: "1px solid var(--line)",
                   background: "var(--bg-surface)",
                   padding: "0 14px",
@@ -2313,13 +2303,13 @@ export default function WalletConnectPage({
           {shouldShowNetworkSwitchNotice ? (
             <div
               style={{
-                borderRadius: 14,
+                borderRadius: "var(--radius-card)",
                 background: "var(--warn-soft)",
                 color: "var(--warn)",
                 padding: "10px 12px",
                 fontSize: 12,
                 lineHeight: "17px",
-                fontWeight: 750,
+                fontWeight: 600,
                 border: "1px solid var(--warn-soft)",
               }}
             >
@@ -2329,7 +2319,7 @@ export default function WalletConnectPage({
 
           <div
             style={{
-              borderRadius: 14,
+              borderRadius: "var(--radius-card)",
               background: "var(--bg-muted)",
               color: "var(--ink-3)",
               padding: "10px 12px",
@@ -2355,7 +2345,6 @@ export default function WalletConnectPage({
             display: "grid",
             gap: 10,
             boxSizing: "border-box",
-            boxShadow: "0 -16px 28px rgba(247, 247, 244, 0.96)",
           }}
         >
           <button
@@ -2366,12 +2355,12 @@ export default function WalletConnectPage({
             style={{
               width: "100%",
               height: 46,
-              borderRadius: 13,
+              borderRadius: "var(--radius-control)",
               border: "none",
               background: canApprove ? "var(--ink-1)" : "var(--line-strong)",
               color: "var(--bg-surface)",
               fontSize: 16,
-              fontWeight: 850,
+              fontWeight: 600,
               cursor: canApprove ? "pointer" : "default",
             }}
           >
@@ -2386,12 +2375,12 @@ export default function WalletConnectPage({
             style={{
               width: "100%",
               height: 46,
-              borderRadius: 13,
+              borderRadius: "var(--radius-control)",
               border: "1px solid var(--line-strong)",
               background: "var(--bg-surface)",
               color: "var(--ink-1)",
               fontSize: 16,
-              fontWeight: 750,
+              fontWeight: 600,
               cursor: isResponding ? "default" : "pointer",
             }}
           >
@@ -2458,7 +2447,7 @@ export default function WalletConnectPage({
             style={{
               fontSize: 15,
               lineHeight: "20px",
-              fontWeight: 800,
+              fontWeight: 600,
             }}
           >
             WalletConnect
@@ -2473,7 +2462,7 @@ export default function WalletConnectPage({
           width: "100%",
           maxWidth: 680,
           margin: "0 auto",
-          padding: "52px 12px 88px",
+          padding: "20px 14px 24px",
           boxSizing: "border-box",
         }}
       >
@@ -2481,10 +2470,10 @@ export default function WalletConnectPage({
           style={{
             margin: 0,
             maxWidth: 520,
-            fontSize: 46,
-            lineHeight: "50px",
-            letterSpacing: "-0.055em",
-            fontWeight: 900,
+            fontSize: 18,
+            lineHeight: "24px",
+            letterSpacing: "-0.01em",
+            fontWeight: 600,
           }}
         >
           WalletConnect
@@ -2524,7 +2513,7 @@ export default function WalletConnectPage({
                 width: "100%",
                 minHeight: 96,
                 border: "1px solid var(--border, var(--line))",
-                borderRadius: 14,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg, var(--bg-surface))",
                 color: "var(--text-primary, var(--ink-1))",
                 padding: "12px 14px",
@@ -2550,7 +2539,7 @@ export default function WalletConnectPage({
           style={{
             marginTop: 18,
             padding: 16,
-            borderRadius: 16,
+            borderRadius: "var(--radius-card)",
             background: "var(--bg-muted)",
             color: "var(--text-secondary, var(--ink-3))",
             fontSize: 13,
@@ -2565,7 +2554,7 @@ export default function WalletConnectPage({
             style={{
               marginTop: 14,
               padding: "14px 16px",
-              borderRadius: 16,
+              borderRadius: "var(--radius-card)",
               background: "var(--danger-soft)",
               border: "1px solid var(--danger-soft)",
             }}
@@ -2573,7 +2562,7 @@ export default function WalletConnectPage({
             <div
               style={{
                 fontSize: 14,
-                fontWeight: 800,
+                fontWeight: 600,
                 color: "var(--danger)",
                 letterSpacing: "-0.01em",
               }}
@@ -2600,11 +2589,11 @@ export default function WalletConnectPage({
                 height: 34,
                 padding: "0 14px",
                 border: "1px solid var(--danger-soft)",
-                borderRadius: 999,
+                borderRadius: "var(--radius-small)",
                 background: "var(--bg-surface)",
                 color: "var(--danger)",
                 fontSize: 13,
-                fontWeight: 750,
+                fontWeight: 600,
                 cursor: "pointer",
               }}
             >
@@ -2631,7 +2620,7 @@ export default function WalletConnectPage({
             <div
               style={{
                 padding: "14px 16px",
-                borderRadius: 14,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg-sunken, var(--bg-muted))",
                 fontSize: 13,
                 color: "var(--text-secondary, var(--ink-3))",
@@ -2643,7 +2632,7 @@ export default function WalletConnectPage({
             <div
               style={{
                 padding: "20px 16px",
-                borderRadius: 16,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg-sunken, var(--bg-muted))",
                 textAlign: "center",
               }}
@@ -2651,7 +2640,7 @@ export default function WalletConnectPage({
               <div
                 style={{
                   fontSize: 14,
-                  fontWeight: 750,
+                  fontWeight: 600,
                   color: "var(--text-primary, var(--ink-1))",
                   letterSpacing: "-0.01em",
                 }}
@@ -2674,7 +2663,7 @@ export default function WalletConnectPage({
             <div
               style={{
                 border: "1px solid var(--border, var(--line))",
-                borderRadius: 16,
+                borderRadius: "var(--radius-card)",
                 overflow: "hidden",
               }}
             >
@@ -2696,20 +2685,20 @@ export default function WalletConnectPage({
                       alt=""
                       width={36}
                       height={36}
-                      style={{ borderRadius: 10, flexShrink: 0, objectFit: "cover" }}
+                      style={{ borderRadius: "var(--radius-control)", flexShrink: 0, objectFit: "cover" }}
                     />
                   ) : (
                     <div
                       style={{
                         width: 36,
                         height: 36,
-                        borderRadius: 10,
+                        borderRadius: "var(--radius-control)",
                         background: "var(--bg-sunken, var(--bg-muted))",
                         flexShrink: 0,
                         display: "grid",
                         placeItems: "center",
                         fontSize: 14,
-                        fontWeight: 800,
+                        fontWeight: 600,
                         color: "var(--text-secondary, var(--ink-3))",
                       }}
                     >
@@ -2721,7 +2710,7 @@ export default function WalletConnectPage({
                     <div
                       style={{
                         fontSize: 14,
-                        fontWeight: 700,
+                        fontWeight: 600,
                         color: "var(--text-primary, var(--ink-1))",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -2754,11 +2743,11 @@ export default function WalletConnectPage({
                       height: 30,
                       padding: "0 12px",
                       border: "1px solid var(--border, var(--line))",
-                      borderRadius: 999,
+                      borderRadius: "var(--radius-small)",
                       background: "transparent",
                       color: "var(--text-primary, var(--ink-1))",
                       fontSize: 12,
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: "pointer",
                     }}
                   >
@@ -2775,7 +2764,7 @@ export default function WalletConnectPage({
             style={{
               marginTop: 28,
               border: "1px solid var(--border, var(--line))",
-              borderRadius: 24,
+              borderRadius: "var(--radius-card)",
               padding: 18,
             }}
           >
@@ -2783,7 +2772,7 @@ export default function WalletConnectPage({
               style={{
                 width: 38,
                 height: 38,
-                borderRadius: 999,
+                borderRadius: "var(--radius-small)",
                 background: "var(--text-primary, var(--ink-1))",
                 color: "var(--bg-surface)",
                 display: "grid",
@@ -2798,7 +2787,7 @@ export default function WalletConnectPage({
                 marginTop: 16,
                 fontSize: 18,
                 lineHeight: "24px",
-                fontWeight: 850,
+                fontWeight: 600,
                 letterSpacing: "-0.02em",
               }}
             >

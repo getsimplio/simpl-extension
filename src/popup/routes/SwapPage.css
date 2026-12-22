@@ -35,11 +35,11 @@
   height: 34px;
   padding: 0 10px 0 7px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-muted);
   color: var(--ink-1);
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
   flex-shrink: 0;
@@ -80,16 +80,16 @@
   bottom: -2px;
   display: inline-flex;
   padding: 1px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-surface);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow:none;
   line-height: 0;
 }
 
 /* Unified chain icon (ChainIcon): one shape + fallback for every chain, in the
    pills and in the picker rows, so a chain looks identical everywhere. */
 .swap-chain-icon {
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   object-fit: cover;
   flex-shrink: 0;
   background: var(--bg-surface);
@@ -101,18 +101,18 @@
   background: var(--line);
   color: var(--ink-2);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* Compact chain-picker rows + the subtle "Preview only" tag. */
 .swap-chain-row__tag {
   margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-muted);
   color: var(--ink-3);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
   vertical-align: middle;
 }
@@ -123,7 +123,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--line);
   background: var(--bg-muted);
   font-size: 13px;
@@ -182,7 +182,7 @@
 
 .cc-group-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-3);
@@ -241,7 +241,7 @@
   align-items: center;
   white-space: nowrap;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-surface);
   color: var(--ink-2);
   font-size: 12px;
@@ -258,7 +258,7 @@
   border-color: rgba(93, 143, 63, 0.5);
   background: rgba(93, 143, 63, 0.1);
   color: #4f7f35;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cc-chip:focus {
@@ -285,7 +285,7 @@
   justify-content: space-between;
   gap: 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
   color: var(--ink-2);
   font-size: 13px;
@@ -308,7 +308,7 @@
 
 .cc-filter-trigger__label strong {
   color: var(--ink-1);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cc-filter-trigger__chevron {
@@ -331,8 +331,8 @@
   gap: 2px;
   background: var(--bg-surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-card);
+  box-shadow: none;
 }
 
 .cc-filter-option {
@@ -344,7 +344,7 @@
   height: 36px;
   padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-2);
   font-size: 13px;
@@ -361,13 +361,13 @@
 .cc-filter-option--active {
   color: #4f7f35;
   background: rgba(93, 143, 63, 0.1);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cc-filter-check {
   flex: 0 0 auto;
   color: #4f7f35;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Chain picker: a touch tighter than the token sheet so a short list never
@@ -396,7 +396,7 @@
   line-height: 1.45;
   color: var(--simple-color-swap-fg);
   background: var(--simple-color-swap-bg);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 10px 12px;
   font-weight: 600;
 }
@@ -408,7 +408,7 @@
   line-height: 1.45;
   color: var(--warn);
   background: var(--warn-soft);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 10px 12px;
   font-weight: 600;
 }
@@ -439,7 +439,7 @@
   font: inherit;
   cursor: pointer;
   padding: 2px 0;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   transition: background 120ms ease;
 }
 
@@ -462,7 +462,7 @@
 
 .swap-page-title__name {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-1);
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -480,9 +480,9 @@
 
 .swap-pair-card {
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
-  box-shadow: 0 4px 20px rgba(17, 17, 17, 0.04);
+  box-shadow: none;
   /* visible so the To amount is never clipped by the card edge */
   overflow: visible;
 }
@@ -516,7 +516,7 @@
 
 .swap-half-label {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-3);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -527,14 +527,14 @@
   height: 48px;
   padding: 0 14px 0 8px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-muted);
   color: var(--ink-1);
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 22px;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
   flex-shrink: 0;
@@ -573,7 +573,7 @@
   display: grid;
   place-items: center;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
@@ -600,7 +600,7 @@
   color: var(--ink-1);
   font-size: clamp(20px, 8vw, 40px);
   line-height: 1.1;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.04em;
   white-space: nowrap;
   overflow: hidden;
@@ -691,14 +691,14 @@
   width: 32px;
   height: 32px;
   border: 3px solid var(--bg-surface);
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: var(--bg-muted);
   color: var(--ink-1);
   cursor: pointer;
   font-size: 13px;
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.1);
+  box-shadow: none;
   transition: background 120ms ease;
   z-index: 2;
 }
@@ -722,11 +722,11 @@
   height: 24px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-surface);
   color: var(--ink-2);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
@@ -789,7 +789,7 @@
   background: transparent;
   color: var(--ink-1);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
 }
 
@@ -800,7 +800,7 @@
 .swap-percent-chip__suffix {
   flex: 0 0 auto;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-3);
 }
 
@@ -812,7 +812,7 @@
   background: transparent;
   color: #4f7f35;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
 }
@@ -833,7 +833,7 @@
 .swap-quote-card {
   margin-top: 6px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
   padding: 12px 16px;
   display: flex;
@@ -860,7 +860,7 @@
   flex: 1 1 auto;
   color: var(--ink-1);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   text-align: right;
   min-width: 0;
   overflow: hidden;
@@ -874,9 +874,9 @@
   display: inline-block;
   margin-left: 8px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   vertical-align: middle;
   letter-spacing: 0.01em;
 }
@@ -905,7 +905,7 @@
 
 .swap-notice {
   border: 1px solid rgba(93, 143, 63, 0.18);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: rgba(93, 143, 63, 0.07);
   color: #4f7f35;
   padding: 11px 14px;
@@ -915,7 +915,7 @@
 
 .swap-error {
   border: 1px solid var(--danger-soft, rgba(190, 48, 48, 0.25));
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--danger-soft, rgba(190, 48, 48, 0.08));
   color: var(--danger);
   padding: 11px 14px;
@@ -966,20 +966,20 @@
 .swap-token-icon {
   width: 32px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--ink-1);
   color: var(--bg-surface);
   display: grid;
   place-items: center;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
 .swap-token-list-item {
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--bg-muted);
   color: var(--ink-1);
   padding: 10px;
@@ -1020,7 +1020,7 @@
 
 .swap-empty-state {
   border: 1px dashed var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   padding: 18px;
   color: var(--ink-3);
   font-size: 13px;
@@ -1043,7 +1043,7 @@
 
 .swap-review-main > div {
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--bg-muted);
   padding: 14px;
   display: flex;
@@ -1065,7 +1065,7 @@
 
 .swap-review-details {
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -1083,7 +1083,7 @@
 
 .swap-details-row strong {
   color: var(--ink-1);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .swap-review-row {
@@ -1096,7 +1096,7 @@
 /* Success card inside review modal */
 .swap-success {
   border: 1px solid rgba(93, 143, 63, 0.22);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: rgba(93, 143, 63, 0.08);
   color: #4f7f35;
   padding: 12px;
@@ -1114,7 +1114,7 @@
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
-.swap-success a { color: #4f7f35; font-weight: 700; text-decoration: none; }
+.swap-success a { color: #4f7f35; font-weight: 600; text-decoration: none; }
 
 .swap-success-actions {
   display: flex;
@@ -1126,12 +1126,12 @@
 .swap-success-actions a,
 .swap-success-actions button {
   border: 1px solid rgba(93, 143, 63, 0.22);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: rgba(93, 143, 63, 0.08);
   color: #4f7f35;
   padding: 7px 10px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
   text-decoration: none;
@@ -1144,11 +1144,11 @@
   width: 100%;
   height: 46px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--ink-1);
   color: var(--bg-surface);
   font-size: 14px;
-  font-weight: 760;
+  font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -1172,7 +1172,7 @@
   justify-content: center;
   /* Clean scrim — gentle darken, only a hint of blur (not "soapy"). */
   background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
+  backdrop-filter: none;
 }
 
 .swap-settings-modal {
@@ -1183,9 +1183,9 @@
   overflow-y: auto;
   border: 1px solid var(--line);
   border-bottom: 0;
-  border-radius: 24px 24px 0 0;
+  border-radius: 0;
   background: var(--bg-surface);
-  box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
   padding: 18px 18px 22px;
   display: flex;
   flex-direction: column;
@@ -1202,9 +1202,9 @@ html[data-simple-surface="fullscreen"] .swap-settings-backdrop {
 html[data-simple-surface="fullscreen"] .swap-settings-modal {
   max-width: 440px;
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--radius-card);
   max-height: min(88vh, 620px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: none;
 }
 
 .swap-settings-modal__header {
@@ -1220,7 +1220,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   margin: 0;
   font-size: 19px;
   line-height: 1.2;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--ink-1);
 }
@@ -1249,7 +1249,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-settings-row__label {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-1);
 }
 
@@ -1271,12 +1271,12 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   gap: 6px;
   height: 42px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
   color: var(--ink-1);
   font-family: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background 100ms ease, border-color 100ms ease;
 }
@@ -1327,7 +1327,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   height: 44px;
   box-sizing: border-box;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--bg-sunken);
   padding: 0 14px;
   transition: border-color 100ms ease;
@@ -1348,14 +1348,14 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   color: var(--ink-1);
   font-family: inherit;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   outline: none;
 }
 
 .swap-settings-custom__suffix {
   flex: 0 0 auto;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink-3);
 }
 
@@ -1380,7 +1380,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-warning {
   border: 1px solid rgba(190, 130, 40, 0.25);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: rgba(190, 130, 40, 0.08);
   color: var(--warn);
   padding: 11px 14px;
@@ -1402,7 +1402,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   box-sizing: border-box;
   height: 42px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--bg-muted);
   color: var(--ink-1);
   padding: 0 14px;
@@ -1423,7 +1423,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 .swap-token-section-label {
   padding: 4px 4px 2px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-3);
@@ -1433,7 +1433,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 .swap-token-import-trigger {
   width: 100%;
   border: 1px dashed var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--bg-muted);
   color: var(--ink-1);
   padding: 10px;
@@ -1463,7 +1463,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   align-items: center;
   gap: 10px;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--bg-muted);
   padding: 12px 10px;
 }
@@ -1495,7 +1495,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   gap: 4px;
   background: var(--bg-tint);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 8px 12px;
   font-size: 13px;
   color: var(--ink-1);
@@ -1510,7 +1510,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 }
 
 .swap-import-did-you-mean strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ============================================================
@@ -1526,11 +1526,11 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   background: var(--ink-1);
   color: var(--bg-surface);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   padding: 9px 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   white-space: nowrap;
-  box-shadow: 0 4px 20px rgba(17, 17, 17, 0.22);
+  box-shadow: none;
   pointer-events: none;
 }
 
@@ -1582,7 +1582,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
   /* Swap card ≈ 232px (two ~116px sections) */
   .swap-page .swap-pair-card {
-    border-radius: 24px;
+    border-radius: var(--radius-card);
   }
 
   .swap-page .swap-half {
@@ -1642,7 +1642,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
     height: 42px;
     padding: 0 12px 0 8px;
     font-size: 20px;
-    border-radius: 22px;
+    border-radius: var(--radius-card);
   }
 
   /* MAX pill — match the percent chips */
@@ -1673,7 +1673,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   .swap-page .swap-warning {
     padding: 8px 12px;
     font-size: 13px;
-    border-radius: 16px;
+    border-radius: var(--radius-card);
   }
 
   /* Refresh text */
@@ -1685,7 +1685,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   /* Review button ≈ 52px, normal flow */
   .swap-page .swap-review-cta .btn {
     height: 52px;
-    border-radius: 12px;
+    border-radius: var(--radius-card);
     font-size: 16px;
   }
 }
@@ -1726,7 +1726,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-review-page__title {
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 600;
   color: var(--ink-1);
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -1762,14 +1762,14 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-review-confirm {
   height: 52px !important;
-  border-radius: 13px !important;
+  border-radius: var(--radius-card) !important;
   font-size: 16px !important;
 }
 
 /* Compact pay / receive summary card */
 .swap-review-summary {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
   padding: 2px 16px;
 }
@@ -1788,7 +1788,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-review-summary__amount {
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.12;
   color: var(--ink-1);
@@ -1803,7 +1803,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 /* Compact quote details inside the review page */
 .swap-review-page .swap-review-details {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   padding: 8px 16px;
   gap: 0;
 }
@@ -1824,7 +1824,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   min-width: 0;
   text-align: right;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1873,7 +1873,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-status-title {
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 600;
   color: var(--ink-1);
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -1906,7 +1906,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   border: 1px solid var(--line);
   background: var(--bg-surface);
 }
@@ -1920,7 +1920,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--bg-surface);
   background: var(--ink-3);
 }
@@ -1932,7 +1932,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 .swap-status-text strong {
   display: block;
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink-1);
 }
@@ -1986,7 +1986,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 /* Transaction details card */
 .swap-status-details {
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   padding: 6px 16px;
   display: flex;
   flex-direction: column;
@@ -2015,7 +2015,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   min-width: 0;
   text-align: right;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-1);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2032,9 +2032,9 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   align-items: center;
   height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .swap-status-badge--pending {
   background: rgba(var(--ink-rgb), 0.06);
@@ -2062,7 +2062,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-status-primary {
   height: 50px !important;
-  border-radius: 13px !important;
+  border-radius: var(--radius-card) !important;
   font-size: 15.5px !important;
   display: inline-flex !important;
   align-items: center;
@@ -2072,7 +2072,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
 
 .swap-status-secondary {
   height: 46px !important;
-  border-radius: 13px !important;
+  border-radius: var(--radius-card) !important;
   font-size: 15px !important;
 }
 
@@ -2082,7 +2082,7 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   background: transparent;
   padding: 2px 8px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink-3);
   cursor: pointer;
   text-decoration: none;

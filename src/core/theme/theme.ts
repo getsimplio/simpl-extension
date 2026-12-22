@@ -53,11 +53,12 @@ function isThemePreference(value: unknown): value is ThemePreference {
 }
 
 // Read the synchronous mirror written by `applyThemePreference`. Defaults to
-// "system" when nothing has been stored yet (fresh install / onboarding).
+// "dark" when nothing has been stored yet (fresh install / onboarding) — keep in
+// sync with DEFAULT_WALLET_SETTINGS.theme.
 export function readStoredThemePreference(): ThemePreference {
   const raw = getLocalStorage()?.getItem(THEME_MIRROR_KEY);
 
-  return isThemePreference(raw) ? raw : "system";
+  return isThemePreference(raw) ? raw : "dark";
 }
 
 export function resolveTheme(preference: ThemePreference): ResolvedTheme {

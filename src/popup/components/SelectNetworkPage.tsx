@@ -109,7 +109,7 @@ function NetworkRow({
       <NetworkIcon
         chainId={chainId}
         networkName={chain.name}
-        size={38}
+        size={24}
         showTestnetBadge={chain.isTestnet}
       />
 
@@ -193,7 +193,7 @@ export function SelectNetworkPage({
           <BackIcon />
         </button>
 
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("selectNetwork.title")}
         </div>
       </div>

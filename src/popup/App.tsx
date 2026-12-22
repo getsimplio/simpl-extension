@@ -12,11 +12,14 @@ import { WelcomePage } from "./routes/WelcomePage";
 import { CreateWalletPage } from "./routes/CreateWalletPage";
 import { ImportWalletPage } from "./routes/ImportWalletPage";
 import { UnlockPage } from "./routes/UnlockPage";
-import { HomePage } from "./routes/HomePage";
+import { HomePage, type HomeTab } from "./routes/HomePage";
 import type { TransactionHistoryItem } from "../core/transactions/transaction-history.service";
 import { parseBackupStatus, markSkipped, toSecuritySettingsPatch } from "../core/security/backup-status";
 import { openSidePanel } from "./surface-actions";
-import { isTronChainId } from "../core/networks/chain-registry";
+import { isTonChainId, isTronChainId } from "../core/networks/chain-registry";
+import { isWatchOnly } from "../core/accounts/account.types";
+import { isRemoteFeatureEnabled } from "../core/config/feature-gate";
+import { BottomNav, type BottomNavTab } from "./components/BottomNav";
 
 // Heavy / secondary routes — lazy so opening the popup (Home) does not eagerly
 // pull swap/bridge/multichain/QR/history code. Suspense + RouteErrorBoundary
@@ -51,6 +54,7 @@ const SeedBackupVerificationPage = lazy(() => import("./routes/SeedBackupVerific
 const SettingsPage = lazy(() => import("./routes/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const ReceivePage = lazy(() => import("./routes/ReceivePage").then((m) => ({ default: m.ReceivePage })));
 const SwapPage = lazy(() => import("./routes/SwapPage").then((m) => ({ default: m.SwapPage })));
+const ConnectedSitesPage = lazy(() => import("./routes/ConnectedSitesPage"));
 const BridgePage = lazy(() => import("./routes/BridgePage").then((m) => ({ default: m.BridgePage })));
 import { LIFI_TRON_NATIVE_ADDRESS } from "../core/bridge/lifi-bridge.service";
 
@@ -90,7 +94,7 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
     if (this.state.failed) {
       return (
         <div style={{ padding: 24, textAlign: "center", color: "var(--ink-2)" }}>
-          <p style={{ fontSize: 14, fontWeight: 700, margin: "0 0 8px" }}>{t("errors.generic")}</p>
+          <p style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>{t("errors.generic")}</p>
           <button
             type="button"
             className="btn secondary lg"
@@ -125,8 +129,26 @@ export type PopupRoute =
   | "reveal-private-key"
   | "backup-verify"
   | "settings"
+  | "connected-sites"
   | "transaction-history"
   | "transaction-details";
+
+// Routes that carry the sticky bottom navigation, and the tab each one lights up
+// (null = visible, nothing active). Everything else is deliberately left out:
+// onboarding and unlock have nowhere to navigate to, seed/key screens must stay
+// focused, and Send/Bridge must not be left by a stray tap mid-signature. Swap's
+// review and signing steps hide the bar in CSS (see terminal.css).
+const NAV_ROUTES: Partial<Record<PopupRoute, BottomNavTab | null>> = {
+  home: "wallet",
+  receive: "wallet",
+  swap: "swap",
+  "transaction-history": "activity",
+  "transaction-details": "activity",
+  "connected-sites": "apps",
+  accounts: null,
+  "account-details": null,
+  settings: null,
+};
 
 export type PopupViewState = {
   runtimeState: WalletRuntimeState;
@@ -259,6 +281,14 @@ export function App() {
   const [receiveAsset, setReceiveAsset] = useState<WalletAssetBalance | null>(
     null,
   );
+  // Which Home tab to show, kept here so returning from a transaction opened in
+  // the History tab lands back on it.
+  const [homeTab, setHomeTab] = useState<HomeTab>("assets");
+  // Bumped when the wallet tab is tapped, so Home drops any open sub-page.
+  const [homeVisit, setHomeVisit] = useState(0);
+  // Where the transaction details screen returns to.
+  const [transactionBackRoute, setTransactionBackRoute] =
+    useState<PopupRoute>("transaction-history");
   // Account whose details/management screen is open (from the Accounts list).
   const [detailsAccount, setDetailsAccount] = useState<WalletAccount | null>(
     null,
@@ -419,6 +449,50 @@ export function App() {
     setRoute("receive");
   }
 
+  function handleNavSelect(tab: BottomNavTab) {
+    // Leaving through the bar must not carry a preselected asset, transaction or
+    // account into the next screen.
+    setSelectedAsset(null);
+    setSwapToAsset(null);
+    setBridgeFromAsset(null);
+    setReceiveAsset(null);
+    setSelectedTransaction(null);
+    setDetailsAccount(null);
+    setOpenSecurityCenter(false);
+
+    if (tab === "wallet") {
+      setHomeTab("assets");
+      setHomeVisit((visit) => visit + 1);
+      setRoute("home");
+    } else if (tab === "swap") {
+      void openSwapPage();
+    } else if (tab === "activity") {
+      setRoute("transaction-history");
+    } else {
+      setRoute("connected-sites");
+    }
+  }
+
+  function renderBottomNav() {
+    if (loading || !viewState?.walletState || !(route in NAV_ROUTES)) {
+      return null;
+    }
+
+    return (
+      <BottomNav
+        active={NAV_ROUTES[route] ?? null}
+        // Same rules as the Swap button on Home.
+        swapDisabled={
+          !viewState.selectedAccount ||
+          isWatchOnly(viewState.selectedAccount) ||
+          isTonChainId(viewState.walletState.selectedChainId) ||
+          !isRemoteFeatureEnabled("swaps")
+        }
+        onSelect={handleNavSelect}
+      />
+    );
+  }
+
   function renderRoute() {
     if (loading || !viewState) {
       return (
@@ -483,6 +557,14 @@ export function App() {
 
         return (
   <HomePage
+    key={homeVisit}
+    tab={homeTab}
+    onTabChange={setHomeTab}
+    onViewTransaction={(item) => {
+      setSelectedTransaction(item);
+      setTransactionBackRoute("home");
+      setRoute("transaction-details");
+    }}
     selectedAccount={viewState.selectedAccount}
     walletState={viewState.walletState}
     onAccounts={() => setRoute("accounts")}
@@ -571,6 +653,7 @@ export function App() {
             onBack={() => setRoute("home")}
             onViewTransaction={(item) => {
               setSelectedTransaction(item);
+              setTransactionBackRoute("transaction-history");
               setRoute("transaction-details");
             }}
           />
@@ -582,7 +665,7 @@ export function App() {
             item={selectedTransaction}
             onBack={() => {
               setSelectedTransaction(null);
-              setRoute("transaction-history");
+              setRoute(transactionBackRoute);
             }}
           />
         );
@@ -834,6 +917,9 @@ export function App() {
           />
         );
 
+      case "connected-sites":
+        return <ConnectedSitesPage onBack={() => setRoute("home")} />;
+
       default:
         return null;
     }
@@ -855,6 +941,7 @@ export function App() {
             <RouteErrorBoundary>
               <Suspense fallback={<RouteFallback />}>{routeContent}</Suspense>
             </RouteErrorBoundary>
+            {renderBottomNav()}
           </main>
         </div>
       ) : (
@@ -863,6 +950,7 @@ export function App() {
             <RouteErrorBoundary>
               <Suspense fallback={<RouteFallback />}>{routeContent}</Suspense>
             </RouteErrorBoundary>
+            {renderBottomNav()}
           </main>
         </div>
       )}

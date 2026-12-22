@@ -786,7 +786,7 @@ export const ptBR: TranslationDictionary = {
   "activity.provider": "Provedor",
   "activity.routeFee": "Taxa de rota",
   "activity.sourceTx": "Tx de origem",
-  "activity.bridge": "Bridge",
+  "activity.bridge": "Troca",
   "activity.sent": "Enviado",
   "activity.received": "Recebido",
   "activity.route": "Rota",
@@ -1021,7 +1021,7 @@ export const ptBR: TranslationDictionary = {
   "backup.revealRecoveryPhrase": "Revelar frase de recuperação",
   "backup.remindLater": "Lembrar mais tarde",
   "home.backupTitle": "Faça backup da sua frase de recuperação",
-  "home.backupBody": "Sua frase de recuperação ainda não foi verificada. Faça o backup antes de enviar, trocar, fazer bridge ou conectar a dApps.",
+  "home.backupBody": "Sua frase de recuperação ainda não foi verificada. Faça o backup antes de enviar, trocar ou conectar a dApps.",
   "home.backupCta": "Fazer backup agora",
   "send.backupRequiredTitle": "Primeiro faça backup da sua frase de recuperação",
   "send.backupRequiredBody": "A simpl não pode recuperar sua carteira se esta frase for perdida. Verifique seu backup antes de enviar.",
@@ -1171,6 +1171,10 @@ export const ptBR: TranslationDictionary = {
   "home.networkChipAria": "Rede: {label}. Trocar de rede.",
   "home.change24h": "Variação 24h",
   "home.viewTransaction": "Ver transação",
+  "home.last24h": "24 h",
+  "home.colPrice": "Preço / 24 h",
+  "nav.main": "Navegação principal",
+  "nav.wallet": "Carteira",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Confirmação de limpar histórico",

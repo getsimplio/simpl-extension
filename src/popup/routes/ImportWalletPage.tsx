@@ -1,5 +1,6 @@
 // src/popup/routes/ImportWalletPage.tsx
 
+import { Notice } from "../components/Notice";
 import { useState } from "react";
 import { walletService } from "../../core/wallet/wallet.service";
 import { useTranslation } from "../../i18n";
@@ -13,64 +14,6 @@ type ImportStep = "seed" | "password";
 
 function BackIcon() {
   return <span style={{ fontSize: 22, lineHeight: 1 }}>‹</span>;
-}
-
-function ImportIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 4v11" />
-      <path d="M7 10l5 5 5-5" />
-      <path d="M5 20h14" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20 6L9 17l-5-5" />
-    </svg>
-  );
-}
-
-function AlertIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 9v4" />
-      <path d="M12 17h.01" />
-      <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-    </svg>
-  );
 }
 
 function EyeIcon() {
@@ -125,84 +68,6 @@ function getSeedWords(value: string): string[] {
   return normalized.split(" ").filter(Boolean);
 }
 
-function Notice({
-  tone,
-  title,
-  children,
-}: {
-  tone: "warning" | "danger" | "success";
-  title: string;
-  children: string;
-}) {
-  const styles =
-    tone === "success"
-      ? {
-          background: "var(--secure-soft)",
-          color: "var(--secure)",
-        }
-      : tone === "danger"
-        ? {
-            background: "var(--danger-soft)",
-            color: "var(--danger)",
-          }
-        : {
-            background: "var(--warn-soft)",
-            color: "var(--warn)",
-          };
-
-  return (
-    <section
-      style={{
-        ...styles,
-        borderRadius: 16,
-        padding: 12,
-        display: "grid",
-        gridTemplateColumns: "32px 1fr",
-        gap: 10,
-        alignItems: "flex-start",
-      }}
-    >
-      <div
-        className="tok"
-        style={{
-          width: 32,
-          height: 32,
-          minWidth: 32,
-          maxWidth: 32,
-          background: "rgba(255,255,255,0.55)",
-          color: "currentColor",
-        }}
-      >
-        {tone === "success" ? <CheckIcon /> : <AlertIcon />}
-      </div>
-
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: 13,
-            fontWeight: 750,
-            color: "currentColor",
-          }}
-        >
-          {title}
-        </div>
-
-        <div
-          style={{
-            marginTop: 4,
-            fontSize: 12,
-            lineHeight: 1.45,
-            color: "currentColor",
-            opacity: 0.82,
-          }}
-        >
-          {children}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function RuleRow({
   valid,
   label,
@@ -224,7 +89,7 @@ function RuleRow({
         style={{
           width: 18,
           height: 18,
-          borderRadius: 999,
+          borderRadius: "var(--radius-small)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -330,7 +195,7 @@ export function ImportWalletPage({
         <div
           style={{
             fontSize: 13,
-            fontWeight: 650,
+            fontWeight: 600,
             color: "var(--ink-1)",
           }}
         >
@@ -365,8 +230,7 @@ export function ImportWalletPage({
               </div>
 
               <div className="t-h2">
-                {t("import.headerImport")}
-                <br />
+                {t("import.headerImport")}{" "}
                 {t("import.headerWallet")}
               </div>
 
@@ -448,7 +312,7 @@ export function ImportWalletPage({
               <section
                 style={{
                   border: "1px solid var(--line)",
-                  borderRadius: 16,
+                  borderRadius: "var(--radius-card)",
                   padding: 12,
                   display: "grid",
                   gap: 8,
@@ -476,24 +340,8 @@ export function ImportWalletPage({
         {step === "password" ? (
           <>
             <section style={{ paddingTop: 6 }}>
-              <div
-                className="tok"
-                style={{
-                  width: 46,
-                  height: 46,
-                  minWidth: 46,
-                  maxWidth: 46,
-                  marginBottom: 14,
-                  background: "var(--ink-1)",
-                  color: "var(--ink-on-dark)",
-                }}
-              >
-                <ImportIcon />
-              </div>
-
               <div className="t-h2">
-                {t("import.headerSet")}
-                <br />
+                {t("import.headerSet")}{" "}
                 {t("import.headerPassword")}
               </div>
 
@@ -559,7 +407,7 @@ export function ImportWalletPage({
                       width: 32,
                       height: 32,
                       border: 0,
-                      borderRadius: 10,
+                      borderRadius: "var(--radius-control)",
                       background: "transparent",
                       color: "var(--ink-3)",
                       display: "inline-flex",
@@ -577,7 +425,7 @@ export function ImportWalletPage({
               <section
                 style={{
                   border: "1px solid var(--line)",
-                  borderRadius: 16,
+                  borderRadius: "var(--radius-card)",
                   padding: 12,
                   display: "grid",
                   gap: 8,

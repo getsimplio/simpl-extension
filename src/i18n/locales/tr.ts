@@ -782,7 +782,7 @@ export const tr: TranslationDictionary = {
   "activity.provider": "Sağlayıcı",
   "activity.routeFee": "Rota ücreti",
   "activity.sourceTx": "Kaynak işlem",
-  "activity.bridge": "Köprü",
+  "activity.bridge": "Takas",
   "activity.sent": "Gönderildi",
   "activity.received": "Alındı",
   "activity.route": "Rota",
@@ -1017,7 +1017,7 @@ export const tr: TranslationDictionary = {
   "backup.revealRecoveryPhrase": "Kurtarma ifadesini göster",
   "backup.remindLater": "Sonra hatırlat",
   "home.backupTitle": "Kurtarma ifadenizi yedekleyin",
-  "home.backupBody": "Kurtarma ifadeniz henüz doğrulanmadı. Göndermeden, takas etmeden, köprülemeden veya dApp'lere bağlanmadan önce yedekleyin.",
+  "home.backupBody": "Kurtarma ifadeniz henüz doğrulanmadı. Göndermeden, takas etmeden veya dApp'lere bağlanmadan önce yedekleyin.",
   "home.backupCta": "Şimdi yedekle",
   "send.backupRequiredTitle": "Önce kurtarma ifadenizi yedekleyin",
   "send.backupRequiredBody": "Bu ifade kaybolursa simpl cüzdanınızı kurtaramaz. Göndermeden önce yedeğinizi doğrulayın.",
@@ -1167,6 +1167,10 @@ export const tr: TranslationDictionary = {
   "home.networkChipAria": "Ağ: {label}. Ağı değiştir.",
   "home.change24h": "24s değişim",
   "home.viewTransaction": "İşlemi görüntüle",
+  "home.last24h": "24 sa",
+  "home.colPrice": "Fiyat / 24 sa",
+  "nav.main": "Ana gezinme",
+  "nav.wallet": "Cüzdan",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Geçmişi temizleme onayı",

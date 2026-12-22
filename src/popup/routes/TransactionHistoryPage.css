@@ -7,7 +7,7 @@
 
 .activity-intro-title {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink-1);
   margin-bottom: 3px;
 }
@@ -22,7 +22,7 @@
 .activity-date-label {
   padding: 12px 2px 6px;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-3);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -38,7 +38,7 @@
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   cursor: pointer;
   transition: background 140ms ease;
   width: 100%;
@@ -60,7 +60,7 @@
 .activity-row:focus-visible {
   outline: 2px solid var(--line);
   outline-offset: 2px;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
 }
 
 /* Transaction type icon — circular badge */
@@ -107,7 +107,7 @@
 
 .activity-primary {
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink-1);
   white-space: nowrap;
   overflow: hidden;
@@ -156,7 +156,7 @@
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -186,7 +186,7 @@
   padding: 40px 24px;
   margin: 4px 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
 
@@ -208,7 +208,7 @@
 
 .activity-empty-title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-1);
   letter-spacing: -0.02em;
 }

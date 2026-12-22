@@ -231,9 +231,9 @@ function Chip({ children, tone }: { children: ReactNode; tone: "strong" | "subtl
       style={{
         fontSize: 11,
         lineHeight: "14px",
-        fontWeight: 700,
+        fontWeight: 600,
         padding: "3px 8px",
-        borderRadius: 999,
+        borderRadius: "var(--radius-small)",
         background: tone === "strong" ? "var(--line)" : "transparent",
         border: tone === "subtle" ? "1px solid var(--border, var(--line))" : "0",
         color: "var(--text-secondary, var(--ink-2))",
@@ -251,7 +251,7 @@ function DetailBlock({ label, children }: { label: string; children: ReactNode }
       <div
         style={{
           fontSize: 10,
-          fontWeight: 800,
+          fontWeight: 600,
           letterSpacing: "0.04em",
           textTransform: "uppercase",
           color: "var(--text-secondary, var(--ink-3))",
@@ -393,7 +393,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
             style={{
               fontSize: 15,
               lineHeight: "20px",
-              fontWeight: 800,
+              fontWeight: 600,
             }}
           >
             {t("connectedSites.title")}
@@ -408,7 +408,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
           width: "100%",
           maxWidth: 680,
           margin: "0 auto",
-          padding: "52px 12px 88px",
+          padding: "16px 14px 24px",
           boxSizing: "border-box",
         }}
       >
@@ -416,10 +416,10 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
           style={{
             margin: 0,
             maxWidth: 520,
-            fontSize: 46,
-            lineHeight: "50px",
-            letterSpacing: "-0.055em",
-            fontWeight: 900,
+            fontSize: 16,
+            lineHeight: "22px",
+            letterSpacing: "-0.02em",
+            fontWeight: 600,
           }}
         >
           {t("connectedSites.heroTitle")}
@@ -427,11 +427,11 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
 
         <p
           style={{
-            margin: "14px 0 0",
+            margin: "6px 0 0",
             maxWidth: 560,
             color: "var(--text-secondary, var(--ink-3))",
-            fontSize: 14,
-            lineHeight: "21px",
+            fontSize: 13,
+            lineHeight: "19px",
           }}
         >
           {t("connectedSites.heroSub")}
@@ -441,21 +441,21 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
           type="button"
           className="btn primary lg full"
           onClick={() => setShowWalletConnect(true)}
-          style={{ marginTop: 28 }}
+          style={{ marginTop: 16 }}
         >
           {t("connectedSites.connectWithWc")}
         </button>
 
-        <section style={{ marginTop: 36 }}>
+        <section style={{ marginTop: 24 }}>
           <div
             style={{
-              marginBottom: 14,
-              color: "var(--text-primary, var(--ink-1))",
-              fontSize: 12,
+              marginBottom: 8,
+              color: "var(--ink-3)",
+              fontSize: 11,
               lineHeight: "16px",
-              letterSpacing: "0.22em",
+              letterSpacing: "0.08em",
               textTransform: "uppercase",
-              fontWeight: 800,
+              fontWeight: 500,
             }}
           >
             {t("connectedSites.sites")}
@@ -475,18 +475,19 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
             <div
               style={{
                 border: "1px solid var(--border, var(--line))",
-                borderRadius: 24,
-                padding: 22,
-                background: "var(--bg, var(--bg-surface))",
+                borderRadius: "var(--radius-card)",
+                padding: 16,
+                background: "var(--bg-card)",
               }}
             >
               <div
                 style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 999,
-                  background: "var(--text-primary, var(--ink-1))",
-                  color: "var(--bg-surface)",
+                  width: 36,
+                  height: 36,
+                  borderRadius: "var(--radius-control)",
+                  border: "1px solid var(--line)",
+                  background: "var(--bg-chip)",
+                  color: "var(--ink-2)",
                   display: "grid",
                   placeItems: "center",
                 }}
@@ -496,10 +497,10 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
 
               <div
                 style={{
-                  marginTop: 16,
-                  fontSize: 18,
-                  lineHeight: "24px",
-                  fontWeight: 850,
+                  marginTop: 12,
+                  fontSize: 15,
+                  lineHeight: "20px",
+                  fontWeight: 600,
                   letterSpacing: "-0.02em",
                 }}
               >
@@ -522,21 +523,15 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
               {sortedSites.map((site) => (
                 <div
                   key={site.id}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "44px 1fr auto",
-                    gap: 16,
-                    alignItems: "center",
-                    minHeight: 64,
-                  }}
+                  className="site-row"
                 >
                   <div
                     style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 999,
-                      background: "var(--text-primary, var(--ink-1))",
-                      color: "var(--bg-surface)",
+                      width: 28,
+                      height: 28,
+                      borderRadius: "var(--radius-small)",
+                      background: "var(--bg-chip)",
+                      color: "var(--ink-2)",
                       display: "grid",
                       placeItems: "center",
                       overflow: "hidden",
@@ -570,7 +565,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
                         style={{
                           fontSize: 14,
                           lineHeight: "18px",
-                          fontWeight: 850,
+                          fontWeight: 600,
                           overflow: "hidden",
                           whiteSpace: "nowrap",
                           textOverflow: "ellipsis",
@@ -587,10 +582,10 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
                               flexShrink: 0,
                               fontSize: 10,
                               lineHeight: "14px",
-                              fontWeight: 800,
+                              fontWeight: 600,
                               letterSpacing: "0.04em",
                               padding: "2px 7px",
-                              borderRadius: 999,
+                              borderRadius: "var(--radius-small)",
                               background: badge.bg,
                               color: badge.fg,
                             }}
@@ -667,7 +662,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
                             background: "transparent",
                             padding: 0,
                             fontSize: 12,
-                            fontWeight: 700,
+                            fontWeight: 600,
                             color: "var(--accent, var(--info))",
                             cursor: "pointer",
                           }}
@@ -684,7 +679,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
                         style={{
                           marginTop: 10,
                           padding: 12,
-                          borderRadius: 12,
+                          borderRadius: "var(--radius-card)",
                           background: "var(--bg-muted, var(--line))",
                           display: "grid",
                           gap: 10,
@@ -722,7 +717,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
                     onClick={() => void disconnectSite(site.id)}
                     style={{
                       border: "1px solid var(--danger-soft)",
-                      borderRadius: 999,
+                      borderRadius: "var(--radius-small)",
                       background: "var(--danger-soft)",
                       color: "var(--danger)",
                       cursor: "pointer",
@@ -755,7 +750,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
           style={{
             margin: "24px 0 0",
             padding: 16,
-            borderRadius: 16,
+            borderRadius: "var(--radius-card)",
             background: "var(--bg-muted)",
             color: "var(--text-secondary, var(--ink-3))",
             fontSize: 13,
@@ -797,9 +792,8 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
             <div
               style={{
                 border: "1px solid var(--border, var(--line))",
-                borderRadius: 24,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg, var(--bg-surface))",
-                boxShadow: "0 24px 80px rgba(0, 0, 0, 0.18)",
                 padding: 18,
               }}
             >
@@ -807,7 +801,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
                 style={{
                   fontSize: 18,
                   lineHeight: "24px",
-                  fontWeight: 850,
+                  fontWeight: 600,
                   letterSpacing: "-0.02em",
                 }}
               >

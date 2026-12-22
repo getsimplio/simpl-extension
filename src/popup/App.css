@@ -67,7 +67,7 @@
   width: 36px;
   height: 36px;
   min-width: 36px;
-  border-radius: 13px;
+  border-radius: var(--radius-card);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -104,7 +104,7 @@
 .action {
   min-height: 76px;
   padding: 10px 6px 9px;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -118,7 +118,7 @@
   width: 34px;
   height: 34px;
   min-width: 34px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   margin: 0;
 }
 
@@ -208,8 +208,8 @@ body:has(.app-root--fullscreen) {
   min-width: 0;
   background: #ffffff;
   border: 1px solid rgba(17, 17, 17, 0.08);
-  border-radius: 24px;
-  box-shadow: 0 24px 70px rgba(17, 17, 17, 0.10);
+  border-radius: var(--radius-card);
+  box-shadow: none;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -219,7 +219,7 @@ body:has(.app-root--fullscreen) {
   max-width: none;
   min-width: 0;
   margin: 0;
-  box-shadow: none;
+  box-shadow:none;
   border: 0;
   border-radius: 0;
 }
@@ -239,7 +239,7 @@ body:has(.app-root--fullscreen) {
   width: 100%;
   margin: 0;
   border: 0;
-  box-shadow: none;
+  box-shadow:none;
   border-radius: 0;
 }
 
@@ -306,8 +306,8 @@ html[data-simple-surface="fullscreen"] .fullscreen-wallet-frame {
   margin: 0 auto;
   background: #ffffff;
   border: 1px solid rgba(17, 17, 17, 0.08);
-  border-radius: 24px;
-  box-shadow: 0 24px 70px rgba(17, 17, 17, 0.10);
+  border-radius: var(--radius-card);
+  box-shadow: none;
   overflow: hidden;
 }
 
@@ -336,6 +336,6 @@ html:not([data-simple-surface="fullscreen"]) .fullscreen-wallet-frame {
     max-width: none;
     border: 0;
     border-radius: 0;
-    box-shadow: none;
+    box-shadow:none;
   }
 }

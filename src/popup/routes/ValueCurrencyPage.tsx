@@ -41,11 +41,11 @@ function CurrencyBadge({ currency }: { currency: ValueCurrency }) {
         justifyContent: "center",
         width: 36,
         height: 36,
-        borderRadius: 10,
+        borderRadius: "var(--radius-control)",
         background: bg,
         color,
         fontSize: 15,
-        fontWeight: 700,
+        fontWeight: 600,
         lineHeight: 1,
         flexShrink: 0,
         userSelect: "none",
@@ -72,7 +72,7 @@ function ValueCurrencyPage(props: ValueCurrencyPageProps) {
           <span style={{ fontSize: 22, lineHeight: 1 }}>‹</span>
         </button>
 
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("home.valueCurrencyTitle")}
         </div>
 

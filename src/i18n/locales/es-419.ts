@@ -787,7 +787,7 @@ export const es419: TranslationDictionary = {
   "activity.provider": "Proveedor",
   "activity.routeFee": "Tarifa de ruta",
   "activity.sourceTx": "Tx de origen",
-  "activity.bridge": "Bridge",
+  "activity.bridge": "Swap",
   "activity.sent": "Enviado",
   "activity.received": "Recibido",
   "activity.route": "Ruta",
@@ -1022,7 +1022,7 @@ export const es419: TranslationDictionary = {
   "backup.revealRecoveryPhrase": "Mostrar frase de recuperación",
   "backup.remindLater": "Recordarme más tarde",
   "home.backupTitle": "Respalda tu frase de recuperación",
-  "home.backupBody": "Tu frase de recuperación aún no está verificada. Respáldala antes de enviar, intercambiar, hacer bridge o conectarte a dApps.",
+  "home.backupBody": "Tu frase de recuperación aún no está verificada. Respáldala antes de enviar, intercambiar o conectarte a dApps.",
   "home.backupCta": "Respaldar ahora",
   "send.backupRequiredTitle": "Primero respalda tu frase de recuperación",
   "send.backupRequiredBody": "simpl no puede recuperar tu billetera si pierdes esta frase. Verifica tu respaldo antes de enviar.",
@@ -1172,6 +1172,10 @@ export const es419: TranslationDictionary = {
   "home.networkChipAria": "Red: {label}. Cambiar de red.",
   "home.change24h": "Cambio en 24 h",
   "home.viewTransaction": "Ver transacción",
+  "home.last24h": "24 h",
+  "home.colPrice": "Precio / 24 h",
+  "nav.main": "Navegación principal",
+  "nav.wallet": "Billetera",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Confirmación para borrar el historial",

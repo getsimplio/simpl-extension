@@ -5,9 +5,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import WalletConnectPage from "./routes/WalletConnectPage";
 
+import "../ui/styles/fonts.css";
 import "../design-system/colors_and_type.css";
 import "../design-system/ui_kits/extension/styles.css";
 import "../ui/claude/styles/runtime-overrides.css";
+import "../ui/styles/terminal.css";
 
 import { initThemeEarly } from "../core/theme/theme";
 import { initLocaleEarly } from "../i18n";

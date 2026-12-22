@@ -114,12 +114,12 @@ function formatHexEth(hexValue: string, symbol: string): string {
 // ─── Design tokens (match WalletConnectPage exactly) ─────────────────────────
 
 const C = {
-  bg: "var(--bg-muted)",
+  bg: "var(--bg-canvas)",
   fg: "var(--ink-1)",
   fgMuted: "var(--ink-3)",
   fgDim: "var(--ink-3)",
   border: "var(--line)",
-  cardBg: "var(--bg-surface)",
+  cardBg: "var(--bg-card)",
   cardBorder: "var(--line)",
   previewBg: "var(--bg-muted)",
   previewBorder: "var(--line)",
@@ -130,7 +130,7 @@ const C = {
   noticeBg: "var(--bg-muted)",
   noticeText: "var(--ink-3)",
   danger: "var(--danger)",
-  monoFont: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace',
+  monoFont: "var(--font-mono)",
 };
 
 // ─── Shared layout shells ─────────────────────────────────────────────────────
@@ -153,8 +153,8 @@ function Shell({ children }: { children: React.ReactNode }) {
 function ApprovalHeader({ title, onClose, disabled }: { title: string; onClose: () => void; disabled?: boolean }) {
   return (
     <header style={{
-      height: 56, flexShrink: 0,
-      display: "flex", alignItems: "center", gap: 12,
+      height: 48, flexShrink: 0,
+      display: "flex", alignItems: "center", gap: 8,
       padding: "0 14px",
       borderBottom: `1px solid ${C.border}`,
       background: C.bg,
@@ -167,7 +167,7 @@ function ApprovalHeader({ title, onClose, disabled }: { title: string; onClose: 
         disabled={disabled}
         style={{
           width: 34, height: 34,
-          border: "none", borderRadius: 12,
+          border: "none", borderRadius: "var(--radius-card)",
           background: "transparent",
           color: C.fg,
           cursor: "pointer",
@@ -177,7 +177,7 @@ function ApprovalHeader({ title, onClose, disabled }: { title: string; onClose: 
       >
         ×
       </button>
-      <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: "-0.02em" }}>
+      <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.02em" }}>
         {title}
       </div>
     </header>
@@ -222,7 +222,6 @@ function ApprovalFooter({
       padding: "10px 14px 14px",
       display: "grid", gap: 10,
       boxSizing: "border-box",
-      boxShadow: `0 -16px 28px rgba(247,247,244,0.96)`,
     }}>
       <button
         type="button"
@@ -230,10 +229,10 @@ function ApprovalFooter({
         disabled={blocked}
         style={{
           width: "100%", height: 46,
-          borderRadius: 13, border: "none",
-          background: blocked ? "var(--line-strong)" : C.fg,
-          color: "var(--bg-surface)",
-          fontSize: 16, fontWeight: 850,
+          borderRadius: "var(--radius-control)", border: "none",
+          background: blocked ? "var(--bg-muted)" : C.fg,
+          color: blocked ? "var(--ink-3)" : "var(--bg-surface)",
+          fontSize: 14, fontWeight: 600,
           cursor: blocked ? "default" : "pointer",
         }}
       >
@@ -245,11 +244,11 @@ function ApprovalFooter({
         disabled={working}
         style={{
           width: "100%", height: 46,
-          borderRadius: 13,
+          borderRadius: "var(--radius-control)",
           border: "1px solid var(--line-strong)",
           background: C.cardBg,
           color: C.fg,
-          fontSize: 16, fontWeight: 750,
+          fontSize: 14, fontWeight: 600,
           cursor: working ? "default" : "pointer",
         }}
       >
@@ -264,10 +263,10 @@ function ApprovalFooter({
 function SimplIcon() {
   return (
     <div style={{
-      width: 46, height: 46, borderRadius: 15,
+      width: 46, height: 46, borderRadius: "var(--radius-control)",
       background: C.fg, color: "var(--bg-surface)",
       display: "grid", placeItems: "center",
-      fontSize: 15, fontWeight: 800,
+      fontSize: 15, fontWeight: 600,
       flexShrink: 0,
     }}>
       S
@@ -277,14 +276,7 @@ function SimplIcon() {
 
 function ApprovalCard({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{
-      border: `1px solid ${C.cardBorder}`,
-      borderRadius: 16,
-      background: C.cardBg,
-      padding: 12,
-      display: "grid", gap: 14,
-      boxSizing: "border-box",
-    }}>
+    <div className="appr-card">
       {children}
     </div>
   );
@@ -296,18 +288,18 @@ function AccountRow({ address }: { address: string }) {
       display: "flex", alignItems: "center", gap: 10,
       padding: "8px 10px",
       border: `1px solid ${C.previewBorder}`,
-      borderRadius: 13,
+      borderRadius: "var(--radius-card)",
       background: C.previewBg,
       boxSizing: "border-box",
     }}>
       <div style={{
-        width: 30, height: 30, borderRadius: 10,
+        width: 30, height: 30, borderRadius: "var(--radius-control)",
         background: C.fg, opacity: 0.12, flexShrink: 0,
       }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.wallet")}</div>
         <div style={{
-          fontSize: 13, fontWeight: 700,
+          fontSize: 13, fontWeight: 600,
           fontFamily: C.monoFont,
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         }}>
@@ -315,10 +307,10 @@ function AccountRow({ address }: { address: string }) {
         </div>
       </div>
       <div style={{
-        fontSize: 11, fontWeight: 800,
+        fontSize: 11, fontWeight: 600,
         color: "var(--secure)",
         background: "var(--secure-soft)",
-        padding: "2px 8px", borderRadius: 8,
+        padding: "2px 8px", borderRadius: "var(--radius-small)",
         flexShrink: 0,
       }}>
         {t("approval.active")}
@@ -331,14 +323,14 @@ function PreviewBox({ title, children }: { title: string; children: React.ReactN
   return (
     <div style={{
       border: `1px solid ${C.previewBorder}`,
-      borderRadius: 15,
+      borderRadius: "var(--radius-card)",
       background: C.previewBg,
       padding: 14,
       display: "grid", gap: 10,
       overflow: "hidden",
       boxSizing: "border-box",
     }}>
-      <div style={{ fontSize: 13, fontWeight: 850, letterSpacing: "-0.01em" }}>
+      <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
         {title}
       </div>
       {children}
@@ -364,12 +356,11 @@ function MonoPre({ text }: { text: string }) {
 function SigningWarning() {
   return (
     <div style={{
-      borderRadius: 14,
-      background: C.warnBg,
-      border: `1px solid ${C.warnBorder}`,
-      color: C.warnText,
+      borderRadius: "var(--radius-card)",
+      border: "1px solid var(--warn)",
+      color: C.fg,
       padding: "10px 12px",
-      fontSize: 12, lineHeight: "17px", fontWeight: 750,
+      fontSize: 12, lineHeight: "17px", fontWeight: 500,
     }}>
       {t("approval.signingWarning")}
     </div>
@@ -379,12 +370,11 @@ function SigningWarning() {
 function TransactionWarning() {
   return (
     <div style={{
-      borderRadius: 14,
-      background: C.warnBg,
-      border: `1px solid ${C.warnBorder}`,
-      color: C.warnText,
+      borderRadius: "var(--radius-card)",
+      border: "1px solid var(--warn)",
+      color: C.fg,
       padding: "10px 12px",
-      fontSize: 12, lineHeight: "17px", fontWeight: 750,
+      fontSize: 12, lineHeight: "17px", fontWeight: 500,
     }}>
       {t("approval.transactionWarning")}
     </div>
@@ -394,12 +384,11 @@ function TransactionWarning() {
 function UnlimitedApprovalWarning() {
   return (
     <div style={{
-      borderRadius: 14,
-      background: C.warnBg,
-      border: `1px solid ${C.warnBorder}`,
-      color: C.warnText,
+      borderRadius: "var(--radius-card)",
+      border: "1px solid var(--warn)",
+      color: C.fg,
       padding: "10px 12px",
-      fontSize: 12, lineHeight: "17px", fontWeight: 750,
+      fontSize: 12, lineHeight: "17px", fontWeight: 500,
     }}>
       {t("approval.unlimitedWarning")}
     </div>
@@ -409,7 +398,7 @@ function UnlimitedApprovalWarning() {
 function OriginNotice({ domain, method }: { domain: string; method: string }) {
   return (
     <div style={{
-      borderRadius: 14,
+      borderRadius: "var(--radius-card)",
       background: C.noticeBg,
       color: C.noticeText,
       padding: "10px 12px",
@@ -434,7 +423,7 @@ function PasswordInput({
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <label style={{
-        fontSize: 11, fontWeight: 850, letterSpacing: "0.12em",
+        fontSize: 11, fontWeight: 600, letterSpacing: "0.12em",
         textTransform: "uppercase", color: C.fgMuted,
       }}>
         {t("common.walletPassword")}
@@ -451,7 +440,7 @@ function PasswordInput({
         }}
         style={{
           width: "100%", height: 44,
-          borderRadius: 12,
+          borderRadius: "var(--radius-card)",
           border: `1px solid ${C.cardBorder}`,
           background: C.cardBg,
           padding: "0 14px",
@@ -467,7 +456,7 @@ function PasswordInput({
 
 function ErrorLine({ message }: { message: string }) {
   return (
-    <div style={{ color: C.danger, fontSize: 13, lineHeight: "18px", fontWeight: 700 }}>
+    <div style={{ color: C.danger, fontSize: 13, lineHeight: "18px", fontWeight: 600 }}>
       {message}
     </div>
   );
@@ -575,9 +564,9 @@ export default function DappApprovalPage() {
             onClick={() => window.close()}
             style={{
               marginTop: 8, height: 40, padding: "0 20px",
-              borderRadius: 12, border: `1px solid ${C.cardBorder}`,
+              borderRadius: "var(--radius-card)", border: `1px solid ${C.cardBorder}`,
               background: C.cardBg, color: C.fg,
-              fontSize: 14, fontWeight: 700, cursor: "pointer",
+              fontSize: 14, fontWeight: 600, cursor: "pointer",
             }}
           >
             {t("common.close")}
@@ -599,7 +588,7 @@ export default function DappApprovalPage() {
           gap: 16, padding: 24,
         }}>
           <span style={{ fontSize: 40 }}>🔒</span>
-          <p style={{ fontWeight: 800, fontSize: 17, margin: 0, letterSpacing: "-0.02em" }}>
+          <p style={{ fontWeight: 600, fontSize: 17, margin: 0, letterSpacing: "-0.02em" }}>
             {t("approval.walletLockedTitle")}
           </p>
           <p style={{ color: C.fgMuted, fontSize: 13, textAlign: "center", margin: 0, lineHeight: "19px" }}>
@@ -620,9 +609,9 @@ export default function DappApprovalPage() {
               }}
               style={{
                 height: 46, padding: "0 24px",
-                borderRadius: 13, border: "none",
+                borderRadius: "var(--radius-card)", border: "none",
                 background: C.fg, color: C.cardBg,
-                fontSize: 15, fontWeight: 750, cursor: "pointer",
+                fontSize: 15, fontWeight: 600, cursor: "pointer",
               }}
             >
               {t("approval.openWalletToUnlock")}
@@ -632,9 +621,9 @@ export default function DappApprovalPage() {
               onClick={reject}
               style={{
                 height: 46, padding: "0 24px",
-                borderRadius: 13, border: `1px solid ${C.cardBorder}`,
+                borderRadius: "var(--radius-card)", border: `1px solid ${C.cardBorder}`,
                 background: C.cardBg, color: C.fg,
-                fontSize: 15, fontWeight: 750, cursor: "pointer",
+                fontSize: 15, fontWeight: 600, cursor: "pointer",
               }}
             >
               {t("common.close")}
@@ -662,8 +651,8 @@ export default function DappApprovalPage() {
             <SimplIcon />
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {t("approval.signMessage")}
               </h1>
@@ -682,7 +671,7 @@ export default function DappApprovalPage() {
 
           <SigningWarning />
 
-          <ApprovalCard>
+          <div className="appr-form">
             <PasswordInput
               value={password}
               onChange={setPassword}
@@ -690,7 +679,7 @@ export default function DappApprovalPage() {
               disabled={working}
             />
             {errorMsg && <ErrorLine message={errorMsg} />}
-          </ApprovalCard>
+          </div>
 
           <OriginNotice domain={domain} method="personal_sign" />
         </ScrollSection>
@@ -717,8 +706,8 @@ export default function DappApprovalPage() {
             <SimplIcon />
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {t("approval.signTypedData")}
               </h1>
@@ -737,13 +726,13 @@ export default function DappApprovalPage() {
                   {td.domainName && (
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                       <span style={{ color: C.fgMuted }}>{t("approval.app")}</span>
-                      <span style={{ fontWeight: 700 }}>{td.domainName}</span>
+                      <span style={{ fontWeight: 600 }}>{td.domainName}</span>
                     </div>
                   )}
                   {td.primaryType && (
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                       <span style={{ color: C.fgMuted }}>{t("common.type")}</span>
-                      <span style={{ fontWeight: 700 }}>{td.primaryType}</span>
+                      <span style={{ fontWeight: 600 }}>{td.primaryType}</span>
                     </div>
                   )}
                   {td.verifyingContract && (
@@ -767,7 +756,7 @@ export default function DappApprovalPage() {
 
           <SigningWarning />
 
-          <ApprovalCard>
+          <div className="appr-form">
             <PasswordInput
               value={password}
               onChange={setPassword}
@@ -775,7 +764,7 @@ export default function DappApprovalPage() {
               disabled={working}
             />
             {errorMsg && <ErrorLine message={errorMsg} />}
-          </ApprovalCard>
+          </div>
 
           <OriginNotice domain={domain} method="eth_signTypedData_v4" />
         </ScrollSection>
@@ -806,7 +795,7 @@ export default function DappApprovalPage() {
         <ScrollSection>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{
-              width: 46, height: 46, borderRadius: 15,
+              width: 46, height: 46, borderRadius: "var(--radius-control)",
               background: C.cardBg, border: `1px solid ${C.cardBorder}`,
               display: "grid", placeItems: "center", fontSize: 22,
             }}>
@@ -814,8 +803,8 @@ export default function DappApprovalPage() {
             </div>
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {title}
               </h1>
@@ -835,17 +824,17 @@ export default function DappApprovalPage() {
               <PreviewBox title={t("approval.tokenApproval")}>
                 <div style={{ display: "grid", gap: 8 }}>
                   <div style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("approval.tokenContract")}</span>
+                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("approval.tokenContract")}</span>
                     <span style={{ fontSize: 12, fontFamily: C.monoFont, wordBreak: "break-all" }}>{tx?.to}</span>
                   </div>
                   <div style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("approval.spender")}</span>
+                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("approval.spender")}</span>
                     <span style={{ fontSize: 12, fontFamily: C.monoFont, wordBreak: "break-all" }}>{erc20.spender}</span>
                   </div>
                   <div style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("common.amount")}</span>
+                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("common.amount")}</span>
                     {erc20.isUnlimited ? (
-                      <span style={{ fontSize: 14, fontWeight: 800, color: C.danger }}>{t("approval.unlimited")}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: C.danger }}>{t("approval.unlimited")}</span>
                     ) : (
                       <span style={{ fontSize: 12, fontFamily: C.monoFont, wordBreak: "break-all" }}>
                         {erc20.amountRaw}
@@ -861,17 +850,17 @@ export default function DappApprovalPage() {
                     <>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, fontSize: 13 }}>
                         <span style={{ color: C.fgMuted, flexShrink: 0 }}>{t("common.to")}</span>
-                        <span style={{ fontWeight: 700, fontFamily: C.monoFont, fontSize: 12, textAlign: "right", wordBreak: "break-all" }}>
+                        <span style={{ fontWeight: 600, fontFamily: C.monoFont, fontSize: 12, textAlign: "right", wordBreak: "break-all" }}>
                           {tx.to}
                         </span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                         <span style={{ color: C.fgMuted }}>{t("common.network")}</span>
-                        <span style={{ fontWeight: 700 }}>{tx.networkName}</span>
+                        <span style={{ fontWeight: 600 }}>{tx.networkName}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                         <span style={{ color: C.fgMuted }}>{t("common.value")}</span>
-                        <span style={{ fontWeight: 700 }}>{formatHexEth(tx.value, symbol)}</span>
+                        <span style={{ fontWeight: 600 }}>{formatHexEth(tx.value, symbol)}</span>
                       </div>
                     </>
                   )}
@@ -893,7 +882,7 @@ export default function DappApprovalPage() {
 
           {erc20?.isUnlimited ? <UnlimitedApprovalWarning /> : <TransactionWarning />}
 
-          <ApprovalCard>
+          <div className="appr-form">
             <PasswordInput
               value={password}
               onChange={setPassword}
@@ -901,7 +890,7 @@ export default function DappApprovalPage() {
               disabled={working}
             />
             {errorMsg && <ErrorLine message={errorMsg} />}
-          </ApprovalCard>
+          </div>
 
           <OriginNotice domain={domain} method="eth_sendTransaction" />
         </ScrollSection>
@@ -926,7 +915,7 @@ export default function DappApprovalPage() {
         <ScrollSection>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{
-              width: 46, height: 46, borderRadius: 15,
+              width: 46, height: 46, borderRadius: "var(--radius-control)",
               background: C.cardBg, border: `1px solid ${C.cardBorder}`,
               display: "grid", placeItems: "center", fontSize: 22,
             }}>
@@ -934,8 +923,8 @@ export default function DappApprovalPage() {
             </div>
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {t("approval.switchNetwork")}
               </h1>
@@ -947,17 +936,17 @@ export default function DappApprovalPage() {
 
           <ApprovalCard>
             {sc ? (
-              <div style={{ display: "grid", gap: 10 }}>
+              <div style={{ display: "grid", gap: 10, padding: 12 }}>
                 <div style={{
                   display: "flex", alignItems: "center", gap: 10,
                   padding: "8px 10px",
                   border: `1px solid ${C.previewBorder}`,
-                  borderRadius: 13,
+                  borderRadius: "var(--radius-card)",
                   background: C.previewBg,
                 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.currentNetwork")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 700 }}>{sc.currentChainName}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sc.currentChainName}</div>
                   </div>
                 </div>
 
@@ -972,17 +961,17 @@ export default function DappApprovalPage() {
                   display: "flex", alignItems: "center", gap: 10,
                   padding: "8px 10px",
                   border: `1px solid ${C.previewBorder}`,
-                  borderRadius: 13,
+                  borderRadius: "var(--radius-card)",
                   background: C.previewBg,
                 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.requestedNetwork")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 700 }}>{sc.requestedChainName}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sc.requestedChainName}</div>
                   </div>
                   <div style={{
-                    fontSize: 11, fontWeight: 800,
+                    fontSize: 11, fontWeight: 600,
                     color: "var(--secure)", background: "var(--secure-soft)",
-                    padding: "2px 8px", borderRadius: 8, flexShrink: 0,
+                    padding: "2px 8px", borderRadius: "var(--radius-small)", flexShrink: 0,
                   }}>
                     {t("approval.new")}
                   </div>
@@ -991,12 +980,11 @@ export default function DappApprovalPage() {
             ) : null}
 
             <div style={{
-              borderRadius: 12,
-              background: C.warnBg,
-              border: `1px solid ${C.warnBorder}`,
-              color: C.warnText,
+              borderRadius: "var(--radius-card)",
+              border: "1px solid var(--warn)",
+              color: C.fg,
               padding: "10px 12px",
-              fontSize: 12, lineHeight: "17px", fontWeight: 750,
+              fontSize: 12, lineHeight: "17px", fontWeight: 500,
             }}>
               {t("approval.switchNetworkWarning")}
             </div>
@@ -1026,7 +1014,7 @@ export default function DappApprovalPage() {
         <ScrollSection>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{
-              width: 46, height: 46, borderRadius: 15,
+              width: 46, height: 46, borderRadius: "var(--radius-control)",
               background: C.cardBg, border: `1px solid ${C.cardBorder}`,
               display: "grid", placeItems: "center", fontSize: 22,
             }}>
@@ -1034,8 +1022,8 @@ export default function DappApprovalPage() {
             </div>
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {t("approval.switchAccount")}
               </h1>
@@ -1047,17 +1035,17 @@ export default function DappApprovalPage() {
 
           <ApprovalCard>
             {sa ? (
-              <div style={{ display: "grid", gap: 10 }}>
+              <div style={{ display: "grid", gap: 10, padding: 12 }}>
                 <div style={{
                   display: "flex", alignItems: "center", gap: 10,
                   padding: "8px 10px",
                   border: `1px solid ${C.previewBorder}`,
-                  borderRadius: 13,
+                  borderRadius: "var(--radius-card)",
                   background: C.previewBg,
                 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.currentAccount")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 700 }}>{sa.currentAccountLabel}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sa.currentAccountLabel}</div>
                     {sa.currentAccountAddress ? (
                       <div style={{ fontSize: 11, color: C.fgMuted, fontFamily: C.monoFont }}>
                         {shortAddress(sa.currentAccountAddress)}
@@ -1077,12 +1065,12 @@ export default function DappApprovalPage() {
                   display: "flex", alignItems: "center", gap: 10,
                   padding: "8px 10px",
                   border: `1px solid ${C.previewBorder}`,
-                  borderRadius: 13,
+                  borderRadius: "var(--radius-card)",
                   background: C.previewBg,
                 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.requestedAccount")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 700 }}>{sa.requestedAccountLabel}</div>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sa.requestedAccountLabel}</div>
                     {sa.requestedAccountAddress ? (
                       <div style={{ fontSize: 11, color: C.fgMuted, fontFamily: C.monoFont }}>
                         {shortAddress(sa.requestedAccountAddress)}
@@ -1090,9 +1078,9 @@ export default function DappApprovalPage() {
                     ) : null}
                   </div>
                   <div style={{
-                    fontSize: 11, fontWeight: 800,
+                    fontSize: 11, fontWeight: 600,
                     color: "var(--secure)", background: "var(--secure-soft)",
-                    padding: "2px 8px", borderRadius: 8, flexShrink: 0,
+                    padding: "2px 8px", borderRadius: "var(--radius-small)", flexShrink: 0,
                   }}>
                     {t("approval.new")}
                   </div>
@@ -1101,12 +1089,11 @@ export default function DappApprovalPage() {
             ) : null}
 
             <div style={{
-              borderRadius: 12,
-              background: C.warnBg,
-              border: `1px solid ${C.warnBorder}`,
-              color: C.warnText,
+              borderRadius: "var(--radius-card)",
+              border: "1px solid var(--warn)",
+              color: C.fg,
               padding: "10px 12px",
-              fontSize: 12, lineHeight: "17px", fontWeight: 750,
+              fontSize: 12, lineHeight: "17px", fontWeight: 500,
             }}>
               {t("approval.switchAccountWarning")}
             </div>
@@ -1135,7 +1122,7 @@ export default function DappApprovalPage() {
         <ScrollSection>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{
-              width: 46, height: 46, borderRadius: 15,
+              width: 46, height: 46, borderRadius: "var(--radius-control)",
               background: C.cardBg, border: `1px solid ${C.cardBorder}`,
               display: "grid", placeItems: "center", fontSize: 24,
             }}>
@@ -1143,8 +1130,8 @@ export default function DappApprovalPage() {
             </div>
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {domain}
               </h1>
@@ -1159,10 +1146,10 @@ export default function DappApprovalPage() {
 
             <div style={{
               border: `1px solid ${C.previewBorder}`,
-              borderRadius: 13, background: C.previewBg, padding: 14,
+              borderRadius: "var(--radius-card)", background: C.previewBg, padding: 14,
               display: "grid", gap: 10,
             }}>
-              <div style={{ fontSize: 13, fontWeight: 850, letterSpacing: "-0.01em" }}>
+              <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
                 {t("common.network")}
               </div>
               <div style={{ fontSize: 13, color: C.fgMuted }}>
@@ -1172,16 +1159,16 @@ export default function DappApprovalPage() {
 
             <div style={{
               border: `1px solid ${C.previewBorder}`,
-              borderRadius: 13, background: C.previewBg, padding: 14,
+              borderRadius: "var(--radius-card)", background: C.previewBg, padding: 14,
               display: "grid", gap: 10,
             }}>
-              <div style={{ fontSize: 13, fontWeight: 850, letterSpacing: "-0.01em" }}>
+              <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
                 {t("approval.permissions")}
               </div>
               <div style={{ display: "grid", gap: 6 }}>
                 {(["approval.viewTronAddress", "approval.viewBalance"] as const).map((p) => (
                   <div key={p} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-                    <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 700 }}>✓</span>
+                    <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 600 }}>✓</span>
                     <span style={{ color: C.fgMuted }}>{t(p)}</span>
                   </div>
                 ))}
@@ -1213,7 +1200,7 @@ export default function DappApprovalPage() {
         <ScrollSection>
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{
-              width: 46, height: 46, borderRadius: 15,
+              width: 46, height: 46, borderRadius: "var(--radius-control)",
               background: C.cardBg, border: `1px solid ${C.cardBorder}`,
               display: "grid", placeItems: "center", fontSize: 22,
             }}>
@@ -1221,8 +1208,8 @@ export default function DappApprovalPage() {
             </div>
             <div style={{ display: "grid", gap: 7 }}>
               <h1 style={{
-                margin: 0, fontSize: 24, lineHeight: "27px",
-                letterSpacing: "-0.055em", fontWeight: 880,
+                margin: 0, fontSize: 18, lineHeight: "24px",
+                letterSpacing: "-0.01em", fontWeight: 600,
               }}>
                 {t("approval.signTronTx")}
               </h1>
@@ -1239,12 +1226,12 @@ export default function DappApprovalPage() {
               <div style={{ display: "grid", gap: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                   <span style={{ color: C.fgMuted }}>{t("common.network")}</span>
-                  <span style={{ fontWeight: 700 }}>{data.network ?? "TRON Mainnet"}</span>
+                  <span style={{ fontWeight: 600 }}>{data.network ?? "TRON Mainnet"}</span>
                 </div>
                 {ttx.contractType && (
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
                     <span style={{ color: C.fgMuted }}>{t("common.type")}</span>
-                    <span style={{ fontWeight: 700 }}>{ttx.contractType}</span>
+                    <span style={{ fontWeight: 600 }}>{ttx.contractType}</span>
                   </div>
                 )}
               </div>
@@ -1259,7 +1246,7 @@ export default function DappApprovalPage() {
 
           <SigningWarning />
 
-          <ApprovalCard>
+          <div className="appr-form">
             <PasswordInput
               value={password}
               onChange={setPassword}
@@ -1267,7 +1254,7 @@ export default function DappApprovalPage() {
               disabled={working}
             />
             {errorMsg && <ErrorLine message={errorMsg} />}
-          </ApprovalCard>
+          </div>
 
           <OriginNotice domain={domain} method="tron_signTransaction" />
         </ScrollSection>
@@ -1290,7 +1277,7 @@ export default function DappApprovalPage() {
       <ScrollSection>
         <div style={{ display: "grid", gap: 14 }}>
           <div style={{
-            width: 46, height: 46, borderRadius: 15,
+            width: 46, height: 46, borderRadius: "var(--radius-control)",
             background: C.cardBg,
             border: `1px solid ${C.cardBorder}`,
             display: "grid", placeItems: "center",
@@ -1300,8 +1287,8 @@ export default function DappApprovalPage() {
           </div>
           <div style={{ display: "grid", gap: 7 }}>
             <h1 style={{
-              margin: 0, fontSize: 24, lineHeight: "27px",
-              letterSpacing: "-0.055em", fontWeight: 880,
+              margin: 0, fontSize: 18, lineHeight: "24px",
+              letterSpacing: "-0.01em", fontWeight: 600,
             }}>
               {domain}
             </h1>
@@ -1316,12 +1303,12 @@ export default function DappApprovalPage() {
 
           <div style={{
             border: `1px solid ${C.previewBorder}`,
-            borderRadius: 13,
+            borderRadius: "var(--radius-card)",
             background: C.previewBg,
             padding: 14,
             display: "grid", gap: 10,
           }}>
-            <div style={{ fontSize: 13, fontWeight: 850, letterSpacing: "-0.01em" }}>
+            <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
               {t("common.network")}
             </div>
             <div style={{ fontSize: 13, color: C.fgMuted }}>
@@ -1331,18 +1318,18 @@ export default function DappApprovalPage() {
 
           <div style={{
             border: `1px solid ${C.previewBorder}`,
-            borderRadius: 13,
+            borderRadius: "var(--radius-card)",
             background: C.previewBg,
             padding: 14,
             display: "grid", gap: 10,
           }}>
-            <div style={{ fontSize: 13, fontWeight: 850, letterSpacing: "-0.01em" }}>
+            <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
               {t("approval.permissions")}
             </div>
             <div style={{ display: "grid", gap: 6 }}>
               {(["approval.viewAddress", "approval.viewBalance"] as const).map((p) => (
                 <div key={p} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-                  <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 700 }}>✓</span>
+                  <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 600 }}>✓</span>
                   <span style={{ color: C.fgMuted }}>{t(p)}</span>
                 </div>
               ))}

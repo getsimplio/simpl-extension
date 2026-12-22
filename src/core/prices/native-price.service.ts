@@ -12,6 +12,8 @@ export type NativeAssetQuote = {
   // optional so a transient EUR failure degrades to "no rate" instead of
   // assuming USD parity — consumers must treat a missing EUR as "no EUR rate".
   priceEur?: number;
+  // 24h price change in percent, when the gateway returned one. Never invented.
+  change24hPct?: number;
   updatedAt: number;
 };
 
@@ -129,6 +131,10 @@ export class NativePriceService {
       // misleading USD-parity value.
       if (typeof eur?.price === "number" && Number.isFinite(eur.price)) {
         quote.priceEur = eur.price;
+      }
+
+      if (typeof usd?.change24h === "number" && Number.isFinite(usd.change24h)) {
+        quote.change24hPct = usd.change24h;
       }
 
       writeCachedQuote(quote);

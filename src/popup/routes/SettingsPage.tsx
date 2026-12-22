@@ -370,7 +370,7 @@ export function SettingsPage({
             <BackIcon />
           </button>
 
-          <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
             {t("settings.openingBehaviorTitle")}
           </div>
 
@@ -470,7 +470,7 @@ export function SettingsPage({
             <BackIcon />
           </button>
 
-          <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
             {t("settings.language.selectorTitle")}
           </div>
 
@@ -534,7 +534,7 @@ export function SettingsPage({
             <BackIcon />
           </button>
 
-          <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
             {t("settings.appearance.selectorTitle")}
           </div>
 
@@ -619,7 +619,7 @@ export function SettingsPage({
           <div
             style={{
               fontSize: 13,
-              fontWeight: 650,
+              fontWeight: 600,
               color: "var(--ink-1)",
             }}
           >
@@ -658,11 +658,6 @@ export function SettingsPage({
         </div>
 
         <div className="screen-body settings-body">
-          <header className="set-hero">
-            <div className="set-hero__title">{t("settings.heroTitle")}</div>
-            <div className="set-hero__sub">{t("settings.heroSub")}</div>
-          </header>
-
           <div className="set-grid">
             {/* APP — launch mode and display preferences. */}
             <Section label={t("settings.section.app")}>

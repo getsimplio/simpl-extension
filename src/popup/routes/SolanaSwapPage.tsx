@@ -703,7 +703,7 @@ export function SolanaSwapPage({
         <SwapHeader title={t("swap.title")} subtitle="Solana" onBack={onBack} />
         <div className="screen-body">
           <div className="swap-quote-card" style={{ textAlign: "center", gap: 6 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink-1)" }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink-1)" }}>
               {t("swap.submitted")}
             </div>
             <div style={{ fontSize: 12, color: "var(--ink-3)" }}>
@@ -746,7 +746,11 @@ export function SolanaSwapPage({
 
   // ── Form / Review ──
   return (
-    <div className="ext-popup swap-page" data-screen-label="Swap – Solana">
+    <div
+      className="ext-popup swap-page"
+      data-screen-label="Swap – Solana"
+      data-flow={step}
+    >
       <SwapHeader
         title={step === "review" ? t("swap.reviewSwap") : t("swap.title")}
         subtitle="Solana"
@@ -772,7 +776,7 @@ export function SolanaSwapPage({
                     tokenAddress={fromToken.isNative ? null : fromToken.mint}
                     chainId={selectedChainId}
                     chainName="Solana"
-                    size={28}
+                    size={24}
                   />
                 ) : (
                   <span className="swap-token-pill__icon">?</span>
@@ -832,7 +836,7 @@ export function SolanaSwapPage({
                     tokenAddress={toToken.isNative ? null : toToken.mint}
                     chainId={selectedChainId}
                     chainName="Solana"
-                    size={28}
+                    size={24}
                   />
                 ) : (
                   <span className="swap-token-pill__icon">?</span>

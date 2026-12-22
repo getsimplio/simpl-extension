@@ -1,7 +1,7 @@
 // src/popup/routes/UnlockPage.tsx
 
 import { useEffect, useRef, useState } from "react";
-import logoUrl from "../../assets/simpl-logo.png";
+import { SimplLogo } from "../../ui/components/SimplLogo";
 import type { FormEvent } from "react";
 import type {
   BiometricUnlockSettings,
@@ -325,12 +325,7 @@ export function UnlockPage({
       <div className="screen-body unlock-body">
         {/* Logo + title + subtitle */}
         <div className="unlock-hero">
-          <img
-            className="app-logo"
-            src={logoUrl}
-            alt="Simpl wallet"
-            style={{ width: 160, height: "auto", objectFit: "contain" }}
-          />
+          <SimplLogo size="lg" />
           <div className="t-h2 unlock-title">{t("unlock.title")}</div>
           <div className="unlock-subtitle">{t("unlock.subtitle")}</div>
         </div>

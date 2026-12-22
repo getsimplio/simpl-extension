@@ -778,7 +778,7 @@ export const vi: TranslationDictionary = {
   "activity.provider": "Nhà cung cấp",
   "activity.routeFee": "Phí tuyến đường",
   "activity.sourceTx": "Giao dịch nguồn",
-  "activity.bridge": "Cầu nối",
+  "activity.bridge": "Hoán đổi",
   "activity.sent": "Đã gửi",
   "activity.received": "Đã nhận",
   "activity.route": "Tuyến đường",
@@ -1013,7 +1013,7 @@ export const vi: TranslationDictionary = {
   "backup.revealRecoveryPhrase": "Hiển thị cụm từ khôi phục",
   "backup.remindLater": "Nhắc tôi sau",
   "home.backupTitle": "Sao lưu cụm từ khôi phục của bạn",
-  "home.backupBody": "Cụm từ khôi phục của bạn chưa được xác minh. Hãy sao lưu trước khi gửi, hoán đổi, bắc cầu hoặc kết nối với dApp.",
+  "home.backupBody": "Cụm từ khôi phục của bạn chưa được xác minh. Hãy sao lưu trước khi gửi, hoán đổi hoặc kết nối với dApp.",
   "home.backupCta": "Sao lưu ngay",
   "send.backupRequiredTitle": "Hãy sao lưu cụm từ khôi phục trước",
   "send.backupRequiredBody": "simpl không thể khôi phục ví nếu mất cụm từ này. Hãy xác minh bản sao lưu trước khi gửi.",
@@ -1163,6 +1163,10 @@ export const vi: TranslationDictionary = {
   "home.networkChipAria": "Mạng: {label}. Đổi mạng.",
   "home.change24h": "Thay đổi 24h",
   "home.viewTransaction": "Xem giao dịch",
+  "home.last24h": "24 giờ",
+  "home.colPrice": "Giá / 24 giờ",
+  "nav.main": "Điều hướng chính",
+  "nav.wallet": "Ví",
 
   // ── Activity (2nd) ───────────────────────────────────────────────────────
   "activity.clearConfirmLabel": "Xác nhận xóa lịch sử",

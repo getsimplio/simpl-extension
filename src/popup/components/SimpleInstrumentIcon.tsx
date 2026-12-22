@@ -143,7 +143,7 @@ export function SimpleInstrumentIcon({
     width: 36,
     height: 36,
     minWidth: 36,
-    borderRadius: 13,
+    borderRadius: "var(--radius-card)",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",

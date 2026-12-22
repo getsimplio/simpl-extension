@@ -400,7 +400,7 @@ export default function SeedBackupVerificationPage({
             style={{
               fontSize: 15,
               lineHeight: "20px",
-              fontWeight: 800,
+              fontWeight: 600,
             }}
           >
             {t("backup.verifyBackup")}
@@ -415,7 +415,7 @@ export default function SeedBackupVerificationPage({
           width: "100%",
           maxWidth: 680,
           margin: "0 auto",
-          padding: "52px 12px 88px",
+          padding: "20px 14px 24px",
           boxSizing: "border-box",
         }}
       >
@@ -423,10 +423,10 @@ export default function SeedBackupVerificationPage({
           style={{
             margin: 0,
             maxWidth: 520,
-            fontSize: 46,
-            lineHeight: "50px",
-            letterSpacing: "-0.055em",
-            fontWeight: 900,
+            fontSize: 18,
+            lineHeight: "24px",
+            letterSpacing: "-0.01em",
+            fontWeight: 600,
           }}
         >
           {t("backup.verifyHeroTitle")}
@@ -434,11 +434,11 @@ export default function SeedBackupVerificationPage({
 
         <p
           style={{
-            margin: "14px 0 0",
+            margin: "6px 0 0",
             maxWidth: 560,
             color: "var(--text-secondary, #777777)",
-            fontSize: 14,
-            lineHeight: "21px",
+            fontSize: 13,
+            lineHeight: "19px",
           }}
         >
           {t("backup.verifyHeroSub")}
@@ -448,7 +448,7 @@ export default function SeedBackupVerificationPage({
           <form
             onSubmit={revealSeed}
             style={{
-              marginTop: 34,
+              marginTop: 20,
               display: "grid",
               gap: 12,
             }}
@@ -462,10 +462,9 @@ export default function SeedBackupVerificationPage({
               <span
                 style={{
                   color: "var(--text-primary, #111111)",
-                  fontSize: 12,
+                  fontSize: 11,
                   lineHeight: "16px",
-                  letterSpacing: "0.2em",
-                  textTransform: "uppercase",
+                  fontWeight: 500,
                 }}
               >
                 {t("common.walletPassword")}
@@ -504,56 +503,27 @@ export default function SeedBackupVerificationPage({
         ) : null}
 
         {step === "review" ? (
-          <section style={{ marginTop: 34 }}>
+          <section style={{ marginTop: 20 }}>
             <div
               style={{
                 margin: "0 0 12px",
                 color: "var(--text-primary, #111111)",
-                fontSize: 12,
+                fontSize: 11,
                 lineHeight: "16px",
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
+                fontWeight: 500,
               }}
             >
               {t("backup.writeItDown")}
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                gap: 8,
-              }}
-            >
+            <ol className="seed-grid">
               {words.map((word, index) => (
-                <div
-                  key={`${word}-${index}`}
-                  style={{
-                    border: "1px solid var(--border, #dedede)",
-                    borderRadius: 12,
-                    padding: "10px 12px",
-                    background: "var(--bg, #ffffff)",
-                    display: "grid",
-                    gridTemplateColumns: "24px 1fr",
-                    gap: 8,
-                    alignItems: "center",
-                    fontSize: 13,
-                    lineHeight: "18px",
-                    fontWeight: 800,
-                  }}
-                >
-                  <span
-                    style={{
-                      color: "var(--text-secondary, #777777)",
-                      fontWeight: 700,
-                    }}
-                  >
-                    {index + 1}
-                  </span>
-                  <span>{word}</span>
-                </div>
+                <li key={`${word}-${index}`}>
+                  <span>{index + 1}</span>
+                  {word}
+                </li>
               ))}
-            </div>
+            </ol>
 
             <p
               style={{
@@ -581,15 +551,14 @@ export default function SeedBackupVerificationPage({
         ) : null}
 
         {step === "quiz" ? (
-          <section style={{ marginTop: 34 }}>
+          <section style={{ marginTop: 20 }}>
             <div
               style={{
                 margin: "0 0 12px",
                 color: "var(--text-primary, #111111)",
-                fontSize: 12,
+                fontSize: 11,
                 lineHeight: "16px",
-                letterSpacing: "0.2em",
-                textTransform: "uppercase",
+                fontWeight: 500,
               }}
             >
               {t("backup.selectWords")}
@@ -603,7 +572,7 @@ export default function SeedBackupVerificationPage({
                       marginBottom: 8,
                       fontSize: 15,
                       lineHeight: "20px",
-                      fontWeight: 800,
+                      fontWeight: 600,
                     }}
                   >
                     {t("backup.selectWordNumber", { number: challenge.index + 1 })}
@@ -638,12 +607,12 @@ export default function SeedBackupVerificationPage({
                               ? "var(--text-primary, #111111)"
                               : "var(--bg, #ffffff)",
                             color: selected ? "var(--bg-surface)" : "var(--text-primary, #111111)",
-                            borderRadius: 12,
+                            borderRadius: "var(--radius-card)",
                             padding: "12px 14px",
                             cursor: "pointer",
                             fontSize: 14,
                             lineHeight: "18px",
-                            fontWeight: 800,
+                            fontWeight: 600,
                             textAlign: "center",
                           }}
                         >
@@ -669,11 +638,11 @@ export default function SeedBackupVerificationPage({
         ) : null}
 
         {step === "done" ? (
-          <section style={{ marginTop: 34 }}>
+          <section style={{ marginTop: 20 }}>
             <div
               style={{
                 border: "1px solid var(--border, #dedede)",
-                borderRadius: 16,
+                borderRadius: "var(--radius-card)",
                 padding: 18,
               }}
             >
@@ -681,7 +650,7 @@ export default function SeedBackupVerificationPage({
                 style={{
                   fontSize: 18,
                   lineHeight: "24px",
-                  fontWeight: 850,
+                  fontWeight: 600,
                 }}
               >
                 {t("backup.verifiedTitle")}
@@ -708,7 +677,7 @@ export default function SeedBackupVerificationPage({
               color: "var(--danger)",
               fontSize: 13,
               lineHeight: "19px",
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             {error}

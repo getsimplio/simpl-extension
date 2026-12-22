@@ -97,7 +97,7 @@ export const DEFAULT_WALLET_SETTINGS: WalletSettings = {
   },
   balanceAutoRefreshSeconds: DEFAULT_BALANCE_AUTO_REFRESH_SECONDS,
   defaultOpenMode: "popup",
-  theme: "system",
+  theme: "dark",
   locale: "auto",
 };
 
