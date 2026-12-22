@@ -68,14 +68,14 @@
     "@walletconnect/core": "^2.23.9",
     "@walletconnect/utils": "^2.23.9",
     "ethereum-blockies-base64": "^1.0.2",
-    "ethers": "^6.16.0",
+    "ethers": "^6.18.0",
     "lightweight-charts": "^5.2.0",
     "lucide-react": "^1.17.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "tailwindcss": "^4.3.0",
-    "tronweb": "^6.3.0"
+    "tronweb": "^6.5.2"
   },
   "devDependencies": {
     "@types/chrome": "^0.1.42",
@@ -84,6 +84,17 @@
     "@vitejs/plugin-react": "^6.0.1",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3",
-    "vite": "^8.0.12"
+    "vite": "^8.4.5"
+  },
+  "overrides": {
+    "axios": "^1.23.0",
+    "es-toolkit": "^1.54.0",
+    "semver": "^7.8.6",
+    "tronweb": {
+      "ethers": "$ethers"
+    },
+    "jayson": {
+      "uuid": "^11.1.1"
+    }
   }
 }
