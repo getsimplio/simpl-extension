@@ -27,9 +27,9 @@ for secrets, sensitive logging, remote code, and unsafe DOM/clipboard usage.
 - **Test mnemonics in `scripts/`** (`abandon … about`, `test … junk`) are the
   canonical **public BIP-39 test vectors**, used only in local dev/verification
   scripts. They control no real funds. Left in place.
-- **`proxy/zero-x-proxy`** reads `ZEROX_API_KEY` from a Cloudflare env var; no
-  key is hardcoded. `wrangler.toml` contains only a fee bps and the allowed
-  extension origin.
+- **Production 0x API key** lives only in the Simpl API Worker, deployed from
+  the `getsimpl-api` repository. This repository contains no Worker code or
+  deploy config.
 - **No secrets in source:** no hardcoded private keys, API keys, bearer tokens,
   or passwords found in `src/` or `scripts/`.
 - **No sensitive logging:** no `console.*` call logs seed phrases, mnemonics,
