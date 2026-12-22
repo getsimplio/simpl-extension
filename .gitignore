@@ -43,7 +43,7 @@ coverage/
 .turbo/
 .vite/
 
-# cloudflare worker local secrets (proxy/)
+# cloudflare worker local secrets
 .dev.vars
 
 # editor / OS cruft
