@@ -94,7 +94,7 @@ class RouteErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
     if (this.state.failed) {
       return (
         <div style={{ padding: 24, textAlign: "center", color: "var(--ink-2)" }}>
-          <p style={{ fontSize: 14, fontWeight: 700, margin: "0 0 8px" }}>{t("errors.generic")}</p>
+          <p style={{ fontSize: 14, fontWeight: 600, margin: "0 0 8px" }}>{t("errors.generic")}</p>
           <button
             type="button"
             className="btn secondary lg"

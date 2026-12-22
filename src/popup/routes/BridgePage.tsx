@@ -2556,13 +2556,9 @@ export function BridgePage({
     return formatBaseUnits(quote.toAmountBaseUnits, quote.toTokenDecimals);
   }, [quote, toToken]);
 
-  // Clear, directional route mode. When either side is Solana we name both ends
-  // ("Solana → BNB Chain" / "BNB Chain → Solana"); a plain EVM↔EVM route keeps
-  // the generic label.
+  // Clear, directional route mode: always name both networks
+  // ("Solana → BNB Chain"). To the user this is an ordinary swap.
   const routeModeLabel = useMemo(() => {
-    const involvesSolana =
-      fromChainId === LIFI_SOLANA_CHAIN_ID || toChainId === LIFI_SOLANA_CHAIN_ID;
-    if (!involvesSolana) return "Cross-chain route";
     const fromName = fromChain?.name ?? getNetworkLabel(fromChainId);
     const toName = toChain?.name ?? getNetworkLabel(toChainId);
     return `${fromName} → ${toName}`;
@@ -2628,7 +2624,7 @@ export function BridgePage({
         <SwapHeader title={t("swap.title")} subtitle={routeModeLabel} onBack={onBack} />
         <div className="screen-body">
           <div className="swap-quote-card" style={{ textAlign: "center", gap: 6 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink-1)" }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--ink-1)" }}>
               {statusTitle}
             </div>
             <div style={{ fontSize: 12, color: "var(--ink-3)" }}>
@@ -2770,7 +2766,7 @@ export function BridgePage({
                       chainId={fromChainId}
                       chainName={fromChain?.name ?? getNetworkLabel(fromChainId)}
                       chainLogoUrl={fromChain?.logoUrl}
-                      size={28}
+                      size={24}
                     />
                   ) : (
                     <span className="swap-token-pill__icon">?</span>
@@ -2849,7 +2845,7 @@ export function BridgePage({
                       chainId={toChainId}
                       chainName={toChain?.name ?? getNetworkLabel(toChainId)}
                       chainLogoUrl={toChain?.logoUrl}
-                      size={28}
+                      size={24}
                     />
                   ) : (
                     <span className="swap-token-pill__icon">?</span>

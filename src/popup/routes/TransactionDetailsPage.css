@@ -46,7 +46,7 @@
 
 .txd-hero-title {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--ink-1);
   text-align: center;
@@ -60,7 +60,7 @@
   align-items: center;
   height: 22px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   font-size: 11px;
   font-weight: 600;
 }
@@ -83,7 +83,7 @@
 /* Details grid card */
 .txd-grid {
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--bg-surface);
 }
@@ -147,7 +147,7 @@
   padding: 3px 10px;
   height: 24px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   background: var(--bg-surface);
   font-size: 11px;
   font-weight: 600;
@@ -179,7 +179,7 @@
 
 .txd-not-found-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-1);
   letter-spacing: -0.02em;
 }

@@ -48,8 +48,8 @@ export type PriceChartProps = {
 };
 
 // Brand green / red, matching the rest of the wallet's price semantics.
-const UP_COLOR = "#16a34a";
-const DOWN_COLOR = "#dc2626";
+const UP_COLOR = "#2ebd85";
+const DOWN_COLOR = "#f6465d";
 const AXIS_TEXT = "#9aa0a6";
 // Barely-there horizontal grid — present for orientation, not for a terminal look.
 const GRID_LINE = "rgba(148, 163, 184, 0.06)";
@@ -306,8 +306,8 @@ export function PriceChart({
         lineColor,
         lineWidth: 2,
         // Subtle gradient fill; fades fully to transparent at the bottom.
-        topColor: positive ? "rgba(22,163,74,0.16)" : "rgba(220,38,38,0.14)",
-        bottomColor: positive ? "rgba(22,163,74,0.00)" : "rgba(220,38,38,0.00)",
+        topColor: positive ? "rgba(46,189,133,0.06)" : "rgba(246,70,93,0.06)",
+        bottomColor: positive ? "rgba(46,189,133,0)" : "rgba(246,70,93,0)",
         // No permanent price line / last-value tag — keeps line mode clean.
         priceLineVisible: false,
         lastValueVisible: false,

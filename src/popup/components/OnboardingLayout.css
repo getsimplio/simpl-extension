@@ -28,13 +28,13 @@
   min-height: 40px;
   padding: 0 13px;
   border: 1px solid var(--simple-border-soft);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   display: inline-flex;
   align-items: center;
   gap: 9px;
   background: rgba(255, 255, 255, 0.72);
   color: var(--simple-muted);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
@@ -45,7 +45,7 @@
   height: 9px;
   border-radius: 999px;
   background: var(--simple-mint);
-  box-shadow: 0 0 0 5px var(--simple-mint-soft);
+  box-shadow:none;
 }
 
 .onboarding-hero {
@@ -98,11 +98,10 @@
   position: absolute;
   inset: 12px 10px 18px 0;
   border: 1px solid rgba(15, 23, 42, 0.1);
-  border-radius: 25px;
+  border-radius: var(--radius-card);
   background: linear-gradient(145deg, #ffffff 0%, #eef2f6 100%);
   box-shadow:
-    0 20px 42px rgba(15, 23, 42, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    none;
   transform: rotate(-4deg);
 }
 
@@ -121,7 +120,7 @@
   left: 6px;
   width: 31px;
   height: 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   transform: rotate(-28deg);
 }
 
@@ -142,14 +141,14 @@
   z-index: 3;
   width: 44px;
   height: 44px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   display: flex;
   align-items: center;
   justify-content: center;
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.78), transparent 34%),
     linear-gradient(145deg, #9fffea 0%, var(--simple-mint) 100%);
-  box-shadow: 0 14px 30px rgba(0, 227, 184, 0.28);
+  box-shadow: none;
 }
 
 .simple-wallet-lock {
@@ -159,13 +158,13 @@
   z-index: 3;
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  border-radius: var(--radius-card);
   display: flex;
   align-items: center;
   justify-content: center;
   background: #ffffff;
   color: var(--simple-mint-dark);
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
+  box-shadow: none;
 }
 
 .simple-wallet-dots {
@@ -204,18 +203,18 @@
   min-height: 70px;
   padding: 14px 16px;
   border: 1px solid var(--simple-border-soft);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   display: flex;
   align-items: center;
   gap: 14px;
   background: rgba(255, 255, 255, 0.7);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 
 .onboarding-security-icon {
   width: 38px;
   height: 38px;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,15 +249,15 @@
   min-height: 150px;
   padding: 16px 14px;
   border: 1px solid var(--simple-border-soft);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 
 .onboarding-feature-icon {
   width: 42px;
   height: 42px;
-  border-radius: 999px;
+  border-radius: var(--radius-small);
   margin-bottom: 18px;
   display: flex;
   align-items: center;

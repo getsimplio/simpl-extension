@@ -106,7 +106,7 @@ export function TransactionHistoryPage({
         >
           <BackIcon />
         </button>
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("activity.title")}
         </div>
         <span style={{ flex: 1 }} />
@@ -189,16 +189,15 @@ export function TransactionHistoryPage({
             <div
               style={{
                 border: "1px solid var(--line)",
-                borderRadius: 24,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg-surface)",
-                boxShadow: "0 24px 80px rgba(0, 0, 0, 0.18)",
                 padding: 18,
               }}
             >
               <div
                 style={{
                   fontSize: 18,
-                  fontWeight: 850,
+                  fontWeight: 600,
                   letterSpacing: "-0.02em",
                   color: "var(--ink-1)",
                 }}

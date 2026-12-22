@@ -8,7 +8,6 @@ export function SimplLogo({ size = "md" }: { size?: "md" | "lg" }) {
           d="M3 15.5 9 2.5M12.5 15.5l6-13"
           stroke="var(--accent)"
           strokeWidth="3.4"
-          strokeLinecap="round"
         />
       </svg>
       <span aria-hidden="true">simpl</span>

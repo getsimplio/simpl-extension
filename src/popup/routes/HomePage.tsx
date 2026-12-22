@@ -6,12 +6,13 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ChevronDown,
   Copy,
-  History,
   Plus,
-  Settings,
-  Wallet,
+  SlidersHorizontal,
+  TriangleAlert,
 } from "lucide-react";
 import { shortenAddress } from "@getsimpl/core";
 import { SimplLogo } from "../../ui/components/SimplLogo";
@@ -309,21 +310,6 @@ function getTokenPriceKey(asset: WalletAssetBalance): string | null {
   return `${asset.chainId}:${asset.contractAddress.toLowerCase()}`;
 }
 
-function formatAssetPrice(
-  asset: WalletAssetBalance,
-  nativeAsset: WalletAssetBalance | null,
-  nativeQuote: NativeAssetQuote | null,
-  usdToEurRate: number | null,
-  currency: ValuationCurrency,
-  tokenPrices: Record<string, number>,
-): string {
-  const priceUsd = getAssetUsdPrice(asset, nativeAsset, nativeQuote, tokenPrices);
-  if (priceUsd === null) return t("common.noPrice");
-  const formatted = formatValue(priceUsd, usdToEurRate, currency);
-  if (formatted === "—") return t("common.noPrice");
-  return `${formatted} / ${asset.symbol}`;
-}
-
 function getActivityDisplayAmount(
   item: TransactionHistoryItem,
   asset: WalletAssetBalance,
@@ -516,14 +502,14 @@ function getAssetChange24h(
 }
 
 function formatChangePct(pct: number): string {
-  // Round first so a tiny negative never renders as "-0.0%".
-  const rounded = Math.round(pct * 10) / 10;
-  if (rounded === 0) return "0.0%";
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toFixed(1)}%`;
+  // Round first so a tiny negative never renders as "-0.00%".
+  const rounded = Math.round(pct * 100) / 100;
+  if (rounded === 0) return "0.00%";
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toFixed(2)}%`;
 }
 
 function getChangeTone(pct: number): "up" | "down" | "flat" {
-  const rounded = Math.round(pct * 10) / 10;
+  const rounded = Math.round(pct * 100) / 100;
   return rounded > 0 ? "up" : rounded < 0 ? "down" : "flat";
 }
 
@@ -1710,10 +1696,19 @@ export function HomePage(props: HomePageProps) {
             onClick={handleCloseAssetDetails}
             aria-label={t("common.back")}
           >
-            <span style={{ fontSize: 22, lineHeight: 1 }}>‹</span>
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
 
-          <div className="asset-details-header-title">{t("home.assetHeader")}</div>
+          <AssetIcon
+            ticker={asset.symbol}
+            logoURI={asset.logoUrl}
+            address={asset.contractAddress}
+            chainId={asset.chainId}
+            size={20}
+          />
+          <div className="asset-details-header-title" title={asset.name}>
+            {asset.symbol}
+          </div>
 
           <span style={{ flex: 1 }} />
 
@@ -1776,73 +1771,27 @@ export function HomePage(props: HomePageProps) {
           </div>
         ) : (
           <div className="asset-details-content">
-            {/* Hero */}
-            <section className="asset-details-hero">
-              <AssetIcon
-                ticker={asset.symbol}
-                logoURI={asset.logoUrl}
-                address={asset.contractAddress}
-                chainId={asset.chainId}
-                size={48}
-              />
-              <div className="asset-details-hero__text">
-                <div className="asset-details-hero__title">{asset.name}</div>
-                <div className="asset-details-hero__sub">
-                  {asset.symbol} · {getNetworkLabel(asset.chainId)}
-                </div>
-              </div>
-            </section>
-
-            {/* Stats: Balance / Price / Value */}
-            <section className="asset-details-stats">
-              <div className="asset-details-stat">
-                <span className="asset-details-stat__label">{t("common.balance")}</span>
-                <span className="asset-details-stat__value">
-                  {hideBalances
-                    ? "••••"
-                    : `${formatAssetBalance(asset)} ${asset.symbol}`}
-                </span>
-              </div>
-              <div className="asset-details-stat">
-                <span className="asset-details-stat__label">
-                  {isReference ? t("home.referencePrice") : t("common.price")}
-                </span>
-                <span className="asset-details-stat__value">
+            {/* Price first, then the chart; holdings follow as plain rows. */}
+            <section className="asset-price">
+              {isReference ? (
+                <span className="asset-price__label">{t("home.referencePrice")}</span>
+              ) : null}
+              <div className="asset-price__line">
+                <span className="asset-price__value">
                   {detailsPriceLoading
                     ? t("common.loading")
-                    : formatAssetPrice(
-                        asset,
-                        nativeAsset,
-                        nativeQuote,
-                        usdToEurRate,
-                        valuationCurrency,
-                        tokenPrices,
-                      )}
+                    : detailsPrice === null
+                      ? t("common.noPrice")
+                      : formatValue(detailsPrice, usdToEurRate, valuationCurrency)}
                 </span>
-              </div>
-              <div className="asset-details-stat">
-                <span className="asset-details-stat__label">{t("common.value")}</span>
-                <span className="asset-details-stat__value">
-                  {hideBalances ? (
-                    "••••••"
-                  ) : isReference ? (
-                    // Never imply real funds for testnet/devnet balances.
-                    <span className="asset-details-stat__value--muted">
-                      {t("home.notRealFunds")}
+                {change24hPct !== null ? (
+                  <>
+                    <span className={`asset-price__change q--${getChangeTone(change24hPct)}`}>
+                      {formatChangePct(change24hPct)}
                     </span>
-                  ) : (
-                    formatValue(
-                      getAssetUsdValue(
-                        asset,
-                        nativeAsset,
-                        nativeValueUsd,
-                        tokenPrices,
-                      ),
-                      usdToEurRate,
-                      valuationCurrency,
-                    )
-                  )}
-                </span>
+                    <span className="asset-price__period">{t("home.last24h")}</span>
+                  </>
+                ) : null}
               </div>
             </section>
 
@@ -1895,7 +1844,7 @@ export function HomePage(props: HomePageProps) {
                       mode={resolvedMode}
                       positive={chartPositive}
                       currency="usd"
-                      height={210}
+                      height={150}
                     />
                   ) : (
                     <div className="asset-chart-loading">{t("home.loadingChart")}</div>
@@ -1989,6 +1938,48 @@ export function HomePage(props: HomePageProps) {
               </section>
             ) : null}
 
+            {/* Holdings: Balance / Value / Network */}
+            <section className="asset-details-stats">
+              <div className="asset-details-stat">
+                <span className="asset-details-stat__label">{t("common.balance")}</span>
+                <span className="asset-details-stat__value">
+                  {hideBalances
+                    ? "••••"
+                    : `${formatAssetBalance(asset)} ${asset.symbol}`}
+                </span>
+              </div>
+              <div className="asset-details-stat">
+                <span className="asset-details-stat__label">{t("common.value")}</span>
+                <span className="asset-details-stat__value">
+                  {hideBalances ? (
+                    "••••••"
+                  ) : isReference ? (
+                    // Never imply real funds for testnet/devnet balances.
+                    <span className="asset-details-stat__value--muted">
+                      {t("home.notRealFunds")}
+                    </span>
+                  ) : (
+                    formatValue(
+                      getAssetUsdValue(
+                        asset,
+                        nativeAsset,
+                        nativeValueUsd,
+                        tokenPrices,
+                      ),
+                      usdToEurRate,
+                      valuationCurrency,
+                    )
+                  )}
+                </span>
+              </div>
+              <div className="asset-details-stat">
+                <span className="asset-details-stat__label">{t("common.network")}</span>
+                <span className="asset-details-stat__value">
+                  {getNetworkLabel(asset.chainId)}
+                </span>
+              </div>
+            </section>
+
             {/* Contract / native info */}
             {isNative ? (
               <section className="asset-details-info-card">
@@ -2073,68 +2064,6 @@ export function HomePage(props: HomePageProps) {
                   </a>
                 ) : null}
               </section>
-            ) : null}
-
-            {/* Actions: Send / Receive / Swap */}
-            {isWatchOnlyAccount ? (
-              <>
-                <div className="asset-details-actions asset-details-actions--single">
-                  <button
-                    type="button"
-                    className="asset-action-btn asset-action-btn--primary"
-                    onClick={() => handleReceiveFromDetails(asset)}
-                  >
-                    {t("home.receive")}
-                  </button>
-                </div>
-                <p className="asset-details-watch-note">
-                  {t("home.watchOnlyDisabled")}
-                </p>
-              </>
-            ) : (
-              <div className="asset-details-actions">
-                {sendAvailable ? (
-                  <button
-                    type="button"
-                    className="asset-action-btn asset-action-btn--primary"
-                    onClick={() => handleSendFromDetails(asset)}
-                  >
-                    {t("home.send")}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={`asset-action-btn ${
-                    sendAvailable
-                      ? "asset-action-btn--outline"
-                      : "asset-action-btn--primary"
-                  }`}
-                  onClick={() => handleReceiveFromDetails(asset)}
-                >
-                  {t("home.receive")}
-                </button>
-                {swapAvailable ? (
-                  <button
-                    type="button"
-                    className="asset-action-btn asset-action-btn--outline"
-                    onClick={handleSwapFromDetails}
-                    // Remote gate: a TRON asset's "Swap" actually opens the
-                    // cross-chain bridge (see App.openSwapPage), so it follows
-                    // the bridge flag; everything else follows swaps.
-                    disabled={
-                      isBridgeSource ? !remoteBridgeEnabled : !remoteSwapsEnabled
-                    }
-                  >
-                    {t("home.swap")}
-                  </button>
-                ) : null}
-              </div>
-            )}
-
-            {showSwapUnavailableNote ? (
-              <p className="asset-details-swap-note">
-                {t("home.swapUnavailable", { chain: getNetworkLabel(asset.chainId) })}
-              </p>
             ) : null}
 
             {/* Activity */}
@@ -2222,6 +2151,61 @@ export function HomePage(props: HomePageProps) {
             ) : null}
           </div>
         )}
+
+        {confirmHide || confirmRemove ? null : (
+          <div className="asset-details-footer">
+            {/* Actions: Send / Receive / Swap */}
+            <div className="actions">
+              {!isWatchOnlyAccount && sendAvailable ? (
+                <button
+                  type="button"
+                  className="action"
+                  onClick={() => handleSendFromDetails(asset)}
+                >
+                  <span className="action__icon">
+                    <ArrowUpRight size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="a-lbl">{t("home.send")}</span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="action"
+                onClick={() => handleReceiveFromDetails(asset)}
+              >
+                <span className="action__icon">
+                  <ArrowDownLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
+                <span className="a-lbl">{t("home.receive")}</span>
+              </button>
+              {!isWatchOnlyAccount && swapAvailable ? (
+                <button
+                  type="button"
+                  className="action"
+                  onClick={handleSwapFromDetails}
+                  // Remote gate: a TRON asset's "Swap" actually opens the
+                  // cross-chain bridge (see App.openSwapPage), so it follows
+                  // the bridge flag; everything else follows swaps.
+                  disabled={
+                    isBridgeSource ? !remoteBridgeEnabled : !remoteSwapsEnabled
+                  }
+                >
+                  <span className="action__icon">
+                    <ArrowLeftRight size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <span className="a-lbl">{t("home.swap")}</span>
+                </button>
+              ) : null}
+            </div>
+            {isWatchOnlyAccount ? (
+              <p className="asset-details-watch-note">{t("home.watchOnlyDisabled")}</p>
+            ) : showSwapUnavailableNote ? (
+              <p className="asset-details-swap-note">
+                {t("home.swapUnavailable", { chain: getNetworkLabel(asset.chainId) })}
+              </p>
+            ) : null}
+          </div>
+        )}
       </div>
     );
   }
@@ -2237,7 +2221,7 @@ export function HomePage(props: HomePageProps) {
           onClick={props.onAccounts}
           title={props.selectedAccount.label}
         >
-          <AccountBlockie address={props.selectedAccount.address} size={18} />
+          <AccountBlockie address={props.selectedAccount.address} size={16} />
           <span className="acct-chip-label">{props.selectedAccount.label}</span>
           <ChevronDown className="chip-chevron" size={14} aria-hidden="true" />
         </button>
@@ -2251,7 +2235,7 @@ export function HomePage(props: HomePageProps) {
             label: getNetworkLabel(props.walletState.selectedChainId),
           })}
         >
-          <NetworkIcon chainId={props.walletState.selectedChainId} size={18} />
+          <NetworkIcon chainId={props.walletState.selectedChainId} size={14} />
           <span className="net-chip-label">
             {getCompactNetworkName(props.walletState.selectedChainId)}
           </span>
@@ -2265,45 +2249,37 @@ export function HomePage(props: HomePageProps) {
           aria-label={t("home.settings")}
           title={t("home.settings")}
         >
-          <Settings size={18} aria-hidden="true" />
+          <SlidersHorizontal size={18} aria-hidden="true" />
         </button>
       </div>
 
-      <div className="screen-body">
-        {showBackupBanner && props.onBackup ? (
-          <button
-            type="button"
-            onClick={props.onBackup}
-            style={{
-              display: "block",
-              width: "100%",
-              textAlign: "left",
-              marginBottom: 16,
-              padding: "12px 14px",
-              borderRadius: 14,
-              border: "1px solid var(--warn-soft, var(--line))",
-              background: "var(--warn-soft, var(--bg-muted))",
-              color: "var(--text-primary, var(--ink-1))",
-              cursor: "pointer",
-            }}
-          >
-            <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 2 }}>
-              {t("home.backupTitle")}
-            </div>
-            <div style={{ fontSize: 12, lineHeight: "16px", color: "var(--text-secondary, var(--ink-3))" }}>
-              {t("home.backupBody")}
-            </div>
-            <div style={{ marginTop: 6, fontSize: 12, fontWeight: 800, color: "var(--warn, var(--accent))" }}>
-              {t("home.backupCta")}
-            </div>
-          </button>
-        ) : null}
-
+      <div className="screen-body home-body">
         <div className="balance-block">
           <div className="lbl">
-            {t("home.totalBalance")}
+            <span>{t("home.totalBalance")}</span>
             {isWatchOnlyAccount ? (
               <span className="watch-only-badge">{t("accounts.watchOnly")}</span>
+            ) : null}
+
+            {networkAddress ? (
+              <button
+                type="button"
+                className="home-address"
+                onClick={() => void handleCopyNetworkAddress()}
+                title={networkAddress}
+                aria-label={
+                  addressCopied ? t("common.copied") : t("receive.copyAddress")
+                }
+              >
+                <span>
+                  {shortenAddress(networkAddress, { start: 6, end: 4, separator: "…" })}
+                </span>
+                {addressCopied ? (
+                  <Check size={13} aria-hidden="true" />
+                ) : (
+                  <Copy size={13} aria-hidden="true" />
+                )}
+              </button>
             ) : null}
           </div>
 
@@ -2315,54 +2291,31 @@ export function HomePage(props: HomePageProps) {
           >
             <span
               className={`home-total__value${
-                totalValueText.length > 11 ? " home-total__value--long" : ""
+                totalValueText.length > 14 ? " home-total__value--long" : ""
               }${isSyncing ? " home-total-balance-value--loading" : ""}`}
             >
               {hideBalances ? "••••••" : totalValueText}
             </span>
-
-            {portfolioChange ? (
-              <span
-                className={`home-delta home-delta--${getChangeTone(portfolioChange.pct)}`}
-              >
-                <span>
-                  {formatChangePct(portfolioChange.pct)} {t("home.last24h")}
-                </span>
-                {hideBalances ? null : (
-                  <span className="home-delta__abs">
-                    {portfolioChange.usd < 0 ? "−" : "+"}
-                    {formatValue(
-                      Math.abs(portfolioChange.usd),
-                      usdToEurRate,
-                      valuationCurrency,
-                    )}
-                  </span>
-                )}
-              </span>
-            ) : null}
-
-            <ChevronDown className="home-total__chevron" size={18} aria-hidden="true" />
+            <ChevronDown className="home-total__chevron" size={16} aria-hidden="true" />
           </button>
 
-          {networkAddress ? (
-            <button
-              type="button"
-              className="home-address"
-              onClick={() => void handleCopyNetworkAddress()}
-              title={networkAddress}
-              aria-label={
-                addressCopied ? t("common.copied") : t("receive.copyAddress")
-              }
+          {portfolioChange ? (
+            <div
+              className={`home-delta home-delta--${getChangeTone(portfolioChange.pct)}`}
             >
-              <span>
-                {shortenAddress(networkAddress, { start: 6, end: 4, separator: "…" })}
-              </span>
-              {addressCopied ? (
-                <Check size={14} aria-hidden="true" />
-              ) : (
-                <Copy size={14} aria-hidden="true" />
+              {hideBalances ? null : (
+                <span>
+                  {portfolioChange.usd < 0 ? "−" : "+"}
+                  {formatValue(
+                    Math.abs(portfolioChange.usd),
+                    usdToEurRate,
+                    valuationCurrency,
+                  )}
+                </span>
               )}
-            </button>
+              <span>{formatChangePct(portfolioChange.pct)}</span>
+              <span className="home-delta__period">{t("home.last24h")}</span>
+            </div>
           ) : null}
         </div>
 
@@ -2405,8 +2358,8 @@ export function HomePage(props: HomePageProps) {
                 disabled={!remoteSwapsEnabled}
               >
                 <span className="action__icon">
-                <ArrowLeftRight size={18} strokeWidth={1.8} aria-hidden="true" />
-              </span>
+                  <ArrowLeftRight size={18} strokeWidth={1.8} aria-hidden="true" />
+                </span>
                 <span className="a-lbl">{t("home.swap")}</span>
               </button>
             ) : null}
@@ -2430,21 +2383,7 @@ export function HomePage(props: HomePageProps) {
 
           if (showCriticalBanner) {
             return (
-              <div
-                style={{
-                  margin: "0 12px 12px",
-                  padding: "10px 12px",
-                  borderRadius: 8,
-                  background: "var(--danger-soft)",
-                  color: "var(--danger)",
-                  fontSize: 12,
-                  lineHeight: 1.45,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                }}
-              >
+              <div className="home-error" role="alert">
                 <span>
                   {solana
                     ? t("home.solanaUnavailable")
@@ -2454,18 +2393,6 @@ export function HomePage(props: HomePageProps) {
                   type="button"
                   onClick={() => void syncPortfolio()}
                   disabled={isSyncing}
-                  style={{
-                    flexShrink: 0,
-                    background: "transparent",
-                    border: "1px solid currentColor",
-                    borderRadius: 5,
-                    color: "inherit",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    padding: "3px 8px",
-                    cursor: "pointer",
-                    opacity: isSyncing ? 0.5 : 1,
-                  }}
                 >
                   {t("common.retry")}
                 </button>
@@ -2499,7 +2426,6 @@ export function HomePage(props: HomePageProps) {
               className="home-tab"
               onClick={() => props.onTabChange("assets")}
             >
-              <Wallet size={16} aria-hidden="true" />
               {t("home.assets")}
             </button>
             <button
@@ -2510,7 +2436,6 @@ export function HomePage(props: HomePageProps) {
               className="home-tab"
               onClick={() => props.onTabChange("history")}
             >
-              <History size={16} aria-hidden="true" />
               {t("home.history")}
             </button>
           </div>
@@ -2543,6 +2468,11 @@ export function HomePage(props: HomePageProps) {
           </div>
         ) : (
           <div className="row-list" role="tabpanel" aria-labelledby="home-tab-assets">
+            <div className="home-cols" aria-hidden="true">
+              <span>{t("home.assetHeader")}</span>
+              <span>{t("home.colPrice")}</span>
+              <span>{t("common.value")}</span>
+            </div>
             {visibleAssets.map((asset) => {
               const assetUsdValue = getAssetUsdValue(
                 asset,
@@ -2577,52 +2507,47 @@ export function HomePage(props: HomePageProps) {
                     logoURI={asset.logoUrl}
                     address={asset.contractAddress}
                     chainId={asset.chainId}
-                    size={36}
+                    size={24}
                   />
 
                   <div className="body">
-                    <div className="nm">{asset.name}</div>
+                    <div className="nm" title={asset.name}>{asset.symbol}</div>
 
                     <div className="sub">
-                      {hideBalances ? "••••" : formatAssetBalance(asset)} {asset.symbol}
+                      {hideBalances ? "••••" : formatAssetBalance(asset)}
                     </div>
                   </div>
 
-                  <div className="num">
-                    {hideBalances ? (
-                      <div className="v">••••••</div>
-                    ) : !countsTowardTotalBalance(asset.chainId) ? (
-                      // Testnet/devnet: never imply real value. Show the reference
-                      // price (when loaded) under a clear "Reference" tag.
-                      assetUsdPrice !== null ? (
-                        <>
-                          <div className="v v--muted">{t("home.reference")}</div>
-                          <div className="q">
-                            {`${formatValue(
-                              assetUsdPrice,
-                              usdToEurRate,
-                              valuationCurrency,
-                            )}/${asset.symbol}`}
-                          </div>
-                        </>
-                      ) : (
-                        <div className="q q--muted">{t("home.referencePrice")}</div>
-                      )
-                    ) : assetUsdPrice !== null ? (
+                  <div className="num num--price">
+                    {assetUsdPrice !== null ? (
                       <>
                         <div className="v">
-                          {formatValue(assetUsdValue, usdToEurRate, valuationCurrency)}
+                          {formatValue(assetUsdPrice, usdToEurRate, valuationCurrency)}
                         </div>
-                        {change24h !== null && getChangeTone(change24h) !== "flat" ? (
+                        {change24h !== null ? (
                           <div className={`q q--${getChangeTone(change24h)}`}>
                             {formatChangePct(change24h)}
                           </div>
                         ) : null}
                       </>
                     ) : (
-                      // No fiat price (e.g. TRX): show a single intentional
-                      // "No price" instead of a lonely dash + label.
+                      // No fiat price (e.g. an unknown token): one plain label.
                       <div className="q q--muted">{t("common.noPrice")}</div>
+                    )}
+                  </div>
+
+                  <div className="num num--value">
+                    {hideBalances ? (
+                      <div className="v">••••••</div>
+                    ) : !countsTowardTotalBalance(asset.chainId) ? (
+                      // Testnet/devnet: never imply real value.
+                      <div className="q q--muted">{t("home.reference")}</div>
+                    ) : (
+                      <div className="v">
+                        {assetUsdPrice !== null
+                          ? formatValue(assetUsdValue, usdToEurRate, valuationCurrency)
+                          : "—"}
+                      </div>
                     )}
                   </div>
                 </button>
@@ -2641,6 +2566,17 @@ export function HomePage(props: HomePageProps) {
           </div>
         )}
       </div>
+
+      {showBackupBanner && props.onBackup ? (
+        <button type="button" className="home-backup" onClick={props.onBackup}>
+          <TriangleAlert size={16} aria-hidden="true" />
+          <span>
+            <strong>{t("home.backupTitle")}</strong>
+            <span>{t("home.backupBody")}</span>
+          </span>
+          <ChevronRight size={14} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   );
 }

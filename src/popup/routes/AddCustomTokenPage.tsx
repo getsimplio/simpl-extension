@@ -453,7 +453,7 @@ export function AddCustomTokenPage({
           <BackIcon />
         </button>
 
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("asset.addToken")}
         </div>
 
@@ -488,7 +488,7 @@ export function AddCustomTokenPage({
       <div className="screen-body" style={{ display: "grid", gap: 16 }}>
         {/* Intro */}
         <section style={{ paddingTop: 6 }}>
-          <div className="t-h2" style={{ fontSize: 30 }}>
+          <div className="t-h2" style={{ fontSize: 18, lineHeight: "24px" }}>
             {t("asset.importToken")}
           </div>
 
@@ -615,7 +615,7 @@ export function AddCustomTokenPage({
                     style={{
                       fontFamily: "var(--font-mono)",
                       fontSize: 13,
-                      fontWeight: 750,
+                      fontWeight: 600,
                       color: "var(--ink-1)",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -639,7 +639,7 @@ export function AddCustomTokenPage({
                     }}
                   >
                     {copied ? (
-                      <span style={{ fontSize: 11, fontWeight: 800 }}>✓</span>
+                      <span style={{ fontSize: 11, fontWeight: 600 }}>✓</span>
                     ) : (
                       <CopyIcon />
                     )}

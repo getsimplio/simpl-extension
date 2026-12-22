@@ -94,24 +94,6 @@ function CheckIcon() {
   );
 }
 
-function ChevronRightIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
-}
-
 function AlertIcon() {
   return (
     <svg
@@ -290,7 +272,6 @@ export function ReceivePage({
       : undefined;
 
   const accounts = walletState.accounts;
-  const canSwitchAccounts = accounts.length > 1;
   const canSwitchNetworks = DEFAULT_CHAINS.length > 1;
 
   async function copyAddress() {
@@ -385,7 +366,7 @@ export function ReceivePage({
             <BackIcon />
           </button>
 
-          <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
             {t("receive.title")}
           </div>
         </div>
@@ -424,7 +405,7 @@ export function ReceivePage({
           <BackIcon />
         </button>
 
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("receive.title")}
         </div>
 
@@ -451,7 +432,7 @@ export function ReceivePage({
           className="receive-hero"
           style={{
             display: "grid",
-            gridTemplateColumns: "46px 1fr",
+            gridTemplateColumns: "28px 1fr",
             gap: 12,
             alignItems: "center",
             paddingTop: 2,
@@ -462,7 +443,7 @@ export function ReceivePage({
             logoURI={displayAsset?.logoUrl}
             address={displayAsset?.contractAddress ?? null}
             chainId={chainId}
-            size={46}
+            size={28}
           />
 
           <div style={{ minWidth: 0 }}>
@@ -520,58 +501,6 @@ export function ReceivePage({
           <div className="receive-network-error">{networkError}</div>
         ) : null}
 
-        {/* Network + account summary */}
-        <section className="row-list receive-summary">
-          {/* Network row is interactive — opens the network selector */}
-          <button
-            type="button"
-            className="send-meta-row receive-account-row"
-            onClick={openNetworkSelect}
-            aria-label={t("receive.changeNetwork", { label: networkLabel })}
-          >
-            <span className="send-meta-label">{t("common.network")}</span>
-
-            <span className="receive-account-row__value">
-              <strong className="send-meta-value" title={networkLabel}>
-                {networkLabel}
-              </strong>
-              {canSwitchNetworks ? (
-                <span className="receive-account-row__chevron">
-                  <ChevronRightIcon />
-                </span>
-              ) : null}
-            </span>
-          </button>
-
-          {/* Account row is interactive — opens the account selector */}
-          <button
-            type="button"
-            className="send-meta-row receive-account-row"
-            onClick={() => setAccountSheetOpen(true)}
-            aria-haspopup="dialog"
-            aria-label={t("receive.changeAccount", { label: accountLabel })}
-          >
-            <span className="send-meta-label">{t("common.account")}</span>
-
-            <span className="receive-account-row__value">
-              <strong
-                className="send-meta-value"
-                title={`${accountLabel}${
-                  receiveAddress ? ` · ${shortAddress(receiveAddress)}` : ""
-                }`}
-              >
-                {accountLabel}
-                {receiveAddress ? ` · ${shortAddress(receiveAddress)}` : ""}
-              </strong>
-              {canSwitchAccounts ? (
-                <span className="receive-account-row__chevron">
-                  <ChevronRightIcon />
-                </span>
-              ) : null}
-            </span>
-          </button>
-        </section>
-
         {/* Address card */}
         <section className="receive-address-card">
           <div
@@ -597,7 +526,7 @@ export function ReceivePage({
               <div className="receive-qr">
                 <div className="receive-qr__frame">
                   {receiveAddress ? (
-                    <QrCode value={receiveAddress} size={184} />
+                    <QrCode value={receiveAddress} size={168} />
                   ) : (
                     // Loading state: address not resolved yet — show a neutral
                     // skeleton instead of a broken/empty QR.
@@ -624,17 +553,19 @@ export function ReceivePage({
               </div>
             </>
           )}
-
-          <button
-            className={`btn primary lg full receive-copy-btn${copied ? " receive-copy-btn--copied" : ""}`}
-            type="button"
-            disabled={!receiveAddress}
-            onClick={() => void copyAddress()}
-          >
-            {copied ? <CheckIcon /> : <CopyIcon />}
-            {copied ? t("common.copied") : t("receive.copyAddress")}
-          </button>
         </section>
+      </div>
+
+      <div className="page-footer">
+        <button
+          className={`btn primary lg full receive-copy-btn${copied ? " receive-copy-btn--copied" : ""}`}
+          type="button"
+          disabled={!receiveAddress}
+          onClick={() => void copyAddress()}
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+          {copied ? t("common.copied") : t("receive.copyAddress")}
+        </button>
       </div>
 
       {accountSheetOpen ? (

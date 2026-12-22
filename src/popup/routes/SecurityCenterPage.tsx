@@ -707,7 +707,7 @@ export default function SecurityCenterPage({
         <button className="icbtn" type="button" onClick={onBack} aria-label={t("common.back")}>
           <BackIcon />
         </button>
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("security.centerTitle")}
         </div>
         <span style={{ flex: 1 }} />
@@ -875,9 +875,8 @@ export default function SecurityCenterPage({
             <div
               style={{
                 border: "1px solid var(--border, #dedede)",
-                borderRadius: 24,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg, #ffffff)",
-                boxShadow: "0 24px 80px rgba(0, 0, 0, 0.18)",
                 padding: 16,
               }}
             >
@@ -895,7 +894,7 @@ export default function SecurityCenterPage({
                     style={{
                       fontSize: 18,
                       lineHeight: "24px",
-                      fontWeight: 850,
+                      fontWeight: 600,
                       letterSpacing: "-0.02em",
                     }}
                   >
@@ -922,13 +921,13 @@ export default function SecurityCenterPage({
                     width: 36,
                     height: 36,
                     border: "1px solid var(--border, #dedede)",
-                    borderRadius: 999,
+                    borderRadius: "var(--radius-small)",
                     background: "var(--bg, #ffffff)",
                     color: "var(--text-primary, #111111)",
                     cursor: "pointer",
                     fontSize: 20,
                     lineHeight: "20px",
-                    fontWeight: 700,
+                    fontWeight: 600,
                   }}
                 >
                   ×
@@ -1014,9 +1013,8 @@ export default function SecurityCenterPage({
             <div
               style={{
                 border: "1px solid var(--border, #dedede)",
-                borderRadius: 24,
+                borderRadius: "var(--radius-card)",
                 background: "var(--bg, #ffffff)",
-                boxShadow: "0 24px 80px rgba(0, 0, 0, 0.18)",
                 padding: 18,
               }}
             >
@@ -1024,7 +1022,7 @@ export default function SecurityCenterPage({
                 style={{
                   fontSize: 18,
                   lineHeight: "24px",
-                  fontWeight: 850,
+                  fontWeight: 600,
                   letterSpacing: "-0.02em",
                 }}
               >

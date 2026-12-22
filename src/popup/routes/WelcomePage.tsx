@@ -12,83 +12,6 @@ type WelcomePageProps = {
   onAddWatchWallet: () => void;
 };
 
-function ArrowIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M7 17L17 7" />
-      <path d="M9 7h8v8" />
-    </svg>
-  );
-}
-
-function ImportIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 4v11" />
-      <path d="M7 10l5 5 5-5" />
-      <path d="M5 20h14" />
-    </svg>
-  );
-}
-
-function WatchIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3.5 12s3.2-5.5 8.5-5.5S20.5 12 20.5 12 17.3 17.5 12 17.5 3.5 12 3.5 12z" />
-      <circle cx="12" cy="12" r="2.6" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3l7 3v5c0 4.5-2.8 8.5-7 10-4.2-1.5-7-5.5-7-10V6l7-3z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
-  );
-}
-
 function GearIcon() {
   return (
     <svg
@@ -134,171 +57,41 @@ export function WelcomePage({
         </button>
       </div>
 
-      <div
-        className="screen-body"
-        style={{
-          display: "grid",
-          gridTemplateRows: "auto 1fr auto",
-          gap: 14,
-          minWidth: 0,
-        }}
-      >
-        <section style={{ paddingTop: 8, minWidth: 0 }}>
-          <div
-            className="lbl"
-            style={{
-              fontSize: 11,
-              letterSpacing: "0.12em",
-              textTransform: "uppercase",
-              marginBottom: 10,
-            }}
-          >
-            {t("welcome.badge")}
-          </div>
+      <div className="screen-body welcome">
+        {/* The brand mark, cropped by the window edge. Decorative. */}
+        <svg className="welcome__mark" viewBox="0 0 200 224" aria-hidden="true">
+          <path d="M20 224 124 0M104 224 208 0" />
+        </svg>
 
-          <div
-            className="t-h2"
-            style={{
-              fontSize: 28,
-              lineHeight: 1.0,
-              letterSpacing: "-0.05em",
-            }}
-          >
-            {t("welcome.titleLine1")}
-            <br />
-            {t("welcome.titleLine2")}
-            <br />
-            {t("welcome.titleLine3")}
-          </div>
-
-          <p
-            style={{
-              margin: "12px 0 0",
-              color: "var(--ink-3)",
-              fontSize: 13,
-              lineHeight: 1.45,
-              maxWidth: "100%",
-            }}
-          >
-            {t("welcome.subtitle")}
-          </p>
+        <section className="welcome__text">
+          <h1>
+            {t("welcome.titleLine1")} {t("welcome.titleLine2")} {t("welcome.titleLine3")}
+          </h1>
+          <p>{t("welcome.localFirstBody")}</p>
         </section>
 
-        <section
-          style={{
-            display: "grid",
-            alignContent: "end",
-            gap: 10,
-          }}
-        >
+        <section className="welcome__actions">
           <button
             type="button"
             className="btn primary lg full"
             onClick={onCreateWallet}
           >
             {t("welcome.createWallet")}
-            <ArrowIcon />
           </button>
-
-          <div className="row-list">
-            <button
-              type="button"
-              className="row"
-              onClick={onImportWallet}
-              style={{
-                border: 0,
-                background: "transparent",
-                textAlign: "left",
-              }}
-            >
-              <div className="tok">
-                <ImportIcon />
-              </div>
-
-              <div className="body">
-                <div className="nm">{t("welcome.importWallet")}</div>
-                <div className="sub">{t("welcome.importWalletSub")}</div>
-              </div>
-
-              <div className="num">
-                <div className="q">›</div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className="row"
-              onClick={onAddWatchWallet}
-              style={{
-                border: 0,
-                background: "transparent",
-                textAlign: "left",
-              }}
-            >
-              <div className="tok">
-                <WatchIcon />
-              </div>
-
-              <div className="body">
-                <div className="nm">{t("welcome.watchAddress")}</div>
-                <div className="sub">{t("welcome.watchAddressSub")}</div>
-              </div>
-
-              <div className="num">
-                <div className="q">›</div>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        <section
-          style={{
-            border: "1px solid var(--line)",
-            borderRadius: 16,
-            background: "var(--bg-surface)",
-            padding: 12,
-            display: "grid",
-            gridTemplateColumns: "32px 1fr",
-            gap: 10,
-            alignItems: "flex-start",
-          }}
-        >
-          <div
-            className="tok"
-            style={{
-              width: 32,
-              height: 32,
-              minWidth: 32,
-              maxWidth: 32,
-              background: "var(--secure-soft)",
-              color: "var(--secure)",
-            }}
+          <button
+            type="button"
+            className="btn secondary lg full"
+            onClick={onImportWallet}
           >
-            <ShieldIcon />
-          </div>
-
-          <div style={{ minWidth: 0 }}>
-            <div
-              style={{
-                fontSize: 13,
-                fontWeight: 750,
-                color: "var(--ink-1)",
-              }}
-            >
-              {t("welcome.localFirstTitle")}
-            </div>
-
-            <div
-              style={{
-                marginTop: 4,
-                color: "var(--ink-3)",
-                fontSize: 12,
-                lineHeight: 1.45,
-              }}
-            >
-              {t("welcome.localFirstBody")}
-            </div>
-          </div>
+            {t("welcome.importWallet")}
+          </button>
+          <button
+            type="button"
+            className="btn ghost full"
+            onClick={onAddWatchWallet}
+          >
+            {t("welcome.watchAddress")}
+          </button>
         </section>
       </div>
 

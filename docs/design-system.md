@@ -1,22 +1,34 @@
 # Design System
 
 The minimal shared UI layer for the simpl style: **minimalist black/white,
-premium fintech, strict lines, no emoji-as-icons**. It does not change brand
+strict lines, no emoji-as-icons**. It does not change brand
 colors; it centralizes tone/variant styling so screens (especially risk /
 approval) stop hand-rolling inline styles.
 
 ## Terminal look (December 2026)
 
 `src/ui/styles/terminal.css` is loaded last in every entrypoint and is the source
-of truth for the palette and the shared chrome (top bar, bottom navigation,
-pills, cards, rows, buttons, inputs, Home). Change values there, not per page.
+of truth for the palette and the shared chrome. Change values there, not per page.
+The target is a strict trading-terminal feel, the same as the web dashboard.
 
+- **Surfaces**: matte near-black, separated by 1px hairlines. No shadows, blur,
+  gradients or glow.
+- **Radii**: controls 6px (`--radius-control`), badges and panels 4px
+  (`--radius-small`, `--radius-card`). Lists, table rows, headers and navigation
+  are square and run edge to edge.
+- **Color**: `#ff5a00` marks the brand, the active tab or nav item, focus and the
+  first action icon. The main button is ink-inverse. Green, red and amber are for
+  money direction and status only. Contrast: use `--ink-3` or stronger for text.
+- **Type**: weights up to 600. Page titles are 16-18px. Amounts, prices and
+  addresses use IBM Plex Mono with tabular figures. Fonts are bundled in
+  `src/assets/fonts`; there are no remote font requests.
+- **Layout**: popup 380x600, inner header 48px, gutter 14px. Send / Receive / Swap
+  are one quiet strip with the icon over the label. 25 / 50 / 75% are borderless
+  text.
+- **Copy**: exchanging between networks is just Swap. Never "bridge" in the UI.
+- **Approval screens**: the panel with the recipient, amount and contract data
+  (`.appr-card`) must never clip or shrink. Long content scrolls the page.
 - Dark is the default for new installs; light and system stay in Settings.
-- Popup is 380x600. Top bar and bottom navigation are 56px each.
-- Orange marks brand, active tab/nav, focus and action icons. The main button is
-  ink-inverse. Green/red/amber are for money direction and status only.
-- Numbers use tabular figures; addresses use IBM Plex Mono. Fonts are bundled in
-  `src/assets/fonts`, no remote font requests.
 - The bottom navigation is hidden on onboarding, unlock, seed/key screens, Send,
   Bridge, overlays, and swap review/signing (`NAV_ROUTES` in `App.tsx`).
 - 24h change comes from the price gateway. The total's change is hidden unless

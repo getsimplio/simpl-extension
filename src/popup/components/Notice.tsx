@@ -1,8 +1,8 @@
 // src/popup/components/Notice.tsx
 //
-// Shared inline notice used across wallet pages (Send / Add token / …). Matches
-// the calm Simpl visual system: a soft-tinted rounded block with a small status
-// icon, a bold title, and a muted body. Tone drives the colour tokens only.
+// Shared inline notice used across wallet pages (Send / Add token / …). A
+// hairline box with a status icon, a title and a plain body. Tone colours the
+// icon only, so the text keeps full contrast.
 
 import type { ReactNode } from "react";
 
@@ -52,55 +52,15 @@ function AlertIcon() {
   );
 }
 
-const TONE_STYLES: Record<NoticeTone, { background: string; color: string }> = {
-  success: { background: "var(--secure-soft)", color: "var(--secure)" },
-  danger: { background: "var(--danger-soft)", color: "var(--danger)" },
-  warning: { background: "var(--warn-soft)", color: "var(--warn)" },
-};
-
 export function Notice({ tone, title, children }: NoticeProps) {
   return (
-    <section
-      style={{
-        ...TONE_STYLES[tone],
-        borderRadius: 12,
-        padding: 12,
-        display: "grid",
-        gridTemplateColumns: "32px 1fr",
-        gap: 10,
-        alignItems: "flex-start",
-      }}
-    >
-      <div
-        className="tok"
-        style={{
-          width: 32,
-          height: 32,
-          minWidth: 32,
-          maxWidth: 32,
-          background: "rgba(255,255,255,0.48)",
-          color: "currentColor",
-        }}
-      >
+    <section className={`notice notice--${tone}`}>
+      <span className="notice__icon">
         {tone === "success" ? <CheckIcon /> : <AlertIcon />}
-      </div>
-
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, fontWeight: 750, color: "currentColor" }}>
-          {title}
-        </div>
-
-        <div
-          style={{
-            marginTop: 4,
-            fontSize: 12,
-            lineHeight: 1.45,
-            color: "currentColor",
-            opacity: 0.82,
-          }}
-        >
-          {children}
-        </div>
+      </span>
+      <div className="notice__body">
+        <strong>{title}</strong>
+        <div>{children}</div>
       </div>
     </section>
   );

@@ -46,7 +46,7 @@ function ManageAssetsPage(props: ManageAssetsPageProps) {
           <span style={{ fontSize: 22, lineHeight: 1 }}>‹</span>
         </button>
 
-        <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
           {t("home.manageAssets")}
         </div>
 

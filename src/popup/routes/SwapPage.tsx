@@ -1453,6 +1453,12 @@ export function SwapPage({
   }, [fromToken?.id, selectedChainId]);
 
   // Whether the FROM token has any balance to spend (chips disabled when not).
+  // A percent that isn't one of the presets shows up on the pencil button.
+  const isCustomPercent =
+    amountMode === "sell" &&
+    selectedPercent !== null &&
+    ![25, 50, 75].includes(selectedPercent);
+
   const fromBalanceIsZero = useMemo(() => {
     if (!fromToken) return true;
     const numeric = Number(fromToken.balance);
@@ -2622,7 +2628,7 @@ if (selectedAccount && fromToken && toToken) {
               <path d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <div style={{ fontSize: 13, fontWeight: 650, color: "var(--ink-1)" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-1)" }}>
             {t("swap.title")}
           </div>
         </div>
@@ -2781,7 +2787,7 @@ if (selectedAccount && fromToken && toToken) {
                       tokenAddress={fromToken.type === "native" ? null : fromToken.address}
                       chainId={selectedChainId}
                       chainName={getNetworkLabel(selectedChainId)}
-                      size={28}
+                      size={24}
                     />
                   ) : (
                     <span className="swap-token-pill__icon">?</span>
@@ -2818,6 +2824,22 @@ if (selectedAccount && fromToken && toToken) {
 
             {/* Custom percent + MAX live inside FROM, near the balance. */}
             <div className="swap-from-chips">
+              {[25, 50, 75].map((percent) => (
+                <button
+                  key={percent}
+                  type="button"
+                  className={`swap-percent-chip${
+                    amountMode === "sell" && selectedPercent === percent
+                      ? " swap-percent-chip--active"
+                      : ""
+                  }`}
+                  onClick={() => applyPercent(percent)}
+                  disabled={!fromToken || fromBalanceIsZero}
+                >
+                  {percent}%
+                </button>
+              ))}
+
               {isEditingCustom ? (
                 <span
                   className={`swap-percent-chip swap-percent-chip--edit${
@@ -2862,7 +2884,7 @@ if (selectedAccount && fromToken && toToken) {
                 <button
                   type="button"
                   className={`swap-percent-chip swap-percent-chip--custom${
-                    amountMode === "sell" && selectedPercent !== null
+                    isCustomPercent
                       ? " swap-percent-chip--active"
                       : ""
                   }`}
@@ -2871,7 +2893,7 @@ if (selectedAccount && fromToken && toToken) {
                   aria-label={t("swap.customPercentOfBalance")}
                   title={t("swap.customPercentOfBalance")}
                 >
-                  {amountMode === "sell" && selectedPercent !== null
+                  {isCustomPercent
                     ? `${selectedPercent}%`
                     : "✎"}
                 </button>
@@ -2918,7 +2940,7 @@ if (selectedAccount && fromToken && toToken) {
                       tokenAddress={toToken.type === "native" ? null : toToken.address}
                       chainId={selectedChainId}
                       chainName={getNetworkLabel(selectedChainId)}
-                      size={28}
+                      size={24}
                     />
                   ) : (
                     <span className="swap-token-pill__icon">?</span>

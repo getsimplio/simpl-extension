@@ -50,7 +50,7 @@ export function QrCode({ value, size = 168 }: QrCodeProps) {
         style={{
           width: size,
           height: size,
-          borderRadius: 12,
+          borderRadius: "var(--radius-card)",
           background: "var(--surface-2, #f2f2f2)",
         }}
       />
@@ -63,7 +63,7 @@ export function QrCode({ value, size = 168 }: QrCodeProps) {
       width={size}
       height={size}
       alt="Receive address QR code"
-      style={{ borderRadius: 12, display: "block", background: "#fff" }}
+      style={{ borderRadius: "var(--radius-card)", display: "block", background: "#fff" }}
     />
   );
 }

@@ -1,5 +1,6 @@
 // src/popup/routes/CreateWalletPage.tsx
 
+import { Notice } from "../components/Notice";
 import { useState } from "react";
 import { walletService } from "../../core/wallet/wallet.service";
 import { useTranslation } from "../../i18n";
@@ -91,27 +92,6 @@ function BackIcon() {
   return <span style={{ fontSize: 22, lineHeight: 1 }}>‹</span>;
 }
 
-function KeyIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="8" cy="15" r="4" />
-      <path d="M11 12l8-8" />
-      <path d="M16 4l4 4" />
-      <path d="M14 6l4 4" />
-    </svg>
-  );
-}
-
 function CopyIcon() {
   return (
     <svg
@@ -171,26 +151,6 @@ function EyeOffIcon() {
   );
 }
 
-function AlertIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 9v4" />
-      <path d="M12 17h.01" />
-      <path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-    </svg>
-  );
-}
-
 function CheckIcon() {
   return (
     <svg
@@ -230,7 +190,7 @@ function RuleRow({
         style={{
           width: 18,
           height: 18,
-          borderRadius: 999,
+          borderRadius: "var(--radius-small)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -244,84 +204,6 @@ function RuleRow({
 
       <span>{label}</span>
     </div>
-  );
-}
-
-function Notice({
-  tone,
-  title,
-  children,
-}: {
-  tone: "warning" | "danger" | "success";
-  title: string;
-  children: string;
-}) {
-  const styles =
-    tone === "success"
-      ? {
-          background: "var(--secure-soft)",
-          color: "var(--secure)",
-        }
-      : tone === "danger"
-        ? {
-            background: "var(--danger-soft)",
-            color: "var(--danger)",
-          }
-        : {
-            background: "var(--warn-soft)",
-            color: "var(--warn)",
-          };
-
-  return (
-    <section
-      style={{
-        ...styles,
-        borderRadius: 16,
-        padding: 12,
-        display: "grid",
-        gridTemplateColumns: "32px 1fr",
-        gap: 10,
-        alignItems: "flex-start",
-      }}
-    >
-      <div
-        className="tok"
-        style={{
-          width: 32,
-          height: 32,
-          minWidth: 32,
-          maxWidth: 32,
-          background: "rgba(255,255,255,0.55)",
-          color: "currentColor",
-        }}
-      >
-        {tone === "success" ? <CheckIcon /> : <AlertIcon />}
-      </div>
-
-      <div style={{ minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: 13,
-            fontWeight: 750,
-            color: "currentColor",
-          }}
-        >
-          {title}
-        </div>
-
-        <div
-          style={{
-            marginTop: 4,
-            fontSize: 12,
-            lineHeight: 1.45,
-            color: "currentColor",
-            opacity: 0.82,
-          }}
-        >
-          {children}
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -430,7 +312,7 @@ export function CreateWalletPage({
         <div
           style={{
             fontSize: 13,
-            fontWeight: 650,
+            fontWeight: 600,
             color: "var(--ink-1)",
           }}
         >
@@ -452,24 +334,8 @@ export function CreateWalletPage({
         {step === "password" ? (
           <>
             <section style={{ paddingTop: 6 }}>
-              <div
-                className="tok"
-                style={{
-                  width: 46,
-                  height: 46,
-                  minWidth: 46,
-                  maxWidth: 46,
-                  marginBottom: 14,
-                  background: "var(--ink-1)",
-                  color: "var(--ink-on-dark)",
-                }}
-              >
-                <KeyIcon />
-              </div>
-
               <div className="t-h2">
-                {t("create.headerCreate")}
-                <br />
+                {t("create.headerCreate")}{" "}
                 {t("create.headerWallet")}
               </div>
 
@@ -535,7 +401,7 @@ export function CreateWalletPage({
                       width: 32,
                       height: 32,
                       border: 0,
-                      borderRadius: 10,
+                      borderRadius: "var(--radius-control)",
                       background: "transparent",
                       color: "var(--ink-3)",
                       display: "inline-flex",
@@ -553,7 +419,7 @@ export function CreateWalletPage({
               <section
                 style={{
                   border: "1px solid var(--line)",
-                  borderRadius: 16,
+                  borderRadius: "var(--radius-card)",
                   padding: 12,
                   display: "grid",
                   gap: 8,
@@ -582,24 +448,8 @@ export function CreateWalletPage({
         {step === "backup" && mnemonic ? (
           <>
             <section style={{ paddingTop: 6 }}>
-              <div
-                className="tok"
-                style={{
-                  width: 46,
-                  height: 46,
-                  minWidth: 46,
-                  maxWidth: 46,
-                  marginBottom: 14,
-                  background: "var(--warn-soft)",
-                  color: "var(--warn)",
-                }}
-              >
-                <AlertIcon />
-              </div>
-
               <div className="t-h2">
-                {t("create.headerBackup")}
-                <br />
+                {t("create.headerBackup")}{" "}
                 {t("create.headerSeedPhrase")}
               </div>
 
@@ -619,50 +469,14 @@ export function CreateWalletPage({
               {t("create.seedWarningBody")}
             </Notice>
 
-            <section
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 8,
-              }}
-            >
+            <ol className="seed-grid">
               {words.map((word, index) => (
-                <div
-                  key={`${word}-${index}`}
-                  style={{
-                    border: "1px solid var(--line)",
-                    borderRadius: 12,
-                    background: "var(--bg-surface)",
-                    padding: "9px 10px",
-                    display: "grid",
-                    gridTemplateColumns: "22px 1fr",
-                    gap: 8,
-                    alignItems: "center",
-                  }}
-                >
-                  <span
-                    style={{
-                      color: "var(--ink-4)",
-                      fontSize: 11,
-                      fontFamily: "var(--font-mono)",
-                    }}
-                  >
-                    {index + 1}
-                  </span>
-
-                  <strong
-                    style={{
-                      color: "var(--ink-1)",
-                      fontSize: 13,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {word}
-                  </strong>
-                </div>
+                <li key={`${word}-${index}`}>
+                  <span>{index + 1}</span>
+                  {word}
+                </li>
               ))}
-            </section>
+            </ol>
 
             <button
               className={copied ? "btn primary lg full" : "btn secondary lg full"}
