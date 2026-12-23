@@ -3224,6 +3224,58 @@ export class WalletService {
     );
   }
 
+  // The selected account's Solana address, public only. null when the account has
+  // no Solana key; `base58: null` when it has one but the address was never
+  // derived, which takes the password (see deriveSelectedSolanaAddress).
+  async getSelectedSolanaAccountInfo(): Promise<{ base58: string | null } | null> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    if (account.type !== "mnemonic" && account.type !== "importedMnemonic") return null;
+    return { base58: account.solanaAddress ?? null };
+  }
+
+  // Derive and remember the selected account's Solana address.
+  async deriveSelectedSolanaAddress(password?: string): Promise<string> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    return this.ensureSolanaAddressForAccount(walletState, account, password);
+  }
+
+  // Sign a site-supplied Solana transaction (base64) and return it signed, never
+  // broadcast. The wallet's active network does not have to be Solana.
+  // `expectedAddress` is the account shown in the approval window: if the user
+  // switched accounts meanwhile, the signature is refused.
+  async signSolanaDappTransaction(input: {
+    transactionBase64: string;
+    expectedAddress: string;
+    password?: string;
+  }): Promise<{ signedTransaction: string }> {
+    const walletState = await this.storage.getWalletState();
+    const selectedAccount = this.getRequiredSelectedAccount(walletState);
+
+    if (selectedAccount.type === "watch") {
+      throw new Error("Watch-only wallet cannot sign transactions.");
+    }
+
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(
+      input.password,
+    );
+    const material = this.deriveSolanaMaterialForAccount(
+      selectedAccount,
+      payload,
+    );
+    if (material.address !== input.expectedAddress) {
+      throw new Error("The active account changed. Reject this request and try again.");
+    }
+
+    return {
+      signedTransaction: signSolanaSwapTransaction({
+        transactionBase64: input.transactionBase64,
+        fromSecretKey: material.secretKey,
+      }),
+    };
+  }
+
   // Sign a dApp-supplied message (tron_signMessage) with the selected account's
   // TRON key. Local ECDSA only — never broadcast. Returns the hex signature.
   // The private key is derived inside the signing layer and never returned,

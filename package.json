@@ -17,6 +17,7 @@
     "check:tron": "tsx scripts/check-tron.ts",
     "check:bitcoin": "tsx scripts/check-bitcoin.ts",
     "check:solana": "tsx scripts/check-solana.ts",
+    "check:solana-preview": "tsx scripts/check-solana-preview.ts",
     "check:ton": "tsx scripts/check-ton.ts",
     "check:i18n": "tsx scripts/check-i18n.ts",
     "check:walletconnect": "tsx scripts/check-walletconnect-approval.ts",

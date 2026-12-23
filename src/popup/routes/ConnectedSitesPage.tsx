@@ -27,10 +27,10 @@ function shortAddress(addr: string): string {
 function permissionGroups(methods: string[]): string[] {
   const groups: string[] = [];
   const has = (m: string) => methods.includes(m);
-  if (has("eth_accounts") || has("eth_requestAccounts") || has("tron_accounts")) {
+  if (has("eth_accounts") || has("eth_requestAccounts") || has("tron_accounts") || has("solana_accounts")) {
     groups.push(t("connectedSites.permView"));
   }
-  if (has("personal_sign") || has("eth_signTypedData_v4") || has("tron_sign") || has("tron_signMessage")) {
+  if (has("personal_sign") || has("eth_signTypedData_v4") || has("tron_sign") || has("tron_signMessage") || has("solana_signTransaction")) {
     groups.push(t("connectedSites.permSign"));
   }
   if (has("eth_sendTransaction") || has("tron_sendTransaction")) {

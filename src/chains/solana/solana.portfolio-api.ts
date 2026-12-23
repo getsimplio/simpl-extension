@@ -12,7 +12,7 @@
 // verbatim (never lowercased).
 
 function resolveApiBaseUrl(): string {
-  // Undefined under tsx/node, where this yields the default.
+  // `import.meta.env` is undefined when the check scripts run this under tsx.
   const env = import.meta.env as Record<string, string | undefined> | undefined;
   const candidate =
     env?.VITE_SIMPL_API_URL ??
