@@ -41,6 +41,7 @@ import {
   buildTonComment,
   getJettonWalletAddress,
 } from "./ton.jetton-transfer";
+import { toTonMessage, tonOutflow, type TonDappMessage } from "./ton.connect";
 import { getTonJettonBalances } from "./ton.jettons";
 import type { TrustedJetton } from "./ton.tokens";
 import { isValidTonAddress } from "./ton.address";
@@ -130,18 +131,21 @@ const MESSAGE_TTL_SECONDS = 60;
 const EXPIRY_GRACE_MS = 15_000;
 const SEQNO_POLL_MS = 2_500;
 
-type TonSendBase = {
+type TonSignBase = {
   config: TonChainConfig;
   // Signing material from the wallet service (service-layer only).
   keyPair: KeyPair;
   // Sender wallet address (user-friendly), for the explorer link + sanity check.
   fromAddress: string;
-  toAddress: string;
-  // Text comment for the recipient. Exchanges use it to credit the deposit.
-  comment?: string;
   // Called with the message hash right before the broadcast, so the caller can
   // record the transfer even if the popup is closed while it is processed.
   onSubmitted?: (hash: string) => void;
+};
+
+type TonSendBase = TonSignBase & {
+  toAddress: string;
+  // Text comment for the recipient. Exchanges use it to credit the deposit.
+  comment?: string;
 };
 
 export type SendNativeTonParams = TonSendBase & { amountNano: bigint };
@@ -277,12 +281,50 @@ export async function sendJetton(params: SendJettonParams): Promise<SendNativeTo
   ]);
 }
 
+// Free GRAM required per outgoing message of a site's transaction, for the
+// wallet's own fee. Gas for the called contracts is part of the messages.
+const DAPP_FEE_PER_MESSAGE_NANO = 10_000_000n; // 0.01
+
+export type SendTonDappParams = TonSignBase & {
+  // Already validated by readTonDappTransaction and approved by the user.
+  messages: TonDappMessage[];
+  // Unix seconds; the site's own limit.
+  validUntil: number | null;
+};
+
+// Send a site's messages as they are. A message the balance does not cover would
+// be dropped silently (IGNORE_ERRORS), so the totals are checked first.
+export async function sendTonDappMessages(
+  params: SendTonDappParams,
+): Promise<SendNativeTonResult & { boc: string }> {
+  const { config, fromAddress, messages, validUntil } = params;
+  const { gramNano, jettons } = tonOutflow(messages, fromAddress);
+
+  const [info, held] = await Promise.all([
+    getTonWalletInformation(fromAddress, config),
+    jettons.size > 0 ? getTonJettonBalances(fromAddress, config) : [],
+  ]);
+  if (gramNano > info.balanceNano) {
+    throw tonErrorFor("TON_INSUFFICIENT_BALANCE");
+  }
+  if (gramNano + DAPP_FEE_PER_MESSAGE_NANO * BigInt(messages.length) > info.balanceNano) {
+    throw tonErrorFor("TON_INSUFFICIENT_BALANCE_FOR_FEE");
+  }
+  for (const [jetton, amount] of jettons) {
+    const balance = held.find((entry) => entry.master === jetton.master)?.rawBalance ?? 0n;
+    if (balance < amount) throw tonErrorFor("TON_INSUFFICIENT_JETTON_BALANCE");
+  }
+
+  return signAndBroadcast(params, info, messages.map(toTonMessage), validUntil);
+}
+
 // Build + sign one external message and see it through to acceptance.
 async function signAndBroadcast(
-  params: TonSendBase,
+  params: TonSignBase,
   info: TonWalletInformation,
   messages: MessageRelaxed[],
-): Promise<SendNativeTonResult> {
+  expiresAt: number | null = null,
+): Promise<SendNativeTonResult & { boc: string }> {
   const { config, keyPair, fromAddress, onSubmitted } = params;
 
   if (info.state === "frozen") {
@@ -301,7 +343,10 @@ async function signAndBroadcast(
   // IGNORE_ERRORS keeps a failed action from bouncing the whole external
   // message. A not-yet-deployed wallet (seqno 0) carries its StateInit so this
   // first send also deploys the contract.
-  const validUntil = Math.floor(Date.now() / 1000) + MESSAGE_TTL_SECONDS;
+  const validUntil = Math.min(
+    Math.floor(Date.now() / 1000) + MESSAGE_TTL_SECONDS,
+    expiresAt ?? Number.POSITIVE_INFINITY,
+  );
   let bocBase64: string;
   let msgHash: string;
   try {
@@ -331,6 +376,7 @@ async function signAndBroadcast(
 
   return {
     hash: msgHash,
+    boc: bocBase64,
     // Link to the sender account page — Tonviewer reliably surfaces the outgoing
     // tx there (an external-message hash does not resolve at /transaction/).
     explorerUrl: getTonAddressExplorerUrl(config, fromAddress),

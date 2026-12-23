@@ -53,7 +53,16 @@ import {
 } from "../../chains/ton/ton.adapter";
 import { TON_NATIVE_TOKEN, resolveTrustedJetton } from "../../chains/ton/ton.tokens";
 import { JETTON_FEE_RESERVE_NANO } from "../../chains/ton/ton.jetton-transfer";
-import { prepareJettonTransfer, sendJetton } from "../../chains/ton/ton.transactions";
+import {
+  prepareJettonTransfer,
+  sendJetton,
+  sendTonDappMessages,
+} from "../../chains/ton/ton.transactions";
+import {
+  signTonProof,
+  type TonDappTransaction,
+  type TonProofReply,
+} from "../../chains/ton/ton.connect";
 import type { KeyPair } from "@ton/crypto";
 import {
   getRequiredSolanaConfigByChainId,
@@ -3464,6 +3473,81 @@ export class WalletService {
         fromSecretKey: material.secretKey,
       }),
     };
+  }
+
+  // The selected account for a TON site, public only. null when the account has no
+  // TON key; `address: null` when the address was never derived yet.
+  async getSelectedTonAccountInfo(): Promise<{
+    accountId: WalletAccountId;
+    address: string | null;
+  } | null> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    if (account.type !== "mnemonic" && account.type !== "importedMnemonic") return null;
+    return { accountId: account.id, address: account.tonAddress ?? null };
+  }
+
+  // Whether the account a TON site is connected to is still in this wallet.
+  async hasTonAccount(accountId: WalletAccountId, address: string): Promise<boolean> {
+    const { accounts } = await this.storage.getWalletState();
+    return accounts.some(
+      (account) =>
+        (account.type === "mnemonic" || account.type === "importedMnemonic") &&
+        account.id === accountId &&
+        account.tonAddress === address,
+    );
+  }
+
+  // Public data a TON site gets on connection, and the ownership proof when it
+  // asked for one. `domain` has been checked against the site's origin.
+  async connectTonDapp(input: {
+    accountId: WalletAccountId;
+    proof: { domain: string; payload: string } | null;
+    password?: string;
+  }): Promise<{ address: string; publicKey: string; proof: TonProofReply | null }> {
+    const walletState = await this.storage.getWalletState();
+    const account = walletState.accounts.find((item) => item.id === input.accountId);
+    if (!account) throw new Error("This account is no longer in the wallet.");
+
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(input.password);
+    const { address, keyPair } = this.deriveTonMaterialForAccount(account, payload);
+    await this.persistTonAddress(walletState, account.id, address);
+    return {
+      address,
+      publicKey: keyPair.publicKey.toString("hex"),
+      proof: input.proof ? signTonProof({ keyPair, address, ...input.proof }) : null,
+    };
+  }
+
+  // Sign and send a site's TON transaction from the account the site is connected
+  // to, which the approval window showed. Returns the signed message.
+  async sendTonDappTransaction(input: {
+    accountId: WalletAccountId;
+    address: string;
+    transaction: TonDappTransaction;
+    password?: string;
+  }): Promise<{ boc: string }> {
+    const { messages, validUntil } = input.transaction;
+    if (validUntil !== null && validUntil <= Date.now() / 1000) {
+      throw new Error("This request has expired. Reject it and try again on the site.");
+    }
+    const { accounts } = await this.storage.getWalletState();
+    const account = accounts.find((item) => item.id === input.accountId);
+    if (!account) throw new Error("This account is no longer in the wallet.");
+
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(input.password);
+    const material = this.deriveTonMaterialForAccount(account, payload);
+    if (material.address !== input.address) {
+      throw new Error("This account is no longer in the wallet.");
+    }
+    const { boc } = await sendTonDappMessages({
+      config: TON_MAINNET,
+      keyPair: material.keyPair,
+      fromAddress: material.address,
+      messages,
+      validUntil,
+    });
+    return { boc };
   }
 
   // Sign a dApp-supplied message (tron_signMessage) with the selected account's

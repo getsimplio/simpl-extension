@@ -24,6 +24,8 @@ export type ConnectedSiteAccount = {
   address: string;
   type: AccountType;
   label?: string;
+  // TON only: sites need the key, and it can't be read from the address.
+  publicKey?: string;
 };
 
 export type ConnectedSiteChain = {
@@ -113,6 +115,7 @@ function normalizeAccounts(value: unknown): ConnectedSiteAccount[] {
         ? (type as AccountType)
         : "evm"),
       ...(str(r.label) ? { label: str(r.label) } : {}),
+      ...(str(r.publicKey) ? { publicKey: str(r.publicKey) } : {}),
     });
   }
   return out;
@@ -331,6 +334,7 @@ export function grantConnectedSitePermission(
 function methodNamespace(method: string): ChainNamespace {
   if (method.startsWith("tron_")) return "tron";
   if (method.startsWith("solana_")) return "solana";
+  if (method.startsWith("ton_")) return "ton";
   return "eip155";
 }
 
@@ -376,10 +380,64 @@ export function grantInjectedNamespace(
   );
 }
 
-// A site that was only given Solana access has no claim on the EVM or TRON
-// accounts, so checks that look only for "is connected" must not accept it.
-export function isSolanaOnlyPermission(perm: ConnectedSitePermission): boolean {
-  return perm.accounts.length > 0 && perm.accounts.every((a) => a.type === "solana");
+// Take one namespace back from an injected site (it asked to disconnect) and keep
+// the others. A record with nothing left is removed.
+export function revokeInjectedNamespace(
+  perms: ConnectedSitePermission[],
+  namespace: ChainNamespace,
+  origin: string,
+  nowIso: string,
+): ConnectedSitePermission[] {
+  const accountType = NAMESPACE_ACCOUNT_TYPE[namespace];
+  return perms.flatMap((perm) => {
+    if (perm.origin !== origin || perm.source !== "injected") return [perm];
+    const accounts = perm.accounts.filter((a) => a.type !== accountType);
+    if (accounts.length === 0) return [];
+    return [
+      {
+        ...perm,
+        accounts,
+        chains: perm.chains.filter((c) => c.namespace !== namespace),
+        methods: perm.methods.filter((m) => methodNamespace(m) !== namespace),
+        updatedAt: nowIso,
+      },
+    ];
+  });
+}
+
+// A site that was only given Solana or TON access has no claim on the EVM or
+// TRON accounts, so checks that look only for "is connected" must not accept it.
+export function isSolanaOrTonOnlyPermission(perm: ConnectedSitePermission): boolean {
+  return (
+    perm.accounts.length > 0 &&
+    perm.accounts.every((a) => a.type === "solana" || a.type === "ton")
+  );
+}
+
+// The TON account a site was given, if it may use `method`. It stays the same
+// for the whole connection, whichever account is selected in the wallet.
+export function getTonGrant(
+  perm: ConnectedSitePermission | null,
+  method: string,
+): (ConnectedSiteAccount & { publicKey: string }) | null {
+  if (!perm || !hasMethodPermission(perm, method)) return null;
+  const account = perm.accounts.find((a) => a.type === "ton");
+  return account?.publicKey ? { ...account, publicKey: account.publicKey } : null;
+}
+
+// Origins that had TON access and no longer do, so their open pages can be told.
+export function originsThatLostTon(
+  before: ConnectedSitePermission[],
+  after: ConnectedSitePermission[],
+  nowMs: number,
+): string[] {
+  const granted = (perms: ConnectedSitePermission[]) =>
+    perms
+      .filter((p) => p.source === "injected" && isPermissionActive(p, nowMs))
+      .filter((p) => getTonGrant(p, "ton_accounts"))
+      .map((p) => p.origin);
+  const remaining = new Set(granted(after));
+  return granted(before).filter((origin) => !remaining.has(origin));
 }
 
 // Solana addresses are case-sensitive, unlike EVM ones.

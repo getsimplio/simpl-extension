@@ -134,6 +134,21 @@ check("the origin comes from the browser, not from the message",
   /handleSolanaDappRequest\(\s*\{ \.\.\.request, origin: sender\.origin/.test(sw));
 check("the signature is tied to the address shown", /expectedAddress: pending\.solanaAddress/.test(sw));
 
+// ── TON Connect: own grant, own window, honest answer ───────────────────────
+console.log("\nTON:");
+const tonSend = caseSlice("ton_sendTransaction");
+check("sending checks the TON grant, not just a connection",
+  /getTonGrant/.test(tonSend) && !/getDappConnectionForOrigin/.test(tonSend));
+check("sending opens an approval and never sends inline",
+  /kind:\s*"ton_send"/.test(tonSend) && !/sendTonDappTransaction/.test(tonSend));
+check("the origin comes from the browser only",
+  /handleTonDappRequest\(\{ \.\.\.request, origin: sender\.origin \}/.test(sw));
+check("closing the window does not reject a transaction that is being sent",
+  /function rejectAllPendingDappApprovals[\s\S]{0,200}if \(pending\.inFlight\) continue/.test(sw));
+const inpage = readFileSync(resolve(root, "src/inpage/inpage.ts"), "utf8");
+const { version } = JSON.parse(readFileSync(resolve(root, "public/manifest.json"), "utf8")) as { version: string };
+check("the version told to TON sites matches the manifest", inpage.includes(`appVersion: "${version}"`));
+
 // ── watch-only cannot sign/send via dApp (rejected early, no approval) ──────
 console.log("\nWatch-only dApp guard:");
 check(

@@ -15,6 +15,7 @@ import {
 import { t, useTranslation } from "../../i18n";
 import { formatChainBadge } from "../../core/networks/chain-display";
 import type { SolanaTransactionPreview } from "../../chains/solana/solana.preview";
+import type { TonAction, TonTransactionPreview } from "../../chains/ton/ton.connect";
 
 // chrome is a global in extension pages
 declare const chrome: typeof globalThis extends { chrome: infer C } ? C : never;
@@ -77,8 +78,10 @@ type PendingData = {
     | "tron_connect"
     | "tron_sign"
     | "solana_connect"
-    | "solana_sign";
-  // Human network label provided for TRON and Solana (e.g. "TRON Mainnet").
+    | "solana_sign"
+    | "ton_connect"
+    | "ton_send";
+  // Human network label provided for TRON, Solana and TON (e.g. "TRON Mainnet").
   network?: string;
   chainIdHex?: string;
   displayMessage?: string;
@@ -87,6 +90,9 @@ type PendingData = {
   switchAccount?: SwitchAccountData;
   transaction?: TransactionDisplayData;
   tronTransaction?: TronTxDisplay;
+  // The domain a TON ownership proof will name, null when none was asked for.
+  tonProofDomain?: string | null;
+  tonTransaction?: TonTransactionPreview;
 };
 
 type PageState =
@@ -543,6 +549,52 @@ const SOLANA_RISK_TEXT = {
   neverExpires: "approval.solanaRiskNeverExpires",
 } as const;
 
+const TON_ACTION_TEXT = {
+  transfer: "approval.tonKindTransfer",
+  token: "approval.tonKindToken",
+  burn: "approval.tonKindBurn",
+  nft: "approval.tonKindNft",
+  call: "approval.tonKindCall",
+} as const;
+
+const TON_RISK_TEXT = {
+  unknownToken: "approval.tonRiskUnknownToken",
+  nft: "approval.tonRiskNft",
+  unreadableToken: "approval.tonRiskUnreadableToken",
+} as const;
+
+// One message of a TON transaction. The recipient is shown in full: it is the
+// thing to compare with the site.
+function TonActionRows({ action }: { action: TonAction }) {
+  const isCall = action.kind === "call" || action.kind === "burn";
+  const asset =
+    action.kind === "token" || action.kind === "burn"
+      ? action.token
+        ? `${action.token.amount} ${action.token.symbol}`
+        : t("approval.solanaUnknownToken")
+      : null;
+  return (
+    <dl className="appr-rows">
+      <div>
+        <dt>{t(TON_ACTION_TEXT[action.kind])}</dt>
+        <dd>{asset ?? (action.kind === "nft" ? "NFT" : `${action.gram} GRAM`)}</dd>
+      </div>
+      <div>
+        <dt>{t(isCall ? "approval.tonContract" : "approval.tonRecipient")}</dt>
+        <dd>
+          <span>{action.recipient}</span>
+        </dd>
+      </div>
+      {action.comment ? (
+        <div>
+          <dt>{t("approval.tonComment")}</dt>
+          <dd>{action.comment}</dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
 // ─── Page component ───────────────────────────────────────────────────────────
 
 export default function DappApprovalPage() {
@@ -553,6 +605,8 @@ export default function DappApprovalPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [solanaPreview, setSolanaPreview] = useState<SolanaTransactionPreview | null>(null);
   const [riskAccepted, setRiskAccepted] = useState(false);
+  // The request was answered with an error, so there is nothing left to approve.
+  const [finished, setFinished] = useState(false);
 
   const approvalId = new URLSearchParams(location.search).get("id") ?? "";
 
@@ -571,8 +625,12 @@ export default function DappApprovalPage() {
           return;
         }
         const pending = response.pending!;
-        // A first Solana connection may still have to derive its address.
-        if (!pending.address && pending.kind !== "solana_connect") {
+        // A first Solana or TON connection may still have to derive its address.
+        if (
+          !pending.address &&
+          pending.kind !== "solana_connect" &&
+          pending.kind !== "ton_connect"
+        ) {
           setState({ status: "locked" });
           return;
         }
@@ -604,7 +662,7 @@ export default function DappApprovalPage() {
     if (state.status !== "ready") return;
     setWorking(true);
     setErrorMsg("");
-    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign" || state.data.kind === "solana_sign" || state.data.kind === "solana_connect";
+    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign" || state.data.kind === "solana_sign" || state.data.kind === "solana_connect" || state.data.kind === "ton_connect" || state.data.kind === "ton_send";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (chrome as any).runtime.sendMessage(
       {
@@ -612,11 +670,12 @@ export default function DappApprovalPage() {
         id: approvalId,
         ...(needsPassword ? { password } : {}),
       },
-      (response: { ok: boolean; error?: string } | null) => {
+      (response: { ok: boolean; error?: string; final?: boolean } | null) => {
         if (response?.ok) {
           window.close();
         } else {
           setWorking(false);
+          setFinished(Boolean(response?.final));
           setErrorMsg(response?.error ?? t("approval.actionFailed"));
         }
       },
@@ -1309,6 +1368,138 @@ export default function DappApprovalPage() {
           onReject={reject}
           working={working}
           primaryDisabled={!canSign}
+        />
+      </Shell>
+    );
+  }
+
+  // ── ton_connect ──
+
+  if (kind === "ton_connect") {
+    return (
+      <Shell>
+        <ApprovalHeader title={t("approval.connectWallet")} onClose={reject} disabled={working} />
+        <ScrollSection>
+          <RequestIntro icon={Globe} title={domain} text={t("approval.tonConnectDesc")} />
+
+          <ApprovalCard>
+            {data.address ? <AccountRow address={data.address} /> : null}
+            <ChangeRows rows={[{ label: t("common.network"), value: data.network ?? "TON" }]} />
+            <PreviewBox title={t("approval.permissions")}>
+              <div style={{ display: "grid", gap: 6 }}>
+                {[
+                  t("approval.viewTonAddress"),
+                  t("approval.tonAskSend"),
+                  ...(data.tonProofDomain
+                    ? [t("approval.tonProof", { domain: data.tonProofDomain })]
+                    : []),
+                ].map((text) => (
+                  <div key={text} style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 13 }}>
+                    <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 600 }}>✓</span>
+                    <span style={{ color: C.fgMuted }}>{text}</span>
+                  </div>
+                ))}
+              </div>
+            </PreviewBox>
+          </ApprovalCard>
+
+          <div className="appr-form">
+            <p className="appr-hint">{t("approval.tonConnectPassword")}</p>
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              onEnter={password.trim() ? approve : undefined}
+              disabled={working}
+            />
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </div>
+
+          <OriginNotice domain={domain} method="TON Connect" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.connect")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={!password.trim()}
+        />
+      </Shell>
+    );
+  }
+
+  // ── ton_send ──
+
+  if (kind === "ton_send" && data.tonTransaction) {
+    const { outgoing, actions, risks } = data.tonTransaction;
+    const canSend =
+      (risks.length === 0 || riskAccepted) && Boolean(password.trim()) && !finished;
+    return (
+      <Shell>
+        <ApprovalHeader title={t("approval.sendTonTx")} onClose={reject} disabled={working} />
+        <ScrollSection>
+          <RequestIntro icon={ArrowUpRight} text={t("approval.tonTxDesc", { domain })} />
+
+          <ApprovalCard>
+            <dl className="appr-rows appr-rows--amounts">
+              {outgoing.map((item) => (
+                <div key={item.symbol}>
+                  <dt>{t("approval.solanaOut")}</dt>
+                  <dd>
+                    −{item.amount} {item.symbol}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {actions.map((action, index) => (
+              <TonActionRows key={index} action={action} />
+            ))}
+            <AccountRow address={data.address!} />
+            <ChangeRows rows={[{ label: t("common.network"), value: data.network ?? "TON" }]} />
+          </ApprovalCard>
+
+          {risks.map((risk) => (
+            <p key={risk} className="appr-risk" role="alert">
+              {t(TON_RISK_TEXT[risk])}
+            </p>
+          ))}
+
+          {actions.some((action) => action.kind !== "transfer") ? (
+            <p className="appr-hint">{t("approval.tonCallHint")}</p>
+          ) : null}
+          <p className="appr-hint">{t("approval.tonFeeHint")}</p>
+
+          <div className="appr-form">
+            {risks.length > 0 ? (
+              <label className="appr-consent">
+                <input
+                  type="checkbox"
+                  checked={riskAccepted}
+                  disabled={working}
+                  onChange={(e) => setRiskAccepted(e.target.checked)}
+                />
+                <span>{t("approval.solanaConsent")}</span>
+              </label>
+            ) : null}
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              onEnter={canSend ? approve : undefined}
+              disabled={working || finished}
+            />
+            {working ? (
+              <p className="appr-hint" role="status">{t("approval.tonSending")}</p>
+            ) : null}
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </div>
+
+          <OriginNotice domain={domain} method="TON Connect" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.confirm")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={!canSend}
         />
       </Shell>
     );
