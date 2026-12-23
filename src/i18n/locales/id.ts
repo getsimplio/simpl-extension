@@ -228,7 +228,7 @@ export const id: TranslationDictionary = {
   "swap.swapping": "Menukar…",
 
   "swap.settings.title": "Pengaturan pertukaran",
-  "swap.settings.subtitle": "Kelola perlindungan harga untuk kuotasi 0x",
+  "swap.settings.subtitle": "Kelola perlindungan harga untuk kuotasi",
   "swap.settings.maxSlippage": "Slippage maks",
   "swap.settings.current": "Saat ini: {value}",
   "swap.settings.customSlippage": "Slippage kustom",
@@ -551,6 +551,8 @@ export const id: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Akun watch-only tidak dapat melakukan swap.",
   "swap.noLiquidity": "Tidak ada likuiditas tersedia untuk pasangan ini.",
   "swap.quoteFailed": "Tidak dapat mengambil penawaran. Coba jumlah atau pasangan lain.",
+  "swap.bestOf": "{provider}, terbaik dari {count}",
+  "swap.blockedContract": "Swap ini diblokir: mengarah ke kontrak yang tidak dikenali SIMPL.",
   "swap.approvalFailed": "Persetujuan token gagal. Silakan coba setujui token lagi.",
   "swap.swapFailed": "Swap gagal. Silakan periksa dompet Anda dan coba lagi.",
   "swap.couldNotLoadTokens": "Tidak dapat memuat token. {error}",

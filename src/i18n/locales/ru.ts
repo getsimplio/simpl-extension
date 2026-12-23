@@ -230,7 +230,7 @@ export const ru: TranslationDictionary = {
 
   // Модалка настроек обмена
   "swap.settings.title": "Настройки обмена",
-  "swap.settings.subtitle": "Защита цены для котировок 0x",
+  "swap.settings.subtitle": "Защита цены для котировок",
   "swap.settings.maxSlippage": "Макс. проскальзывание",
   "swap.settings.current": "Текущее: {value}",
   "swap.settings.customSlippage": "Своё значение",
@@ -555,6 +555,8 @@ export const ru: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Аккаунты только для наблюдения не могут обменивать.",
   "swap.noLiquidity": "Для этой пары нет доступной ликвидности.",
   "swap.quoteFailed": "Не удалось получить котировку. Попробуйте другую сумму или пару.",
+  "swap.bestOf": "{provider}, лучшая из {count}",
+  "swap.blockedContract": "Обмен заблокирован: он ведёт на контракт, которого SIMPL не знает.",
   "swap.approvalFailed": "Не удалось подтвердить токен. Попробуйте выдать разрешение снова.",
   "swap.swapFailed": "Не удалось выполнить обмен. Проверьте кошелёк и попробуйте снова.",
   "swap.couldNotLoadTokens": "Не удалось загрузить токены. {error}",

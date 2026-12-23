@@ -229,7 +229,7 @@ export const vi: TranslationDictionary = {
   "swap.swapping": "Đang hoán đổi…",
 
   "swap.settings.title": "Cài đặt hoán đổi",
-  "swap.settings.subtitle": "Kiểm soát bảo vệ giá cho báo giá 0x",
+  "swap.settings.subtitle": "Kiểm soát bảo vệ giá cho báo giá",
   "swap.settings.maxSlippage": "Trượt giá tối đa",
   "swap.settings.current": "Hiện tại: {value}",
   "swap.settings.customSlippage": "Trượt giá tùy chỉnh",
@@ -552,6 +552,8 @@ export const vi: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Tài khoản chỉ xem không thể hoán đổi.",
   "swap.noLiquidity": "Không có thanh khoản cho cặp này.",
   "swap.quoteFailed": "Không lấy được báo giá. Hãy thử số tiền hoặc cặp khác.",
+  "swap.bestOf": "{provider}, tốt nhất trong {count}",
+  "swap.blockedContract": "Giao dịch hoán đổi bị chặn: nó trỏ đến một hợp đồng mà SIMPL không nhận ra.",
   "swap.approvalFailed": "Phê duyệt token thất bại. Vui lòng thử phê duyệt token lại.",
   "swap.swapFailed": "Hoán đổi thất bại. Vui lòng kiểm tra ví và thử lại.",
   "swap.couldNotLoadTokens": "Không thể tải token. {error}",

@@ -234,7 +234,7 @@ export const ptBR: TranslationDictionary = {
 
   // Modal de configurações da troca
   "swap.settings.title": "Configurações da troca",
-  "swap.settings.subtitle": "Controle a proteção de preço para cotações 0x",
+  "swap.settings.subtitle": "Controle a proteção de preço das cotações",
   "swap.settings.maxSlippage": "Slippage máximo",
   "swap.settings.current": "Atual: {value}",
   "swap.settings.customSlippage": "Slippage personalizado",
@@ -560,6 +560,8 @@ export const ptBR: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Contas somente leitura não podem fazer trocas.",
   "swap.noLiquidity": "Não há liquidez disponível para este par.",
   "swap.quoteFailed": "Não foi possível obter uma cotação. Tente outro valor ou par.",
+  "swap.bestOf": "{provider}, a melhor de {count}",
+  "swap.blockedContract": "Esta troca foi bloqueada: ela aponta para um contrato que a SIMPL não reconhece.",
   "swap.approvalFailed": "A aprovação do token falhou. Tente aprovar o token novamente.",
   "swap.swapFailed": "A troca falhou. Verifique sua carteira e tente novamente.",
   "swap.couldNotLoadTokens": "Não foi possível carregar os tokens. {error}",

@@ -7,7 +7,7 @@ signatures and raw-tx payloads are never logged or sent to a non-RPC endpoint.
 
 ## Normalized quote model (`quote-model.ts`)
 
-Every provider (0x, Pancake, Jupiter, LI.FI, custom) normalizes into one
+Every provider (0x, the router, Jupiter, LI.FI, custom) normalizes into one
 `SimplQuote`: `fromToken`/`toToken` (with `estimatedAmount` + `minAmount`),
 `fees {networkFee, providerFee, simplFee, totalFeeUsd}`, `priceImpact`,
 `slippageBps`, `expiresAt`, `route[]`, `warnings[]`, and `simulation.status`
@@ -22,7 +22,7 @@ Every provider (0x, Pancake, Jupiter, LI.FI, custom) normalizes into one
 | 0x | swap | provider-enforced (`swapFeeBps`) | via Simpl proxy | direct call blocked in prod (Stage 5) |
 | LI.FI | bridge | backend-authoritative | via getsimpl gateway | client fee is a hint only |
 | Jupiter | swap | backend-authoritative | via getsimpl gateway | quote returns `actualFeeBps` |
-| Pancake V2 | swap | **none (fallback)** | fallback only | must warn, never a silent monetized route |
+| Router | swap | backend-authoritative | via getsimpl gateway | same-network EVM swaps; contracts checked against `core/swap/swap-targets.ts` |
 
 See `docs/fee-enforcement-matrix.md`.
 

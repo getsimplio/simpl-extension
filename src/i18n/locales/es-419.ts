@@ -235,7 +235,7 @@ export const es419: TranslationDictionary = {
 
   // Modal de configuración del intercambio
   "swap.settings.title": "Configuración del intercambio",
-  "swap.settings.subtitle": "Controla la protección de precio para cotizaciones 0x",
+  "swap.settings.subtitle": "Controla la protección de precio de las cotizaciones",
   "swap.settings.maxSlippage": "Deslizamiento máximo",
   "swap.settings.current": "Actual: {value}",
   "swap.settings.customSlippage": "Deslizamiento personalizado",
@@ -561,6 +561,8 @@ export const es419: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Las cuentas de solo lectura no pueden hacer swaps.",
   "swap.noLiquidity": "No hay liquidez disponible para este par.",
   "swap.quoteFailed": "No se pudo obtener una cotización. Prueba con otro monto o par.",
+  "swap.bestOf": "{provider}, la mejor de {count}",
+  "swap.blockedContract": "Bloqueamos este intercambio: apunta a un contrato que SIMPL no reconoce.",
   "swap.approvalFailed": "Falló la aprobación del token. Intenta aprobar el token de nuevo.",
   "swap.swapFailed": "El swap falló. Revisa tu billetera e inténtalo de nuevo.",
   "swap.couldNotLoadTokens": "No se pudieron cargar los tokens. {error}",
