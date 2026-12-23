@@ -1086,6 +1086,45 @@ export const tr: TranslationDictionary = {
     "TRON, Bandwidth/Energy kullanır. Kaynaklar yetersizse ağ ücreti olarak TRX yakılabilir.",
   "send.solanaFeeBody":
     "Ağ ücreti olarak az miktarda SOL ödenir ve yedekte tutulur. Token onayı gerekmez.",
+  "send.comment": "Açıklama (memo)",
+  "send.commentOptional": "İsteğe bağlı",
+  "send.commentHint":
+    "Borsalar genellikle açıklama ister. Açıklama olmadan yatırımınız hesabınıza geçmeyebilir.",
+  "send.accountDeposit": "Token hesabı açılışı",
+  "send.accountDepositBody":
+    "Alıcıda daha önce {symbol} olmadı. Solana hesap açılışı için sizden bir kez ücret alır.",
+  "send.recipientReceives": "Alıcının alacağı",
+  "send.err.insufficientToken": "Token bakiyesi yetersiz.",
+  "send.err.solFee": "Ağ ücreti için yeterli SOL yok.",
+  "send.err.solAccount":
+    "Yeterli SOL yok. Alıcının bu token için hesabı yok; açmak için biraz SOL gerekir.",
+  "send.err.tokenUnknown":
+    "simpl bu tokenı doğrulayamadı, bu yüzden gönderilemez.",
+  "send.err.tokenRestricted":
+    "Bu tokenın ihraççısı transferleri kısıtlıyor, bu yüzden simpl üzerinden gönderilemez.",
+  "send.err.frozen": "Token ihraççısı bakiyenizi dondurdu.",
+  "send.err.tooManyAccounts":
+    "Bakiyeniz çok fazla token hesabına dağılmış. Daha küçük bir tutar gönderin.",
+  "send.err.notWallet":
+    "Bu adres tokenı alamaz. Alıcının cüzdan adresini girin.",
+  "send.err.recipientFrozen": "Token ihraççısı alıcının hesabını dondurdu.",
+  "send.err.recipientMemo":
+    "Alıcı yalnızca memo içeren transferleri kabul ediyor; simpl bunu Solana'da desteklemiyor.",
+  "send.err.self": "Kendi adresinize token gönderemezsiniz.",
+  "send.err.rejected":
+    "Ağ transferi reddetti. Hiçbir şey gönderilmedi.",
+  "send.err.failed":
+    "Transfer ağda başarısız oldu. Yalnızca ağ ücreti alındı.",
+  "send.err.expired":
+    "Transfer zamanında gerçekleşmedi. Hiçbir şey gönderilmedi, tekrar deneyebilirsiniz.",
+  "send.err.unconfirmed":
+    "Gönderim sırasında bağlantı kesildi. Tekrar denemeden önce bakiyenizi ve geçmişi kontrol edin.",
+  "send.err.network":
+    "Ağ şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+  "send.err.tonFee":
+    "TON'da token göndermek için bakiyede 0,06 GRAM gerekir. Kullanılmayan kısım geri döner.",
+  "send.err.testnet": "Bu bir testnet adresi. Ana ağ adresi girin.",
+  "send.err.commentTooLong": "Açıklama çok uzun.",
   "send.total": "Toplam",
   "send.fee": "Ücret",
   "send.hash": "Hash",

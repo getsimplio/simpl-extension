@@ -39,7 +39,7 @@ export async function getTonJettonBalances(
   const out: TonJettonBalance[] = [];
 
   for (const entry of raw) {
-    const master = entry.master ?? entry.address;
+    const master = entry.masterAddress ?? entry.master ?? entry.address;
     if (!master) continue;
 
     // Trust is decided by master address only — never by API symbol/name, and
@@ -49,7 +49,7 @@ export async function getTonJettonBalances(
 
     let rawBalance: bigint;
     try {
-      rawBalance = BigInt(entry.rawBalance ?? entry.balance ?? "0");
+      rawBalance = BigInt(entry.balanceRaw ?? entry.rawBalance ?? entry.balance ?? "0");
     } catch {
       rawBalance = 0n;
     }
@@ -68,6 +68,7 @@ export async function getTonJettonBalances(
       rawBalance,
       formatted: formatTonTokenAmount(rawBalance, trusted.decimals),
       usdPrice,
+      walletAddress: entry.walletAddress ?? null,
     });
   }
 

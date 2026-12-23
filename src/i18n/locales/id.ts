@@ -1081,6 +1081,47 @@ export const id: TranslationDictionary = {
     "TRON menggunakan Bandwidth/Energy. Jika sumber daya tidak cukup, TRX dapat dibakar sebagai biaya jaringan.",
   "send.solanaFeeBody":
     "Sejumlah kecil SOL dibayarkan sebagai biaya jaringan dan disimpan sebagai cadangan. Tidak diperlukan persetujuan token.",
+  "send.comment": "Komentar (memo)",
+  "send.commentOptional": "Opsional",
+  "send.commentHint":
+    "Bursa sering mewajibkan komentar. Tanpa itu, deposit Anda mungkin tidak dikreditkan.",
+  "send.accountDeposit": "Pembukaan akun token",
+  "send.accountDepositBody":
+    "Penerima belum pernah memiliki {symbol}. Solana mengenakan biaya satu kali untuk membuka akunnya.",
+  "send.recipientReceives": "Penerima menerima",
+  "send.err.insufficientToken": "Saldo token tidak cukup.",
+  "send.err.solFee": "SOL tidak cukup untuk biaya jaringan.",
+  "send.err.solAccount":
+    "SOL tidak cukup. Penerima belum punya akun untuk token ini, dan membukanya butuh sedikit SOL.",
+  "send.err.tokenUnknown":
+    "simpl tidak dapat memverifikasi token ini, jadi tidak bisa dikirim.",
+  "send.err.tokenRestricted":
+    "Penerbit token ini membatasi transfer, jadi tidak bisa dikirim dari simpl.",
+  "send.err.frozen": "Penerbit token telah membekukan saldo Anda.",
+  "send.err.tooManyAccounts":
+    "Saldo Anda tersebar di terlalu banyak akun token. Kirim jumlah yang lebih kecil.",
+  "send.err.notWallet":
+    "Alamat ini tidak bisa menerima token. Masukkan alamat dompet penerima.",
+  "send.err.recipientFrozen":
+    "Penerbit token telah membekukan akun penerima.",
+  "send.err.recipientMemo":
+    "Penerima hanya menerima transfer dengan memo, yang belum didukung simpl di Solana.",
+  "send.err.self":
+    "Anda tidak bisa mengirim token ke alamat sendiri.",
+  "send.err.rejected":
+    "Jaringan menolak transfer. Tidak ada yang terkirim.",
+  "send.err.failed":
+    "Transfer gagal di jaringan. Hanya biaya jaringan yang dikenakan.",
+  "send.err.expired":
+    "Transfer tidak diproses tepat waktu. Tidak ada yang terkirim, Anda bisa mencoba lagi.",
+  "send.err.unconfirmed":
+    "Koneksi terputus saat mengirim. Periksa saldo dan riwayat sebelum mencoba lagi.",
+  "send.err.network":
+    "Jaringan sedang tidak tersedia. Coba lagi nanti.",
+  "send.err.tonFee":
+    "Mengirim token di TON memerlukan saldo 0,06 GRAM. Sisa yang tidak terpakai akan kembali.",
+  "send.err.testnet": "Ini alamat testnet. Masukkan alamat mainnet.",
+  "send.err.commentTooLong": "Komentar terlalu panjang.",
   "send.total": "Total",
   "send.fee": "Biaya",
   "send.hash": "Hash",

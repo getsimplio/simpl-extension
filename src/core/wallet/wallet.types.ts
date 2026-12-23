@@ -152,6 +152,45 @@ export type SendSelectedAssetInput = {
   // Bitcoin only: the chosen fee rate (sat/vB) from the send form's preset. The
   // service falls back to a "normal" quote when omitted. Ignored by EVM/TRON.
   feeRateSatPerVb?: number;
+  // TON only: text comment for the recipient. Exchanges use it to credit the
+  // deposit to the right customer.
+  comment?: string;
+  // Solana and TON only: called with the transaction hash right before the
+  // broadcast. The promise settles later, once the network has processed or
+  // definitively dropped the transfer.
+  onSubmitted?: (hash: string) => void;
+};
+
+// Real costs of a Solana token or TON jetton transfer, for the review screen.
+// Amounts are display strings in the network's native asset.
+export type SendPreview = {
+  networkFee: string;
+  // True when `networkFee` is a ceiling and the unspent part is refunded.
+  networkFeeIsMaximum: boolean;
+  nativeSymbol: string;
+  // One-off deposit for opening the recipient's token account, if needed.
+  accountDeposit: string | null;
+  // Set when the token itself withholds a fee, so less arrives than is sent.
+  recipientReceives: string | null;
+};
+
+// A token transfer addressed by chain and contract instead of by the currently
+// selected network. Solana (SPL / Token-2022) and TON (trusted jettons).
+export type SendTokenOnChainInput = {
+  chainId: number;
+  // Mint address on Solana, jetton master on TON.
+  tokenAddress: string;
+  recipient: string;
+  // Integer base units, e.g. 1_000_000n for 1 USDT.
+  amount: bigint;
+  comment?: string;
+  password?: string;
+  onSubmitted?: (hash: string) => void;
+};
+
+export type SendTokenOnChainResult = {
+  hash: string;
+  explorerUrl: string | null;
 };
 
 export type SendSelectedAssetResult = {
