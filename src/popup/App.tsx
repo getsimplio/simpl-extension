@@ -21,6 +21,7 @@ import { useBridgeAssetAllowlist } from "./hooks/useSwapAssetAllowlist";
 import { isWatchOnly } from "../core/accounts/account.types";
 import { isRemoteFeatureEnabled } from "../core/config/feature-gate";
 import { BottomNav, type BottomNavTab } from "./components/BottomNav";
+import { SimplLogo } from "../ui/components/SimplLogo";
 
 // Heavy / secondary routes — lazy so opening the popup (Home) does not eagerly
 // pull swap/bridge/multichain/QR/history code. Suspense + RouteErrorBoundary
@@ -151,6 +152,16 @@ const NAV_ROUTES: Partial<Record<PopupRoute, BottomNavTab | null>> = {
   settings: null,
 };
 
+// In a full-page tab these stay a single centered card: there is nothing to
+// navigate to yet, or the screen has to keep the user's whole attention.
+const FOCUS_ROUTES: ReadonlySet<PopupRoute> = new Set<PopupRoute>([
+  "welcome",
+  "create-wallet",
+  "import-wallet",
+  "unlock",
+  "backup-verify",
+]);
+
 export type PopupViewState = {
   runtimeState: WalletRuntimeState;
   walletState: WalletState | null;
@@ -262,6 +273,13 @@ function SidePanelIcon() {
 }
 
 export function App() {
+  const surface =
+    new URLSearchParams(window.location.search).get("surface") === "fullscreen"
+      ? "fullscreen"
+      : "popup";
+
+  const isFullscreen = surface === "fullscreen";
+
   const [route, setRoute] = useState<PopupRoute>("welcome");
   const bridgeAllowlist = useBridgeAssetAllowlist();
   const [viewState, setViewState] = useState<PopupViewState | null>(null);
@@ -494,6 +512,8 @@ export function App() {
           !isRemoteFeatureEnabled("swaps")
         }
         onSelect={handleNavSelect}
+        settingsActive={route === "settings"}
+        onSettings={isFullscreen ? () => setRoute("settings") : undefined}
       />
     );
   }
@@ -505,7 +525,7 @@ export function App() {
           <div className="simple-card simple-loading-card">
             <div className="simple-logo">
               <span className="simple-logo__mark" aria-hidden="true" />
-              <span className="simple-logo__text">SIMPLE</span>
+              <span className="simple-logo__text">simpl</span>
             </div>
 
             <p className="simple-loading-text">{t("app.loadingWallet")}</p>
@@ -928,23 +948,33 @@ export function App() {
     }
   }
 
-  const surface =
-    new URLSearchParams(window.location.search).get("surface") === "fullscreen"
-      ? "fullscreen"
-      : "popup";
-
-  const isFullscreen = surface === "fullscreen";
+  const isFocused =
+    loading ||
+    !viewState ||
+    viewState.runtimeState.status !== "unlocked" ||
+    FOCUS_ROUTES.has(route);
   const routeContent = renderRoute();
 
   return (
     <div className={`app-root app-root--${surface}`} data-surface={surface}>
       {isFullscreen ? (
         <div className="fullscreen-shell">
-          <main className="fullscreen-wallet-frame" data-route={route}>
+          <main
+            className="fullscreen-wallet-frame"
+            data-route={route}
+            data-layout={isFocused ? "focus" : "app"}
+          >
             <RouteErrorBoundary>
               <Suspense fallback={<RouteFallback />}>{routeContent}</Suspense>
             </RouteErrorBoundary>
-            {renderBottomNav()}
+            {isFocused ? null : (
+              <div className="full-side">
+                <div className="full-side__brand">
+                  <SimplLogo />
+                </div>
+                {renderBottomNav()}
+              </div>
+            )}
           </main>
         </div>
       ) : (

@@ -18,7 +18,7 @@ import { isValidBitcoinAddress } from "../../chains/bitcoin/bitcoin.address";
 import { BITCOIN_MAINNET } from "../../chains/bitcoin/bitcoin.config";
 import { isValidTonAddress, normalizeTonAddress } from "../../chains/ton/ton.address";
 import { isValidTronAddress } from "../../chains/tron/tron.address";
-import { TON_NATIVE_NAME, TON_NATIVE_SYMBOL } from "../../chains/ton/ton.tokens";
+import { TON_NATIVE_NAME, TON_NATIVE_SYMBOL, resolveTrustedJetton } from "../../chains/ton/ton.tokens";
 import {
   LIFI_NATIVE_ADDRESS,
   LIFI_SOLANA_CHAIN_ID,
@@ -99,16 +99,12 @@ export function isNativeTokenAddress(address: string): boolean {
 }
 
 /**
- * Can the wallet start this swap with a plain transfer? SPL tokens and jettons
- * cannot be sent yet, so those sources take only providers that build the
- * transaction themselves.
+ * Can the wallet start this swap with a plain transfer? Of the jettons it sends
+ * only those on its own list; the rest take no deposit provider.
  */
 export function canSendDeposit(chainId: number, tokenAddress: string): boolean {
-  const simplId = toSimplChainId(chainId);
-  if (simplId === SOLANA_MAINNET_CHAIN_ID || simplId === TON_MAINNET_CHAIN_ID) {
-    return isNativeTokenAddress(tokenAddress);
-  }
-  return true;
+  if (chainId !== TON_MAINNET_CHAIN_ID) return true;
+  return isNativeTokenAddress(tokenAddress) || resolveTrustedJetton(tokenAddress) !== null;
 }
 
 export function isDepositAddressFor(

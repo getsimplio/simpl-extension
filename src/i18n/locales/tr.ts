@@ -52,6 +52,9 @@ export const tr: TranslationDictionary = {
   "welcome.titleLine3": "Basit.",
   "welcome.subtitle":
     "Yeni bir cüzdan oluşturun, var olan birini içe aktarın veya herhangi bir EVM adresini yalnızca izleme modunda takip edin.",
+  "welcome.dataNote":
+    "simpl, bakiyeleri ve fiyatları göstermek ve takas yapmak için herkese açık adreslerinizi ve takas tutarlarını blok zinciri düğümlerine ve simpl sunucularına gönderir. Cüzdan oluşturarak veya ekleyerek bunu kabul edersiniz.",
+  "welcome.privacyPolicy": "Gizlilik politikası",
   "welcome.createWallet": "Cüzdan oluştur",
   "welcome.importWallet": "Cüzdanı içe aktar",
   "welcome.importWalletSub": "Kurtarma ifadenizle.",
@@ -74,7 +77,7 @@ export const tr: TranslationDictionary = {
   "unlock.useTouchId": "{label} kullan",
   "unlock.usePassword": "Parola kullan",
   "unlock.securityTitle": "Kurtarma ifadeniz cihazınızda kalır.",
-  "unlock.securityBody": "SIMPLE onu asla saklamaz veya erişmez.",
+  "unlock.securityBody": "simpl onu asla saklamaz veya erişmez.",
   "unlock.forgotPassword": "Parolayı unuttum · ifadeyle geri yükle",
   "unlock.wrongPassword": "Hatalı parola. Lütfen tekrar deneyin.",
   "unlock.touchIdCancelled":
@@ -951,6 +954,27 @@ export const tr: TranslationDictionary = {
   "approval.viewAddress": "Cüzdan adresinizi görüntüleyin",
   "approval.viewBalance": "Hesap bakiyenizi görüntüleyin",
   "approval.connectDesc": "Bu site, cüzdan adresinize erişim istiyor.",
+  "approval.solanaConnectDesc": "Bu site, Solana cüzdan adresinize erişim istiyor.",
+  "approval.solanaFirstUse": "Cüzdanın Solana adresinizi hesaplayabilmesi için cüzdan parolanızı bir kez girin.",
+  "approval.viewSolanaAddress": "Solana adresinizi görüntüleme",
+  "approval.solanaAskSign": "Her biri ayrı pencerede olmak üzere işlem imzalamanızı isteme",
+  "approval.signSolanaTx": "Solana işlemini imzala",
+  "approval.solanaTxDesc": "{domain} bir işlem imzalamanızı istiyor. Cüzdanınızdan ne çıkacağını kontrol edin.",
+  "approval.solanaChecking": "Bu işlemin ne yaptığı kontrol ediliyor…",
+  "approval.solanaWillFail": "Ağ, bu işlemin başarısız olacağını bildiriyor. Reddedin ve sitede yeniden deneyin.",
+  "approval.solanaUnknown": "Tutarlar kontrol edilemedi. Bu işlem Solana varlıklarınızın herhangi birini taşıyabilir.",
+  "approval.solanaNoChanges": "Bakiyeleriniz değişmiyor.",
+  "approval.solanaOut": "Gönderdiğiniz",
+  "approval.solanaIn": "Aldığınız",
+  "approval.solanaUnknownToken": "Bilinmeyen token",
+  "approval.solanaPrograms": "Programlar",
+  "approval.solanaEstimate": "İmzadan önce ağın yaptığı tahmindir, ağ ücreti dahildir. Son tutarlar biraz farklı olabilir.",
+  "approval.solanaConsent": "Riski anlıyorum ve imzalamak istiyorum",
+  "approval.solanaRiskDelegate": "Bu işlem, başka birinin tokenlarınızı daha sonra harcamasına izin verir.",
+  "approval.solanaRiskTokenOwner": "Bu işlem, token hesabınızın kontrolünü başka birine verir.",
+  "approval.solanaRiskAccountOwner": "Bu işlem, Solana hesabınızın kontrolünü başka bir programa verir.",
+  "approval.solanaRiskStake": "Bu işlem, stake edilmiş SOL'unuzu kimin kontrol ettiğini değiştirir.",
+  "approval.solanaRiskNeverExpires": "Bu imzanın süresi dolmaz. Site işlemi daha sonra istediği zaman gönderebilir.",
   "approval.signTronTx": "TRON işlemini imzala",
   "approval.tronTxDesc": "{domain} bir işlem imzası istiyor.",
   "approval.transaction": "İşlem",
@@ -1097,6 +1121,45 @@ export const tr: TranslationDictionary = {
     "TRON, Bandwidth/Energy kullanır. Kaynaklar yetersizse ağ ücreti olarak TRX yakılabilir.",
   "send.solanaFeeBody":
     "Ağ ücreti olarak az miktarda SOL ödenir ve yedekte tutulur. Token onayı gerekmez.",
+  "send.comment": "Açıklama (memo)",
+  "send.commentOptional": "İsteğe bağlı",
+  "send.commentHint":
+    "Borsalar genellikle açıklama ister. Açıklama olmadan yatırımınız hesabınıza geçmeyebilir.",
+  "send.accountDeposit": "Token hesabı açılışı",
+  "send.accountDepositBody":
+    "Alıcıda daha önce {symbol} olmadı. Solana hesap açılışı için sizden bir kez ücret alır.",
+  "send.recipientReceives": "Alıcının alacağı",
+  "send.err.insufficientToken": "Token bakiyesi yetersiz.",
+  "send.err.solFee": "Ağ ücreti için yeterli SOL yok.",
+  "send.err.solAccount":
+    "Yeterli SOL yok. Alıcının bu token için hesabı yok; açmak için biraz SOL gerekir.",
+  "send.err.tokenUnknown":
+    "simpl bu tokenı doğrulayamadı, bu yüzden gönderilemez.",
+  "send.err.tokenRestricted":
+    "Bu tokenın ihraççısı transferleri kısıtlıyor, bu yüzden simpl üzerinden gönderilemez.",
+  "send.err.frozen": "Token ihraççısı bakiyenizi dondurdu.",
+  "send.err.tooManyAccounts":
+    "Bakiyeniz çok fazla token hesabına dağılmış. Daha küçük bir tutar gönderin.",
+  "send.err.notWallet":
+    "Bu adres tokenı alamaz. Alıcının cüzdan adresini girin.",
+  "send.err.recipientFrozen": "Token ihraççısı alıcının hesabını dondurdu.",
+  "send.err.recipientMemo":
+    "Alıcı yalnızca memo içeren transferleri kabul ediyor; simpl bunu Solana'da desteklemiyor.",
+  "send.err.self": "Kendi adresinize token gönderemezsiniz.",
+  "send.err.rejected":
+    "Ağ transferi reddetti. Hiçbir şey gönderilmedi.",
+  "send.err.failed":
+    "Transfer ağda başarısız oldu. Yalnızca ağ ücreti alındı.",
+  "send.err.expired":
+    "Transfer zamanında gerçekleşmedi. Hiçbir şey gönderilmedi, tekrar deneyebilirsiniz.",
+  "send.err.unconfirmed":
+    "Gönderim sırasında bağlantı kesildi. Tekrar denemeden önce bakiyenizi ve geçmişi kontrol edin.",
+  "send.err.network":
+    "Ağ şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+  "send.err.tonFee":
+    "TON'da token göndermek için bakiyede 0,06 GRAM gerekir. Kullanılmayan kısım geri döner.",
+  "send.err.testnet": "Bu bir testnet adresi. Ana ağ adresi girin.",
+  "send.err.commentTooLong": "Açıklama çok uzun.",
   "send.total": "Toplam",
   "send.fee": "Ücret",
   "send.hash": "Hash",

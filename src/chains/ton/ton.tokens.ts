@@ -6,10 +6,9 @@
 // ("USD₮", "Tether", etc.). For a trusted jetton we always use OUR canonical
 // metadata (symbol/name/decimals), not whatever the on-chain/API metadata says.
 //
-// Read-only: this registry decides what shows in the portfolio. Held jettons not
+// This registry decides what shows in the portfolio. Held jettons not
 // in this list are intentionally dropped so spam/unknown jettons never pollute
-// the wallet. Sending jettons is NOT implemented in this PR (the shape is
-// send-ready: a master address + decimals is all a future transfer needs).
+// the wallet. Only these jettons can be sent.
 
 import { Address } from "@ton/core";
 import { TON_MAINNET_CHAIN_ID } from "../../core/networks/chain-registry";
@@ -86,11 +85,16 @@ export type TrustedJetton = {
   name: string;
   decimals: number;
   master: string;
+  // Hash of the jetton-wallet contract code, used to compute holders' wallet
+  // addresses locally (ton.jetton-transfer.ts). Read from deployed wallets and
+  // covered by real address vectors in scripts/check-ton.ts. Before adding a
+  // jetton, check that its wallet uses the same storage layout.
+  walletCodeHash: string;
   coinGeckoId?: string;
   isStable?: boolean;
 };
 
-// Initial trusted Jettons for the read-only MVP: USDT, NOT, DOGS. Master
+// Initial trusted Jettons: USDT, NOT, DOGS. Master
 // addresses + decimals are canonical, verified against the on-chain jetton
 // metadata. The Simpl API proxy additionally trust-filters server-side; this
 // allowlist is the client-side source of truth. Append new trusted jettons here.
@@ -100,6 +104,8 @@ export const TRUSTED_JETTONS: TrustedJetton[] = [
     name: "Tether USD",
     decimals: 6,
     master: "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+    walletCodeHash:
+      "8f452d7a4dfd74066b682365177259ed05734435be76b5fd4bd5d8af2b7c3d68",
     coinGeckoId: "tether",
     isStable: true,
   },
@@ -108,6 +114,8 @@ export const TRUSTED_JETTONS: TrustedJetton[] = [
     name: "Notcoin",
     decimals: 9,
     master: "EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT",
+    walletCodeHash:
+      "ba2918c8947e9b25af9ac1b883357754173e5812f807a3d6e642a14709595395",
     coinGeckoId: "notcoin",
   },
   {
@@ -115,6 +123,8 @@ export const TRUSTED_JETTONS: TrustedJetton[] = [
     name: "Dogs",
     decimals: 9,
     master: "EQCvxJy4eG8hyHBFsZ7eePxrRsUQSFE_jpptRAYBmcG_DOGS",
+    walletCodeHash:
+      "ba2918c8947e9b25af9ac1b883357754173e5812f807a3d6e642a14709595395",
     coinGeckoId: "dogs-2",
   },
 ];

@@ -435,6 +435,173 @@ ok(
   mapTonTxStatus({}) === "submitted",
 );
 
+ok('gateway "success" → confirmed', mapTonTxStatus({ status: "success" }) === "confirmed");
+
+console.log("=== ton jettons: gateway shape, wallet address, transfer body ===");
+const {
+  buildJettonTransferBody,
+  buildTonComment,
+  getJettonWalletAddress,
+  JETTON_FEE_RESERVE_NANO,
+  TON_COMMENT_MAX_BYTES,
+} = await import("../src/chains/ton/ton.jetton-transfer");
+const { getTonJettonBalances } = await import("../src/chains/ton/ton.jettons");
+const { prepareJettonTransfer, resolveRecipient, sendJetton } = await import(
+  "../src/chains/ton/ton.transactions"
+);
+const { WalletContractV4 } = await import("@ton/ton");
+const { keyPairFromSeed } = await import("@ton/crypto");
+
+// A public mainnet holder and the wallets the network really created for it.
+const HOLDER = "UQDtFpEwcFAEcRe5mLVh2N6C0x-_hJEM7W61_JLnSF74p9dz";
+const LIVE_WALLETS: Record<string, string> = {
+  USDT: "0:a4da0f605b3fb37ef64c3a9d3837f1ef91508c174901cb40299f42266a894dd9",
+  NOT: "0:4f05bb220da4d2fd0c53a0a95c2e659502b59c1b622a5727a478fbc68517f50e",
+  DOGS: "0:34eb591dcc8dfd16267bac35f672c884ce90f4bee40568e2f25e179c25649c8f",
+};
+for (const jetton of TRUSTED_JETTONS) {
+  ok(
+    `${jetton.symbol} wallet address matches the chain`,
+    getJettonWalletAddress(jetton, Address.parse(HOLDER)).toRawString() ===
+      LIVE_WALLETS[jetton.symbol],
+  );
+}
+
+const usdt = TRUSTED_JETTONS[0];
+const recipientAddress = Address.parse("0:" + "ab".repeat(32));
+const transferSlice = buildJettonTransferBody({
+  amount: 1_500_000n,
+  recipient: recipientAddress,
+  sender: Address.parse(HOLDER),
+  comment: "memo 42",
+}).beginParse();
+ok("transfer op code", transferSlice.loadUint(32) === 0xf8a7ea5);
+transferSlice.loadUintBig(64);
+ok("transfer amount", transferSlice.loadCoins() === 1_500_000n);
+ok("transfer destination", transferSlice.loadAddress().equals(recipientAddress));
+ok("change returns to the sender", transferSlice.loadAddress().equals(Address.parse(HOLDER)));
+ok("no custom payload", transferSlice.loadBit() === false);
+ok("recipient gets a notification", transferSlice.loadCoins() === 1n);
+const commentSlice = transferSlice.loadMaybeRef()!.beginParse();
+ok(
+  "comment travels with the transfer",
+  commentSlice.loadUint(32) === 0 && commentSlice.loadStringTail() === "memo 42",
+);
+ok("blank comment is omitted", buildTonComment("  ") === null);
+
+const tonCode = async (fn: () => unknown): Promise<string> => {
+  try {
+    await fn();
+    return "no error";
+  } catch (error) {
+    return (error as { code?: string }).code ?? "uncoded";
+  }
+};
+ok(
+  "over-long comment is refused",
+  (await tonCode(() => buildTonComment("я".repeat(TON_COMMENT_MAX_BYTES)))) ===
+    "TON_COMMENT_TOO_LONG",
+);
+ok(
+  "testnet-only recipient is refused",
+  (await tonCode(() => resolveRecipient(recipientAddress.toString({ testOnly: true })))) ===
+    "TON_TESTNET_ADDRESS",
+);
+
+{
+  const realFetch = globalThis.fetch;
+  let balanceNano = "1000000000";
+  let walletAddress = LIVE_WALLETS.USDT;
+  let seqno = 7;
+  let broadcasts: string[] = [];
+  // The gateway's current response shapes, copied from production.
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes("/send-boc")) {
+      broadcasts.push(String(init?.body));
+      seqno += 1; // the message did reach the network ...
+      return new Response("{}", { status: 503 }); // ... but the reply was lost
+    }
+    const body = url.includes("/jettons")
+      ? {
+          jettons: [
+            {
+              masterAddress: Address.parse(usdt.master).toRawString(),
+              walletAddress,
+              symbol: "USD₮",
+              decimals: 6,
+              balanceRaw: "6100100",
+              usdPrice: null,
+            },
+          ],
+        }
+      : { state: "active", balanceNano, seqno, isActive: true };
+    return new Response(JSON.stringify(body), { status: 200 });
+  }) as typeof fetch;
+
+  const balances = await getTonJettonBalances(HOLDER, TON_MAINNET);
+  ok(
+    "USDT from the gateway is recognised",
+    balances.length === 1 && balances[0].formatted === "6.1001",
+  );
+
+  const to = recipientAddress.toString({ bounceable: false });
+  const attempt = (toAddress: string, amount: bigint) =>
+    tonCode(() =>
+      prepareJettonTransfer({
+        config: TON_MAINNET,
+        fromAddress: HOLDER,
+        toAddress,
+        jetton: usdt,
+        amount,
+      }),
+    );
+  ok("valid jetton transfer passes the checks", (await attempt(to, 6_100_100n)) === "no error");
+  ok(
+    "more than the balance is refused",
+    (await attempt(to, 6_100_101n)) === "TON_INSUFFICIENT_JETTON_BALANCE",
+  );
+  ok(
+    "sending to the token contract is refused",
+    (await attempt(usdt.master, 1n)) === "TON_RECIPIENT_NOT_WALLET",
+  );
+  balanceNano = (JETTON_FEE_RESERVE_NANO - 1n).toString();
+  ok(
+    "too little GRAM for the fee is refused",
+    (await attempt(to, 1n)) === "TON_INSUFFICIENT_FOR_JETTON_FEE",
+  );
+  balanceNano = "1000000000";
+  walletAddress = LIVE_WALLETS.NOT;
+  ok(
+    "a wallet address that differs from the computed one is refused",
+    (await attempt(to, 1n)) === "TON_SEND_UNSUPPORTED",
+  );
+
+  // Lost reply after a successful broadcast: must end as sent, never as an error
+  // that invites paying a second time.
+  const keyPair = keyPairFromSeed(Buffer.alloc(32, 9));
+  const from = WalletContractV4.create({ workchain: 0, publicKey: keyPair.publicKey }).address;
+  walletAddress = getJettonWalletAddress(usdt, from).toRawString();
+  broadcasts = [];
+  let recorded = "";
+  const result = await sendJetton({
+    config: TON_MAINNET,
+    keyPair,
+    fromAddress: from.toString({ bounceable: false }),
+    toAddress: to,
+    jetton: usdt,
+    amount: 1_000_000n,
+    onSubmitted: (hash) => {
+      recorded = broadcasts.length === 0 ? hash : "recorded too late";
+    },
+  });
+  ok("lost broadcast reply still counts as sent", result.hash.length === 64);
+  ok("the message is broadcast once it is accepted, not again", broadcasts.length === 1);
+  ok("the transfer is recorded before the broadcast", recorded === result.hash);
+
+  globalThis.fetch = realFetch;
+}
+
 console.log(
   "=== ton price routing (TON proxy only — no generic gateway leak) ===",
 );

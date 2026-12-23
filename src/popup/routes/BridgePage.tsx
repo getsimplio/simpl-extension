@@ -17,6 +17,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { t, useTranslation } from "../../i18n";
+import { getSendErrorMessage, hasSendErrorMessage } from "../send-errors";
 import type { WalletAccount } from "../../core/accounts/account.types";
 import type { WalletState } from "../../core/storage/storage.types";
 import { walletService } from "../../core/wallet/wallet.service";
@@ -603,7 +604,7 @@ function isUncertainSend(error: unknown): boolean {
     error && typeof error === "object" && "code" in error
       ? String((error as { code: unknown }).code)
       : "";
-  if (/BROADCAST|NETWORK|TIMEOUT|RPC|API/u.test(code)) return true;
+  if (/BROADCAST|NETWORK|TIMEOUT|RPC|API|UNCONFIRMED/u.test(code)) return true;
   const message = error instanceof Error ? error.message.toLowerCase() : "";
   return /timeout|timed out|failed to fetch|aborted|network error/u.test(message);
 }
@@ -899,6 +900,8 @@ export function BridgePage({
   // ref so finalizeBridgeSuccess reads the just-set value within the same handler
   // (state would be stale until the next render). Recorded in history alongside —
   // never as — the main bridge tx.
+  // Hash of the deposit transfer handed to the network, if it got that far.
+  const depositHashRef = useRef<string | null>(null);
   const wsolSetupSigRef = useRef<string | null>(null);
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null);
   const [bridgeProgress, setBridgeProgress] = useState<
@@ -2157,7 +2160,19 @@ export function BridgePage({
           decimals: fromToken.decimals,
         },
         amount: tronFromBaseUnits(deposit.amountBaseUnits, fromToken.decimals),
+        amountBaseUnits: deposit.amountBaseUnits,
         depositAddress: deposit.address,
+        // Recorded before the network confirms, which can take two minutes: the
+        // swap stays trackable even if this window is closed meanwhile.
+        onSubmitted: (hash) => {
+          depositHashRef.current = hash;
+          recordBridge(active, {
+            resultHash: hash,
+            resultExplorerUrl: null,
+            historyFromAddress: addressForChain(fromChain) ?? "",
+            historyToAddress: deposit.address as string,
+          });
+        },
       });
       return {
         resultHash: sent.hash,
@@ -2214,16 +2229,15 @@ export function BridgePage({
     };
   }
 
-  // Record the submitted bridge in history and move to the success screen.
-  function finalizeBridgeSuccess(
-    active: BridgeQuote,
-    exec: {
-      resultHash: string;
-      resultExplorerUrl: string | null;
-      historyFromAddress: string;
-      historyToAddress: string;
-    },
-  ): void {
+  type BridgeExecution = {
+    resultHash: string;
+    resultExplorerUrl: string | null;
+    historyFromAddress: string;
+    historyToAddress: string;
+  };
+
+  // Record the submitted bridge in history. Repeating it updates the same row.
+  function recordBridge(active: BridgeQuote, exec: BridgeExecution): void {
     if (!fromToken || !toToken) return;
     const estReceive = formatBaseUnits(
       active.toAmountBaseUnits,
@@ -2277,6 +2291,15 @@ export function BridgePage({
     } catch {
       // History is best-effort — never block a successful swap on it.
     }
+  }
+
+  // Record the submitted bridge and move to the success screen.
+  function finalizeBridgeSuccess(
+    active: BridgeQuote,
+    exec: BridgeExecution,
+  ): void {
+    if (!fromToken || !toToken) return;
+    recordBridge(active, exec);
     if (active.deposit?.address) {
       void reportDeposit(active.deposit.address, exec.resultHash);
     }
@@ -2659,6 +2682,7 @@ export function BridgePage({
     // service). On a stale Solana blockhash we auto-refresh the quote ONCE and
     // retry with the fresh transaction before surfacing an error to the user.
     setSubmitStatus("submitting");
+    depositHashRef.current = null;
     try {
       const exec = await executeBridgeTx(prepared);
       finalizeBridgeSuccess(prepared, exec);
@@ -2715,10 +2739,21 @@ export function BridgePage({
       // shows a specific reason — the user can retry with a fresh quote/amount.
       if (degradeOnUnsupportedFormat(prepared, e)) return;
       setSubmitStatus("error");
+      const uncertain = prepared.deposit !== null && isUncertainSend(e);
+      if (depositHashRef.current && !uncertain) {
+        // The network refused the transfer: nothing left the wallet.
+        transactionHistoryService.updateStatus({
+          chainId: fromChainId,
+          hash: depositHashRef.current,
+          status: "failed",
+        });
+      }
       setError(
-        prepared.deposit && isUncertainSend(e)
+        uncertain
           ? t("bridge.sendUncertain")
-          : describeBridgeError(e),
+          : prepared.deposit && hasSendErrorMessage(e)
+            ? getSendErrorMessage(e, t)
+            : describeBridgeError(e),
       );
     }
   }

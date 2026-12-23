@@ -12,7 +12,6 @@ import {
   PublicKey,
   SystemProgram,
   Transaction,
-  sendAndConfirmTransaction,
 } from "@solana/web3.js";
 import {
   getSolanaTransactionExplorerUrl,
@@ -25,6 +24,10 @@ import {
   withSolanaRead,
 } from "./solana.rpc";
 import { normalizeSolanaError, solanaErrorFor } from "./solana.errors";
+import {
+  signAndBroadcastSolanaTransaction,
+  type OnSubmitted,
+} from "./solana.broadcast";
 import type { SolanaActivityItem, SolanaSendResult } from "./solana.types";
 import type { TransactionHistoryStatus } from "../../core/transactions/transaction-history.service";
 
@@ -78,15 +81,15 @@ export type SendSolTransactionParams = {
   toAddress: string;
   amountLamports: bigint;
   config: SolanaChainConfig;
+  onSubmitted?: OnSubmitted;
 };
 
 // Validate, balance-check (leaving lamports for the fee), build a
 // SystemProgram.transfer, sign locally and broadcast with confirmation.
 // Returns the transaction signature.
 //
-// The broadcast endpoint is resolved up front via a health probe and then used
-// for the WHOLE send — we never retry a broadcast across endpoints, which could
-// double-send. Only the up-front read (health probe + balance) is fallback-safe.
+// Delivery (resending, confirmation, expiry) is handled by
+// signAndBroadcastSolanaTransaction, which never signs a second transaction.
 export async function sendSolTransaction(
   params: SendSolTransactionParams,
 ): Promise<SolanaSendResult> {
@@ -108,16 +111,9 @@ export async function sendSolTransaction(
   }
 
   const recipient = new PublicKey(toAddress);
-  // Pick a known-good endpoint (rotates past 403/429/outage) and use it for the
-  // whole send so the broadcast is never duplicated across endpoints.
-  const connection = await resolveHealthySolanaConnection(config);
-
-  let lamportsBalance: number;
-  try {
-    lamportsBalance = await connection.getBalance(signer.publicKey);
-  } catch (error) {
-    throw normalizeSolanaError(error);
-  }
+  const lamportsBalance = await withSolanaRead(config, (connection) =>
+    connection.getBalance(signer.publicKey),
+  );
 
   // Keep a small reserve so the network fee is always covered.
   if (BigInt(lamportsBalance) < amountLamports + SOL_FEE_RESERVE_LAMPORTS) {
@@ -137,20 +133,12 @@ export async function sendSolTransaction(
     throw normalizeSolanaError(error, "BUILD_TX_FAILED");
   }
 
-  try {
-    const signature = await sendAndConfirmTransaction(
-      connection,
-      transaction,
-      [signer],
-      { commitment: "confirmed" },
-    );
-
-    return { signature };
-  } catch (error) {
-    // Never echo the cause — it could embed key material.
-    const normalized = normalizeSolanaError(error, "BROADCAST_FAILED");
-    throw normalized;
-  }
+  return signAndBroadcastSolanaTransaction({
+    config,
+    transaction,
+    signer,
+    onSubmitted: params.onSubmitted,
+  });
 }
 
 // --- Status --------------------------------------------------------------

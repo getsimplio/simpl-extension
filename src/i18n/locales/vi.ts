@@ -54,6 +54,9 @@ export const vi: TranslationDictionary = {
   "welcome.titleLine3": "Đơn giản.",
   "welcome.subtitle":
     "Tạo ví mới, nhập ví hiện có, hoặc theo dõi bất kỳ địa chỉ EVM nào ở chế độ chỉ xem.",
+  "welcome.dataNote":
+    "Để hiển thị số dư, giá và thực hiện hoán đổi, simpl gửi địa chỉ công khai và số tiền hoán đổi của bạn đến các nút blockchain và máy chủ simpl. Khi tạo hoặc thêm ví, bạn đồng ý với điều này.",
+  "welcome.privacyPolicy": "Chính sách quyền riêng tư",
   "welcome.createWallet": "Tạo ví mới",
   "welcome.importWallet": "Nhập ví",
   "welcome.importWalletSub": "Dùng cụm từ khôi phục của bạn.",
@@ -76,7 +79,7 @@ export const vi: TranslationDictionary = {
   "unlock.useTouchId": "Dùng {label}",
   "unlock.usePassword": "Dùng mật khẩu",
   "unlock.securityTitle": "Cụm từ khôi phục luôn ở trên thiết bị của bạn.",
-  "unlock.securityBody": "SIMPLE không bao giờ lưu trữ hay truy cập nó.",
+  "unlock.securityBody": "simpl không bao giờ lưu trữ hay truy cập nó.",
   "unlock.forgotPassword": "Quên mật khẩu · khôi phục bằng cụm từ",
   "unlock.wrongPassword": "Mật khẩu không đúng. Vui lòng thử lại.",
   "unlock.touchIdCancelled":
@@ -947,6 +950,27 @@ export const vi: TranslationDictionary = {
   "approval.viewAddress": "Xem địa chỉ ví của bạn",
   "approval.viewBalance": "Xem số dư tài khoản của bạn",
   "approval.connectDesc": "Trang web này đang yêu cầu truy cập địa chỉ ví của bạn.",
+  "approval.solanaConnectDesc": "Trang web này đang yêu cầu truy cập địa chỉ ví Solana của bạn.",
+  "approval.solanaFirstUse": "Nhập mật khẩu ví một lần để ví tính địa chỉ Solana của bạn.",
+  "approval.viewSolanaAddress": "Xem địa chỉ Solana của bạn",
+  "approval.solanaAskSign": "Yêu cầu bạn ký giao dịch, mỗi giao dịch trong một cửa sổ riêng",
+  "approval.signSolanaTx": "Ký giao dịch Solana",
+  "approval.solanaTxDesc": "{domain} yêu cầu bạn ký một giao dịch. Hãy kiểm tra những gì rời khỏi ví.",
+  "approval.solanaChecking": "Đang kiểm tra giao dịch này làm gì…",
+  "approval.solanaWillFail": "Mạng báo rằng giao dịch này sẽ thất bại. Hãy từ chối và thử lại trên trang web.",
+  "approval.solanaUnknown": "Không thể kiểm tra số tiền. Giao dịch này có thể chuyển bất kỳ tài sản Solana nào của bạn.",
+  "approval.solanaNoChanges": "Số dư của bạn không thay đổi.",
+  "approval.solanaOut": "Bạn gửi",
+  "approval.solanaIn": "Bạn nhận",
+  "approval.solanaUnknownToken": "Token không xác định",
+  "approval.solanaPrograms": "Chương trình",
+  "approval.solanaEstimate": "Ước tính của mạng trước khi ký, đã gồm phí mạng. Số tiền cuối cùng có thể chênh lệch đôi chút.",
+  "approval.solanaConsent": "Tôi hiểu rủi ro và muốn ký",
+  "approval.solanaRiskDelegate": "Giao dịch này cho phép người khác chi tiêu token của bạn sau này.",
+  "approval.solanaRiskTokenOwner": "Giao dịch này trao quyền kiểm soát tài khoản token của bạn cho người khác.",
+  "approval.solanaRiskAccountOwner": "Giao dịch này trao quyền kiểm soát tài khoản Solana của bạn cho một chương trình khác.",
+  "approval.solanaRiskStake": "Giao dịch này thay đổi người kiểm soát SOL đang stake của bạn.",
+  "approval.solanaRiskNeverExpires": "Chữ ký này không hết hạn. Trang web có thể gửi giao dịch bất cứ lúc nào sau đó.",
   "approval.signTronTx": "Ký giao dịch TRON",
   "approval.tronTxDesc": "{domain} đang yêu cầu chữ ký giao dịch.",
   "approval.transaction": "Giao dịch",
@@ -1093,6 +1117,48 @@ export const vi: TranslationDictionary = {
     "TRON sử dụng Bandwidth/Energy. Nếu tài nguyên không đủ, TRX có thể bị đốt làm phí mạng.",
   "send.solanaFeeBody":
     "Một lượng nhỏ SOL được trả làm phí mạng và giữ lại dự phòng. Không cần phê duyệt token.",
+  "send.comment": "Ghi chú (memo)",
+  "send.commentOptional": "Không bắt buộc",
+  "send.commentHint":
+    "Sàn giao dịch thường yêu cầu ghi chú. Nếu thiếu, khoản nạp có thể không được ghi nhận.",
+  "send.accountDeposit": "Phí mở tài khoản token",
+  "send.accountDepositBody":
+    "Người nhận chưa từng có {symbol}. Solana thu của bạn một lần để mở tài khoản cho token này.",
+  "send.recipientReceives": "Người nhận được",
+  "send.err.insufficientToken": "Số dư token không đủ.",
+  "send.err.solFee": "Không đủ SOL để trả phí mạng.",
+  "send.err.solAccount":
+    "Không đủ SOL. Người nhận chưa có tài khoản cho token này, mở tài khoản tốn một ít SOL.",
+  "send.err.tokenUnknown":
+    "simpl không xác minh được token này nên không thể gửi.",
+  "send.err.tokenRestricted":
+    "Đơn vị phát hành hạn chế chuyển token này nên không thể gửi từ simpl.",
+  "send.err.frozen":
+    "Đơn vị phát hành token đã đóng băng số dư của bạn.",
+  "send.err.tooManyAccounts":
+    "Số dư của bạn nằm rải rác ở quá nhiều tài khoản token. Hãy gửi số lượng nhỏ hơn.",
+  "send.err.notWallet":
+    "Địa chỉ này không thể nhận token. Hãy nhập địa chỉ ví của người nhận.",
+  "send.err.recipientFrozen":
+    "Đơn vị phát hành token đã đóng băng tài khoản người nhận.",
+  "send.err.recipientMemo":
+    "Người nhận chỉ chấp nhận giao dịch có memo, simpl chưa hỗ trợ trên Solana.",
+  "send.err.self":
+    "Bạn không thể gửi token đến địa chỉ của chính mình.",
+  "send.err.rejected":
+    "Mạng đã từ chối giao dịch. Chưa có gì được gửi.",
+  "send.err.failed":
+    "Giao dịch thất bại trên mạng. Chỉ phí mạng bị trừ.",
+  "send.err.expired":
+    "Giao dịch không được xử lý kịp. Chưa có gì được gửi, bạn có thể thử lại.",
+  "send.err.unconfirmed":
+    "Mất kết nối khi đang gửi. Hãy kiểm tra số dư và lịch sử trước khi thử lại.",
+  "send.err.network": "Mạng hiện không khả dụng. Hãy thử lại sau.",
+  "send.err.tonFee":
+    "Gửi token trên TON cần có 0,06 GRAM trong số dư. Phần không dùng sẽ được hoàn lại.",
+  "send.err.testnet":
+    "Đây là địa chỉ testnet. Hãy nhập địa chỉ mainnet.",
+  "send.err.commentTooLong": "Ghi chú quá dài.",
   "send.total": "Tổng",
   "send.fee": "Phí",
   "send.hash": "Hash",

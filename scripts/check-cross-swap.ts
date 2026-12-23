@@ -182,7 +182,8 @@ console.log("\nRouting:");
 check("TRON, Bitcoin and TON open the cross screen", [LIFI_TRON_CHAIN_ID, BTC, TON].every(usesCrossSwapScreen) && ![1, 56, 8453, SOL].some(usesCrossSwapScreen));
 check("LI.FI is no fallback for Bitcoin", !lifiCanServe(btcToEth) && !lifiCanServe(usdtToBtc));
 check("TRON own swaps go to the router, Ethereum ones do not", !isForeignToRouter({ ...btcToEth, fromChainId: LIFI_TRON_CHAIN_ID, toChainId: LIFI_TRON_CHAIN_ID }) && isForeignToRouter({ ...btcToEth, fromChainId: 1, toChainId: 1 }));
-check("SPL tokens and jettons are not paid by deposit", !canSendDeposit(LIFI_SOLANA_CHAIN_ID, "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v") && !canSendDeposit(TON, TON_DEPOSIT));
+check("a jetton the wallet cannot send is not paid by deposit", !canSendDeposit(TON, TON_DEPOSIT));
+check("SPL tokens and listed jettons are", canSendDeposit(LIFI_SOLANA_CHAIN_ID, "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v") && canSendDeposit(TON, "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs"));
 check("SOL, TRC-20 and ERC-20 are", canSendDeposit(LIFI_SOLANA_CHAIN_ID, LIFI_SOLANA_NATIVE_MINT) && canSendDeposit(LIFI_TRON_CHAIN_ID, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t") && canSendDeposit(1, EVM_USDT));
 const lifi = convert(
   { ...answer(usdtToBtc, ""), best: { provider: "lifi", lifiQuote: { action: {} }, toToken: { decimals: 8 } } },

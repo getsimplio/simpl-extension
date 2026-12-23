@@ -52,6 +52,9 @@ export const ru: TranslationDictionary = {
   "welcome.titleLine3": "Просто.",
   "welcome.subtitle":
     "Создайте новый кошелёк, импортируйте существующий или отслеживайте адрес в режиме просмотра.",
+  "welcome.dataNote":
+    "Чтобы показывать балансы и цены и выполнять обмены, simpl отправляет ваши публичные адреса и суммы обменов узлам блокчейнов и серверам simpl. Создавая или добавляя кошелёк, вы соглашаетесь с этим.",
+  "welcome.privacyPolicy": "Политика конфиденциальности",
   "welcome.createWallet": "Создать кошелёк",
   "welcome.importWallet": "Импортировать кошелёк",
   "welcome.importWalletSub": "С помощью секретной фразы восстановления.",
@@ -74,7 +77,7 @@ export const ru: TranslationDictionary = {
   "unlock.useTouchId": "Использовать {label}",
   "unlock.usePassword": "Использовать пароль",
   "unlock.securityTitle": "Секретная фраза остаётся на вашем устройстве.",
-  "unlock.securityBody": "SIMPLE никогда не хранит её и не имеет к ней доступа.",
+  "unlock.securityBody": "simpl никогда не хранит её и не имеет к ней доступа.",
   "unlock.forgotPassword": "Забыли пароль · восстановить по фразе",
   "unlock.wrongPassword": "Неверный пароль. Попробуйте ещё раз.",
   "unlock.touchIdCancelled":
@@ -950,6 +953,27 @@ export const ru: TranslationDictionary = {
   "approval.viewAddress": "Видеть адрес вашего кошелька",
   "approval.viewBalance": "Видеть баланс вашего аккаунта",
   "approval.connectDesc": "Этот сайт запрашивает доступ к адресу вашего кошелька.",
+  "approval.solanaConnectDesc": "Этот сайт запрашивает доступ к адресу вашего кошелька Solana.",
+  "approval.solanaFirstUse": "Введите пароль кошелька один раз, чтобы кошелёк вычислил ваш адрес Solana.",
+  "approval.viewSolanaAddress": "Видеть ваш адрес Solana",
+  "approval.solanaAskSign": "Просить подписать транзакции, каждую в отдельном окне",
+  "approval.signSolanaTx": "Подписать транзакцию Solana",
+  "approval.solanaTxDesc": "{domain} просит подписать транзакцию. Проверьте, что уйдёт из кошелька.",
+  "approval.solanaChecking": "Проверяем, что сделает эта транзакция…",
+  "approval.solanaWillFail": "Сеть сообщает, что транзакция не пройдёт. Отклоните её и повторите на сайте.",
+  "approval.solanaUnknown": "Не удалось проверить суммы. Эта транзакция может затронуть любые ваши средства в Solana.",
+  "approval.solanaNoChanges": "Ваш баланс не изменится.",
+  "approval.solanaOut": "Вы отдаёте",
+  "approval.solanaIn": "Вы получаете",
+  "approval.solanaUnknownToken": "Неизвестный токен",
+  "approval.solanaPrograms": "Программы",
+  "approval.solanaEstimate": "Предварительный расчёт сети с учётом её комиссии. Итоговые суммы могут немного отличаться.",
+  "approval.solanaConsent": "Я понимаю риск и хочу подписать",
+  "approval.solanaRiskDelegate": "Транзакция разрешает кому-то другому тратить ваши токены позже.",
+  "approval.solanaRiskTokenOwner": "Транзакция передаёт управление вашим счётом токенов кому-то другому.",
+  "approval.solanaRiskAccountOwner": "Транзакция передаёт управление вашим аккаунтом Solana другой программе.",
+  "approval.solanaRiskStake": "Транзакция меняет того, кто управляет вашими SOL в стейкинге.",
+  "approval.solanaRiskNeverExpires": "Подпись не имеет срока действия. Сайт сможет отправить транзакцию в любой момент позже.",
   "approval.signTronTx": "Подписать транзакцию TRON",
   "approval.tronTxDesc": "{domain} запрашивает подпись транзакции.",
   "approval.transaction": "Транзакция",
@@ -1096,6 +1120,44 @@ export const ru: TranslationDictionary = {
     "TRON использует Bandwidth/Energy. Если ресурсов недостаточно, в качестве сетевой комиссии может быть сожжён TRX.",
   "send.solanaFeeBody":
     "Небольшое количество SOL списывается как сетевая комиссия и удерживается в резерве. Одобрение токена не требуется.",
+  "send.comment": "Комментарий (memo)",
+  "send.commentOptional": "Необязательно",
+  "send.commentHint":
+    "Биржи часто требуют комментарий. Без него перевод могут не зачислить.",
+  "send.accountDeposit": "Открытие счёта токена",
+  "send.accountDepositBody":
+    "У получателя ещё не было {symbol}. Solana один раз спишет с вас SOL за открытие счёта для этого токена.",
+  "send.recipientReceives": "Получатель получит",
+  "send.err.insufficientToken": "Недостаточно токенов на балансе.",
+  "send.err.solFee": "Не хватает SOL на комиссию сети.",
+  "send.err.solAccount":
+    "Не хватает SOL. У получателя ещё нет счёта для этого токена, за его открытие нужно немного SOL.",
+  "send.err.tokenUnknown":
+    "Не удалось проверить этот токен, поэтому отправить его нельзя.",
+  "send.err.tokenRestricted":
+    "Эмитент ограничил переводы этого токена, отправить его из simpl нельзя.",
+  "send.err.frozen": "Эмитент токена заморозил ваш баланс.",
+  "send.err.tooManyAccounts":
+    "Баланс разбит на слишком много счетов токена. Отправьте меньшую сумму.",
+  "send.err.notWallet":
+    "Этот адрес не может принять токен. Укажите адрес кошелька получателя.",
+  "send.err.recipientFrozen": "Эмитент токена заморозил счёт получателя.",
+  "send.err.recipientMemo":
+    "Получатель принимает только переводы с memo, а simpl их в Solana не поддерживает.",
+  "send.err.self": "Нельзя отправить токены на свой же адрес.",
+  "send.err.rejected": "Сеть отклонила перевод. Ничего не отправлено.",
+  "send.err.failed":
+    "Перевод не выполнен в сети. Списана только комиссия.",
+  "send.err.expired":
+    "Перевод не прошёл вовремя. Ничего не отправлено, можно повторить.",
+  "send.err.unconfirmed":
+    "Во время отправки пропала связь. Прежде чем повторять, проверьте баланс и историю.",
+  "send.err.network": "Сеть сейчас недоступна. Попробуйте позже.",
+  "send.err.tonFee":
+    "Для отправки токенов в TON на балансе нужно 0,06 GRAM. Неизрасходованная часть вернётся.",
+  "send.err.testnet":
+    "Это адрес тестовой сети. Укажите адрес основной сети.",
+  "send.err.commentTooLong": "Комментарий слишком длинный.",
   "send.total": "Итого",
   "send.fee": "Комиссия",
   "send.hash": "Хеш",

@@ -1,6 +1,6 @@
 // src/chains/ton/ton.transactions.ts
 //
-// Native Toncoin send: wallet-state read, transfer build/sign, broadcast and
+// Native Toncoin and jetton sends: wallet-state read, transfer build/sign, broadcast and
 // confirmation. TON wallets are SMART CONTRACTS, so a "send" is an external-in
 // message to the sender's own wallet contract carrying one internal transfer.
 // We build and sign it with the SAME audited @ton SDK WalletContractV4 used for
@@ -26,6 +26,7 @@ import {
   internal,
   storeMessage,
   SendMode,
+  type MessageRelaxed,
 } from "@ton/core";
 import type { KeyPair } from "@ton/crypto";
 import { WalletContractV4 } from "@ton/ton";
@@ -33,8 +34,17 @@ import {
   getTonAddressExplorerUrl,
   type TonChainConfig,
 } from "./ton.config";
+import {
+  JETTON_ATTACHED_NANO,
+  JETTON_FEE_RESERVE_NANO,
+  buildJettonTransferBody,
+  buildTonComment,
+  getJettonWalletAddress,
+} from "./ton.jetton-transfer";
+import { getTonJettonBalances } from "./ton.jettons";
+import type { TrustedJetton } from "./ton.tokens";
 import { isValidTonAddress } from "./ton.address";
-import { normalizeTonError, tonErrorFor } from "./ton.errors";
+import { TonError, normalizeTonError, tonErrorFor } from "./ton.errors";
 import { mapTonAccountState } from "./ton.balance";
 import { tonApiClient, type TonTxStatusDto } from "../../core/ton/tonApiClient";
 import type { TonAccountState } from "./ton.types";
@@ -74,6 +84,13 @@ export async function getTonWalletInformation(
   if (balanceNano < 0n) balanceNano = 0n;
 
   const state = mapTonAccountState(payload.state, balanceNano);
+  const deployed = payload.isActive === true || state === "active";
+
+  // A deployed wallet always has a seqno. Signing with a guessed one would only
+  // produce a message the network drops.
+  if (deployed && !Number.isInteger(payload.seqno)) {
+    throw tonErrorFor("TON_SEQNO_FETCH_FAILED");
+  }
 
   return {
     balanceNano,
@@ -81,7 +98,7 @@ export async function getTonWalletInformation(
     seqno: Number.isInteger(payload.seqno) ? (payload.seqno as number) : 0,
     // A deployed wallet contract is the "active" state; the gateway also
     // surfaces an explicit isActive flag.
-    deployed: payload.isActive === true || state === "active",
+    deployed,
   };
 }
 
@@ -107,14 +124,32 @@ export function assertTonSendAmount(
 
 // --- Send native TON -----------------------------------------------------
 
-export type SendNativeTonParams = {
+// How long a signed message stays valid. The wallet contract refuses it later.
+const MESSAGE_TTL_SECONDS = 60;
+// Extra wait after expiry for the last blocks to show up in the gateway.
+const EXPIRY_GRACE_MS = 15_000;
+const SEQNO_POLL_MS = 2_500;
+
+type TonSendBase = {
   config: TonChainConfig;
   // Signing material from the wallet service (service-layer only).
   keyPair: KeyPair;
   // Sender wallet address (user-friendly), for the explorer link + sanity check.
   fromAddress: string;
   toAddress: string;
-  amountNano: bigint;
+  // Text comment for the recipient. Exchanges use it to credit the deposit.
+  comment?: string;
+  // Called with the message hash right before the broadcast, so the caller can
+  // record the transfer even if the popup is closed while it is processed.
+  onSubmitted?: (hash: string) => void;
+};
+
+export type SendNativeTonParams = TonSendBase & { amountNano: bigint };
+
+export type SendJettonParams = TonSendBase & {
+  jetton: TrustedJetton;
+  // Integer base units of the jetton.
+  amount: bigint;
 };
 
 export type SendNativeTonResult = {
@@ -126,49 +161,147 @@ export type SendNativeTonResult = {
 // Resolve the recipient Address and the bounce flag. A user-friendly address
 // encodes the sender's intent (EQ = bounceable, UQ = non-bounceable); we respect
 // it. Raw addresses default to non-bounceable so funds aren't returned when the
-// recipient wallet isn't deployed yet.
-function resolveRecipient(toAddress: string): { address: Address; bounce: boolean } {
-  try {
-    const friendly = Address.parseFriendly(toAddress.trim());
-    return { address: friendly.address, bounce: friendly.isBounceable };
-  } catch {
-    return { address: Address.parse(toAddress.trim()), bounce: false };
+// recipient wallet isn't deployed yet. Testnet-only addresses are refused.
+export function resolveRecipient(toAddress: string): { address: Address; bounce: boolean } {
+  const trimmed = toAddress.trim();
+  if (!isValidTonAddress(trimmed)) {
+    throw tonErrorFor("TON_INVALID_RECIPIENT");
   }
+  if (Address.isRaw(trimmed)) {
+    return { address: Address.parse(trimmed), bounce: false };
+  }
+  const friendly = Address.parseFriendly(trimmed);
+  if (friendly.isTestOnly) {
+    throw tonErrorFor("TON_TESTNET_ADDRESS");
+  }
+  return { address: friendly.address, bounce: friendly.isBounceable };
 }
 
 export async function sendNativeTon(
   params: SendNativeTonParams,
 ): Promise<SendNativeTonResult> {
-  const { config, keyPair, fromAddress, toAddress, amountNano } = params;
+  const { config, fromAddress, toAddress, amountNano } = params;
 
-  if (!isValidTonAddress(toAddress)) {
-    throw tonErrorFor("TON_INVALID_RECIPIENT");
-  }
+  const { address: recipient, bounce } = resolveRecipient(toAddress);
+  const comment = buildTonComment(params.comment);
   if (amountNano <= 0n) {
     throw tonErrorFor("TON_INVALID_AMOUNT");
   }
 
   // Pre-flight: balance + deployment + seqno.
   const info = await getTonWalletInformation(fromAddress, config);
+  // Balance / fee-reserve guard (throws TON_INSUFFICIENT_BALANCE[_FOR_FEE]).
+  assertTonSendAmount(info.balanceNano, amountNano);
+
+  return signAndBroadcast(params, info, [
+    internal({
+      to: recipient,
+      value: amountNano,
+      bounce,
+      body: comment ?? undefined,
+    }),
+  ]);
+}
+
+export type JettonTransferPlan = {
+  info: TonWalletInformation;
+  sender: Address;
+  recipient: Address;
+  jettonWallet: Address;
+};
+
+// All reads and checks of a jetton transfer, with public data only.
+export async function prepareJettonTransfer(params: {
+  config: TonChainConfig;
+  fromAddress: string;
+  toAddress: string;
+  jetton: TrustedJetton;
+  amount: bigint;
+  comment?: string;
+}): Promise<JettonTransferPlan> {
+  const { config, fromAddress, toAddress, jetton, amount } = params;
+
+  const sender = Address.parse(fromAddress);
+  const { address: recipient } = resolveRecipient(toAddress);
+  buildTonComment(params.comment); // length check
+  if (amount <= 0n) {
+    throw tonErrorFor("TON_INVALID_AMOUNT");
+  }
+
+  // Tokens sent to the token contract itself or to a token wallet are lost.
+  const jettonWallet = getJettonWalletAddress(jetton, sender);
+  if (
+    recipient.equals(Address.parse(jetton.master)) ||
+    recipient.equals(jettonWallet)
+  ) {
+    throw tonErrorFor("TON_RECIPIENT_NOT_WALLET");
+  }
+
+  const [info, jettons] = await Promise.all([
+    getTonWalletInformation(fromAddress, config),
+    getTonJettonBalances(fromAddress, config),
+  ]);
+
+  const held = jettons.find((entry) => entry.master === jetton.master);
+  if (!held || held.rawBalance < amount) {
+    throw tonErrorFor("TON_INSUFFICIENT_JETTON_BALANCE");
+  }
+  // The issuer changed the wallet contract, or the gateway is wrong. Either way
+  // the pinned address can't be trusted to hold the funds.
+  if (held.walletAddress && !Address.parse(held.walletAddress).equals(jettonWallet)) {
+    throw tonErrorFor("TON_SEND_UNSUPPORTED");
+  }
+  if (info.balanceNano < JETTON_FEE_RESERVE_NANO) {
+    throw tonErrorFor("TON_INSUFFICIENT_FOR_JETTON_FEE");
+  }
+
+  return { info, sender, recipient, jettonWallet };
+}
+
+export async function sendJetton(params: SendJettonParams): Promise<SendNativeTonResult> {
+  const plan = await prepareJettonTransfer(params);
+
+  return signAndBroadcast(params, plan.info, [
+    internal({
+      to: plan.jettonWallet,
+      value: JETTON_ATTACHED_NANO,
+      // If the jetton wallet refuses, the attached GRAM returns.
+      bounce: true,
+      body: buildJettonTransferBody({
+        amount: params.amount,
+        recipient: plan.recipient,
+        sender: plan.sender,
+        comment: params.comment,
+      }),
+    }),
+  ]);
+}
+
+// Build + sign one external message and see it through to acceptance.
+async function signAndBroadcast(
+  params: TonSendBase,
+  info: TonWalletInformation,
+  messages: MessageRelaxed[],
+): Promise<SendNativeTonResult> {
+  const { config, keyPair, fromAddress, onSubmitted } = params;
 
   if (info.state === "frozen") {
     throw tonErrorFor("TON_WALLET_NOT_ACTIVE");
   }
 
-  // Balance / fee-reserve guard (throws TON_INSUFFICIENT_BALANCE[_FOR_FEE]).
-  assertTonSendAmount(info.balanceNano, amountNano);
-
   const wallet = WalletContractV4.create({
     workchain: 0,
     publicKey: keyPair.publicKey,
   });
+  if (!wallet.address.equals(Address.parse(fromAddress))) {
+    throw tonErrorFor("TON_SIGN_FAILED");
+  }
 
-  const { address: recipient, bounce } = resolveRecipient(toAddress);
-
-  // Build + sign the transfer body. Gas is paid separately (from balance, not
-  // from the sent amount); IGNORE_ERRORS keeps a failed action from bouncing the
-  // whole external message. A not-yet-deployed wallet (seqno 0) carries its
-  // StateInit so this first send also deploys the contract.
+  // Gas is paid separately (from balance, not from the sent amount);
+  // IGNORE_ERRORS keeps a failed action from bouncing the whole external
+  // message. A not-yet-deployed wallet (seqno 0) carries its StateInit so this
+  // first send also deploys the contract.
+  const validUntil = Math.floor(Date.now() / 1000) + MESSAGE_TTL_SECONDS;
   let bocBase64: string;
   let msgHash: string;
   try {
@@ -176,7 +309,8 @@ export async function sendNativeTon(
       seqno: info.seqno,
       secretKey: keyPair.secretKey,
       sendMode: SendMode.PAY_GAS_SEPARATELY | SendMode.IGNORE_ERRORS,
-      messages: [internal({ to: recipient, value: amountNano, bounce })],
+      timeout: validUntil,
+      messages,
     });
 
     const extMessage = external({
@@ -192,14 +326,8 @@ export async function sendNativeTon(
     throw normalizeTonError(error, "TON_SIGN_FAILED");
   }
 
-  // Broadcast the serialized external message through the centralized client.
-  // The gateway receives ONLY the already-signed BOC — never any secret/seed/key
-  // material. The client throws a coded TON_BROADCAST_FAILED /
-  // TON_PROVIDER_UNAVAILABLE on transport/HTTP failure.
-  const payload = await tonApiClient.sendBoc(config, bocBase64);
-  if (payload.ok === false) {
-    throw tonErrorFor("TON_BROADCAST_FAILED", payload.error);
-  }
+  onSubmitted?.(msgHash);
+  await deliverMessage(config, fromAddress, bocBase64, info.seqno, validUntil);
 
   return {
     hash: msgHash,
@@ -207,6 +335,47 @@ export async function sendNativeTon(
     // tx there (an external-message hash does not resolve at /transaction/).
     explorerUrl: getTonAddressExplorerUrl(config, fromAddress),
   };
+}
+
+// Broadcast the signed message until the wallet contract has processed it.
+//
+// The contract executes each seqno once, so repeating the SAME message can't pay
+// twice, and an advanced seqno proves it was accepted. A user retry signs a new
+// message, so an error saying "nothing was sent" is only raised once this one
+// has expired unprocessed. A failed broadcast call alone proves nothing: the
+// gateway may have forwarded the message before the connection broke.
+async function deliverMessage(
+  config: TonChainConfig,
+  fromAddress: string,
+  boc: string,
+  signedSeqno: number,
+  validUntil: number,
+): Promise<void> {
+  let accepted = false;
+
+  for (;;) {
+    if (!accepted && Date.now() / 1000 < validUntil) {
+      try {
+        // The gateway receives ONLY the already-signed BOC.
+        accepted = (await tonApiClient.sendBoc(config, boc)).ok !== false;
+      } catch {
+        // Retried on the next round.
+      }
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, SEQNO_POLL_MS));
+
+    // Decided before the read, so the read is guaranteed to happen after expiry.
+    const expired = Date.now() > validUntil * 1000 + EXPIRY_GRACE_MS;
+    try {
+      const { seqno } = await getTonWalletInformation(fromAddress, config);
+      if (seqno > signedSeqno) return;
+      if (expired) throw tonErrorFor("TON_MESSAGE_EXPIRED");
+    } catch (error) {
+      if (error instanceof TonError && error.code === "TON_MESSAGE_EXPIRED") throw error;
+      if (expired) throw tonErrorFor("TON_SEND_UNCONFIRMED");
+    }
+  }
 }
 
 // --- Confirmation / reconciliation ---------------------------------------
@@ -222,7 +391,8 @@ export function mapTonTxStatus(
 
   // Prefer the gateway's normalized status when present.
   const status = (tx.status ?? "").toLowerCase();
-  if (status === "confirmed") return "confirmed";
+  // The gateway says "success"; "confirmed" is an older alias.
+  if (status === "success" || status === "confirmed") return "confirmed";
   if (status === "failed") return "failed";
   if (status === "submitted" || status === "pending" || status === "unknown") {
     return "submitted";

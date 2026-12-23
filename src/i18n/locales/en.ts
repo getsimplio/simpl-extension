@@ -60,6 +60,9 @@ export const en = {
   "welcome.titleLine3": "Simplified.",
   "welcome.subtitle":
     "Create a new wallet, import an existing one, or watch any address in read-only mode.",
+  "welcome.dataNote":
+    "To show balances and prices and to make swaps, simpl sends your public addresses and swap amounts to blockchain nodes and simpl servers. By creating or adding a wallet you agree to this.",
+  "welcome.privacyPolicy": "Privacy policy",
   "welcome.createWallet": "Create wallet",
   "welcome.importWallet": "Import wallet",
   "welcome.importWalletSub": "With your recovery phrase.",
@@ -82,7 +85,7 @@ export const en = {
   "unlock.useTouchId": "Use {label} instead",
   "unlock.usePassword": "Use password instead",
   "unlock.securityTitle": "Recovery phrase stays on your device.",
-  "unlock.securityBody": "SIMPLE never stores or accesses it.",
+  "unlock.securityBody": "simpl never stores or accesses it.",
   "unlock.forgotPassword": "Forgot password · restore from phrase",
   "unlock.wrongPassword": "Incorrect password. Please try again.",
   "unlock.touchIdCancelled":
@@ -956,6 +959,27 @@ export const en = {
   "approval.viewAddress": "View your wallet address",
   "approval.viewBalance": "View your account balance",
   "approval.connectDesc": "This site is requesting access to your wallet address.",
+  "approval.solanaConnectDesc": "This site is requesting access to your Solana wallet address.",
+  "approval.solanaFirstUse": "Enter your wallet password once so the wallet can work out your Solana address.",
+  "approval.viewSolanaAddress": "View your Solana address",
+  "approval.solanaAskSign": "Ask you to sign transactions, each one in its own window",
+  "approval.signSolanaTx": "Sign Solana transaction",
+  "approval.solanaTxDesc": "{domain} asks you to sign a transaction. Check what leaves your wallet.",
+  "approval.solanaChecking": "Checking what this transaction does…",
+  "approval.solanaWillFail": "The network reports that this transaction will fail. Reject it and try again on the site.",
+  "approval.solanaUnknown": "Could not check the amounts. This transaction may move any of your Solana funds.",
+  "approval.solanaNoChanges": "Your balances do not change.",
+  "approval.solanaOut": "You send",
+  "approval.solanaIn": "You receive",
+  "approval.solanaUnknownToken": "Unknown token",
+  "approval.solanaPrograms": "Programs",
+  "approval.solanaEstimate": "Estimated by the network before signing, including the network fee. The final amounts may differ slightly.",
+  "approval.solanaConsent": "I understand the risk and want to sign",
+  "approval.solanaRiskDelegate": "This transaction lets someone else spend your tokens later.",
+  "approval.solanaRiskTokenOwner": "This transaction hands control of your token account to someone else.",
+  "approval.solanaRiskAccountOwner": "This transaction hands control of your Solana account to another program.",
+  "approval.solanaRiskStake": "This transaction changes who controls your staked SOL.",
+  "approval.solanaRiskNeverExpires": "This signature does not expire. The site can send the transaction at any later time.",
   "approval.signTronTx": "Sign TRON transaction",
   "approval.tronTxDesc": "{domain} is requesting a transaction signature.",
   "approval.transaction": "Transaction",
@@ -1103,6 +1127,47 @@ export const en = {
     "TRON uses Bandwidth/Energy. If resources are insufficient, TRX may be burned as the network fee.",
   "send.solanaFeeBody":
     "A small amount of SOL is paid as the network fee and kept in reserve. No token approval is required.",
+  "send.comment": "Comment (memo)",
+  "send.commentOptional": "Optional",
+  "send.commentHint":
+    "Exchanges often require a comment. Without it your deposit may not be credited.",
+  "send.accountDeposit": "Token account deposit",
+  "send.accountDepositBody":
+    "The recipient has never held {symbol}. Solana charges you once to open an account for it.",
+  "send.recipientReceives": "Recipient receives",
+  "send.err.insufficientToken": "Insufficient token balance.",
+  "send.err.solFee": "Not enough SOL to cover the network fee.",
+  "send.err.solAccount":
+    "Not enough SOL. The recipient has no account for this token yet, and opening one costs a little SOL.",
+  "send.err.tokenUnknown":
+    "simpl could not verify this token, so it cannot be sent.",
+  "send.err.tokenRestricted":
+    "The issuer of this token restricts transfers, so it cannot be sent from simpl.",
+  "send.err.frozen": "The token issuer has frozen your balance.",
+  "send.err.tooManyAccounts":
+    "Your balance is spread over too many token accounts. Send a smaller amount.",
+  "send.err.notWallet":
+    "This address cannot receive the token. Enter the recipient's wallet address.",
+  "send.err.recipientFrozen":
+    "The token issuer has frozen the recipient's account.",
+  "send.err.recipientMemo":
+    "The recipient only accepts transfers with a memo, which simpl does not support on Solana.",
+  "send.err.self": "You cannot send tokens to your own address.",
+  "send.err.rejected":
+    "The network rejected the transfer. Nothing was sent.",
+  "send.err.failed":
+    "The transfer failed on the network. Only the network fee was charged.",
+  "send.err.expired":
+    "The transfer did not go through in time. Nothing was sent, you can try again.",
+  "send.err.unconfirmed":
+    "The connection was lost while sending. Check your balance and history before you try again.",
+  "send.err.network":
+    "The network is unavailable right now. Try again later.",
+  "send.err.tonFee":
+    "Sending tokens on TON needs 0.06 GRAM on the balance. The unused part comes back.",
+  "send.err.testnet":
+    "This is a testnet address. Enter a mainnet address.",
+  "send.err.commentTooLong": "The comment is too long.",
   "send.total": "Total",
   "send.fee": "Fee",
   "send.hash": "Hash",
