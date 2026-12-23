@@ -517,9 +517,6 @@ export const id: TranslationDictionary = {
   "swap.simplFee": "Biaya simpl",
   "swap.minimumReceived": "Minimum diterima",
   "swap.maxSlippage": "Slippage maks.",
-  "swap.approval": "Persetujuan",
-  "swap.approvalRequired": "Diperlukan",
-  "swap.approvalNotNeeded": "Tidak diperlukan",
   "swap.approvalConfirmed": "Persetujuan dikonfirmasi",
   "swap.txHash": "Hash transaksi",
   "swap.signature": "Tanda tangan",
@@ -558,6 +555,70 @@ export const id: TranslationDictionary = {
     "Siapa pun dapat membuat token dengan nama atau simbol apa pun. Hanya impor jika Anda memercayai aset ini.",
   "swap.importAndSelect": "Impor dan pilih",
   "swap.backToSearch": "Kembali ke pencarian",
+
+  // ── Swap check before signing, and the swap card in the history ───────────
+  "swap.check.changes": "Yang berubah di dompet Anda",
+  "swap.check.running": "Memeriksa swap",
+  "swap.check.runningBody": "Kami menjalankannya di {chain} tanpa mengirim apa pun.",
+  "swap.check.passes": "Swap akan berhasil",
+  "swap.check.passesBody":
+    "Kami menjalankannya pada kondisi jaringan saat ini tanpa mengirim apa pun.",
+  "swap.check.leaves": "Sudah diperiksa: keluar dari {chain}",
+  "swap.check.leavesBody":
+    "Kami menjalankan bagian pertama tanpa mengirim apa pun. Yang tiba di {chain} hanya bisa diperkirakan.",
+  "swap.check.fails": "Swap ini akan gagal sekarang",
+  "swap.check.priceMoved": "Harga turun di bawah minimum Anda, {amount} {symbol}.",
+  "swap.check.priceMovedNoMin": "Harga bergerak terlalu jauh.",
+  "swap.check.lowBalance": "{symbol} di {chain} tidak cukup untuk swap ini dan biayanya.",
+  "swap.check.lowBalanceOrCoin": "{symbol} atau {coin} di {chain} tidak cukup untuk swap ini.",
+  "swap.check.approvalReset":
+    "{symbol} masih memiliki izin lama untuk kontrak ini dan tidak menerima izin baru di atasnya. Hapus izin lama dahulu.",
+  "swap.check.approvalFailed": "{symbol} tidak menerima izin yang dibutuhkan swap ini.",
+  "swap.check.reverted": "Kontrak penukaran menolaknya. Harga baru mungkin memakai rute lain.",
+  "swap.check.nothingSent": "Tidak ada yang dikirim dan tidak ada biaya yang terpakai.",
+  "swap.check.unknown": "Kami tidak dapat memeriksa swap ini",
+  "swap.check.unknownBody":
+    "Pemeriksaan tidak mendapat jawaban. Swap mungkin tetap berhasil, tetapi kami tidak bisa menjanjikannya.",
+  "swap.check.kept": "Anda akan menerima {percent}% lebih sedikit dari harga yang tertera",
+  "swap.check.keptBody":
+    "{symbol} menahan sebagian dari setiap transfer. Hal yang sama bisa terjadi saat Anda menjualnya.",
+  "swap.check.keptAgree": "Saya mengerti dan tetap menginginkan token ini",
+  "swap.check.newPrice": "Dapatkan harga baru",
+  "swap.check.again": "Periksa lagi",
+  "swap.check.signAnyway": "Tetap tanda tangani",
+  "swap.check.atLeast": "Anda menerima minimal",
+  "swap.check.allFees": "Semua biaya",
+  "swap.check.access": "Akses ke {symbol}",
+  "swap.check.accessOnce": "{amount}, hanya swap ini",
+  "swap.check.account": "Akun",
+  "activity.deal.changes": "Yang berubah di dompet Anda",
+  "activity.deal.expected": "Perkiraan",
+  "activity.deal.difference": "Selisih",
+  "activity.deal.doneIn": "Selesai dalam {time}",
+  "activity.deal.notSent": "Tidak dikirim",
+  "activity.deal.routeCost": "Pemindahan antarjaringan",
+  "activity.deal.providerFee": "Biaya {provider}",
+  "activity.deal.sentTx": "Pengiriman",
+  "activity.deal.receivedTx": "Penerimaan",
+  "activity.deal.copySupport": "Salin untuk dukungan",
+  "activity.deal.refunding": "Sedang dikembalikan",
+  "activity.deal.refundingBody":
+    "Swap tidak dapat diselesaikan di {chain}. Uang sedang kembali ke dompet Anda, tidak ada yang perlu ditandatangani.",
+  "activity.deal.refunded": "Dikembalikan",
+  "activity.deal.refundedBody":
+    "Swap tidak dapat diselesaikan di {chain}, jadi uang dikembalikan ke dompet Anda. Biaya yang diambil di awal tidak ikut kembali.",
+  "activity.deal.partial": "Token lain yang tiba",
+  "activity.deal.partialBody":
+    "Harga bergerak di perjalanan, jadi Anda menerima token lain, bukan {symbol}. Anda dapat menukarnya lagi.",
+  "activity.deal.unknown": "Kami belum tahu hasil akhirnya",
+  "activity.deal.unknownBody":
+    "Belum ada jawaban. Jangan ulangi swap: Anda bisa membayar dua kali.",
+  "activity.deal.failed": "Swap gagal",
+  "activity.deal.failedBody":
+    "{chain} menolaknya, jadi {symbol} Anda tetap di dompet. Hanya biaya jaringan yang terpakai.",
+  "activity.deal.crossFailed": "Swap tidak selesai",
+  "activity.deal.crossFailedBody":
+    "Gunakan Salin untuk dukungan: berisi transaksi yang diperlukan untuk menemukan uang.",
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Rute lintas-chain",
@@ -1126,11 +1187,9 @@ export const id: TranslationDictionary = {
   "bridge.statusSubmitted": "Swap lintas-rantai dikirim",
   "bridge.youSent": "Anda mengirim",
   "bridge.youReceived": "Anda menerima",
-  "bridge.routeType": "Tipe rute",
   "bridge.gasEstimate": "Estimasi gas",
   "bridge.estTime": "Perkiraan waktu",
   "bridge.status": "Status",
-  "bridge.execSupported": "Eksekusi didukung",
   "bridge.quoteOnly": "Hanya kuotasi",
   "bridge.unsupportedRoute": "Rute tidak didukung",
   "bridge.amountTooSmall": "Jumlah terlalu kecil",

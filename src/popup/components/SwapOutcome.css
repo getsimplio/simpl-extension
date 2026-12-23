@@ -1,0 +1,188 @@
+/* What a swap changes in the wallet, the check result, and the history card. */
+
+.swap-outcome {
+  display: grid;
+  gap: 8px;
+}
+
+.swap-outcome__label {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.swap-outcome__list {
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  list-style: none;
+}
+
+.swap-outcome__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 0;
+}
+
+.swap-outcome__row + .swap-outcome__row {
+  border-top: 1px solid var(--line);
+}
+
+.swap-outcome__asset,
+.swap-outcome__figures {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.swap-outcome__figures {
+  flex: 1;
+  justify-items: end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.swap-outcome__asset strong,
+.swap-outcome__figures strong {
+  max-width: 100%;
+  color: var(--ink-1);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.swap-outcome__asset strong {
+  text-align: left;
+}
+
+.swap-outcome__figures strong.swap-outcome__in,
+.swap-deal__better {
+  color: var(--secure);
+}
+
+.swap-outcome__asset > span,
+.swap-outcome__figures > span {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.swap-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+}
+
+.swap-verdict__mark,
+.swap-verdict__spinner {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.swap-verdict--ok .swap-verdict__mark {
+  color: var(--secure);
+}
+
+.swap-verdict--warn .swap-verdict__mark {
+  color: var(--warn);
+}
+
+.swap-verdict--bad .swap-verdict__mark {
+  color: var(--danger);
+}
+
+.swap-verdict__spinner {
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--ink-2);
+  border-radius: 50%;
+  animation: swap-verdict-spin 900ms linear infinite;
+}
+
+@keyframes swap-verdict-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap-verdict__spinner {
+    animation: none;
+  }
+}
+
+.swap-verdict__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.swap-verdict__text strong {
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.swap-verdict-ack {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-1);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.swap-verdict-ack input {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Two choices of equal height: check again / sign anyway. */
+.swap-review-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.swap-review-actions .btn {
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.swap-deal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.txd-grid + .txd-grid {
+  margin-top: 12px;
+}
+
+.txd-val a {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-4);
+  text-underline-offset: 3px;
+}
+
+/* On the page of a swap between networks the blocks follow each other directly. */
+.swap-page .screen-body > .swap-outcome,
+.swap-page .screen-body > .swap-verdict,
+.swap-page .screen-body > .swap-verdict + .swap-quote-card {
+  margin-top: 8px;
+}

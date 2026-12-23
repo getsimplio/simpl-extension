@@ -25,7 +25,7 @@ export function toRouterSlippageBps(slippageBps: number): number {
   return Math.max(1, Math.min(MAX_ROUTER_SLIPPAGE_BPS, Math.round(slippageBps)));
 }
 
-const PROVIDER_LABELS: Record<string, string> = {
+export const PROVIDER_LABELS: Record<string, string> = {
   "0x": "0x",
   lifi: "LI.FI",
   kyber: "KyberSwap",
@@ -85,6 +85,7 @@ export function parseRoutedSwap(payload: unknown, request: RoutedSwapRequest): R
     liquidityAvailable: true,
     totalNetworkFee: amount(best.gasWei),
     allowanceTarget: text(asRecord(best.approval).spender),
+    quoteId: text(body.id),
     route: { fills: [{ source: PROVIDER_LABELS[provider] ?? provider }] },
     comparedProviders: Array.isArray(body.candidates) ? body.candidates.length : 1,
     ...(Number.isFinite(feeBps) ? { simplFeeBps: feeBps } : {}),
@@ -110,9 +111,11 @@ export function unwrapZeroXPayload<T extends ZeroXSwapPrice>(payload: unknown): 
   const body = asRecord(payload);
   if (body.version !== 2) return payload as T;
 
-  const fees = asRecord(asRecord(body.quote).fees);
+  const quote = asRecord(body.quote);
+  const fees = asRecord(quote.fees);
   return {
     ...asRecord(body.legacy),
+    quoteId: text(quote.id),
     ...(typeof fees.simplFeeBps === "number" ? { simplFeeBps: fees.simplFeeBps } : {}),
   } as T;
 }

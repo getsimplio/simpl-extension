@@ -527,9 +527,6 @@ export const es419: TranslationDictionary = {
   "swap.simplFee": "Tarifa de simpl",
   "swap.minimumReceived": "Mínimo recibido",
   "swap.maxSlippage": "Deslizamiento máx.",
-  "swap.approval": "Aprobación",
-  "swap.approvalRequired": "Requerida",
-  "swap.approvalNotNeeded": "No necesaria",
   "swap.approvalConfirmed": "Aprobación confirmada",
   "swap.txHash": "Hash de tx",
   "swap.signature": "Firma",
@@ -568,6 +565,70 @@ export const es419: TranslationDictionary = {
     "Cualquiera puede crear un token con cualquier nombre o símbolo. Importa solo si confías en este activo.",
   "swap.importAndSelect": "Importar y seleccionar",
   "swap.backToSearch": "Volver a la búsqueda",
+
+  // ── Swap check before signing, and the swap card in the history ───────────
+  "swap.check.changes": "Qué cambia en tu billetera",
+  "swap.check.running": "Verificando el swap",
+  "swap.check.runningBody": "Lo ejecutamos en {chain} sin enviar nada.",
+  "swap.check.passes": "El swap se completará",
+  "swap.check.passesBody": "Lo ejecutamos en el estado actual de la red sin enviar nada.",
+  "swap.check.leaves": "Verificado: sale de {chain}",
+  "swap.check.leavesBody":
+    "Ejecutamos la primera parte sin enviar nada. Lo que llega a {chain} solo se puede estimar.",
+  "swap.check.fails": "Este swap fallaría ahora",
+  "swap.check.priceMoved": "El precio cayó por debajo de tu mínimo de {amount} {symbol}.",
+  "swap.check.priceMovedNoMin": "El precio cambió demasiado.",
+  "swap.check.lowBalance": "No hay suficiente {symbol} en {chain} para este swap y su comisión.",
+  "swap.check.lowBalanceOrCoin": "No hay suficiente {symbol} o {coin} en {chain} para este swap.",
+  "swap.check.approvalReset":
+    "{symbol} aún tiene un permiso anterior para este contrato y no acepta otro encima. Primero elimina el permiso anterior.",
+  "swap.check.approvalFailed": "{symbol} no aceptó el permiso que necesita este swap.",
+  "swap.check.reverted":
+    "El contrato de intercambio lo rechazó. Un nuevo precio puede usar otra ruta.",
+  "swap.check.nothingSent": "No se envió nada ni se gastó comisión.",
+  "swap.check.unknown": "No pudimos verificar este swap",
+  "swap.check.unknownBody":
+    "La verificación no obtuvo respuesta. El swap puede completarse, pero no podemos prometerlo.",
+  "swap.check.kept": "Recibirías {percent}% menos de lo que muestra el precio",
+  "swap.check.keptBody":
+    "{symbol} retiene una parte de cada transferencia. Puede hacer lo mismo cuando lo vendas.",
+  "swap.check.keptAgree": "Entiendo y aun así quiero este token",
+  "swap.check.newPrice": "Obtener nuevo precio",
+  "swap.check.again": "Verificar de nuevo",
+  "swap.check.signAnyway": "Firmar igual",
+  "swap.check.atLeast": "Recibes al menos",
+  "swap.check.allFees": "Todas las comisiones",
+  "swap.check.access": "Acceso a {symbol}",
+  "swap.check.accessOnce": "{amount}, solo este swap",
+  "swap.check.account": "Cuenta",
+  "activity.deal.changes": "Qué cambió en tu billetera",
+  "activity.deal.expected": "Esperado",
+  "activity.deal.difference": "Diferencia",
+  "activity.deal.doneIn": "Completado en {time}",
+  "activity.deal.notSent": "No enviado",
+  "activity.deal.routeCost": "Traslado entre redes",
+  "activity.deal.providerFee": "Comisión de {provider}",
+  "activity.deal.sentTx": "Envío",
+  "activity.deal.receivedTx": "Recepción",
+  "activity.deal.copySupport": "Copiar para soporte",
+  "activity.deal.refunding": "En devolución",
+  "activity.deal.refundingBody":
+    "El swap no se pudo terminar en {chain}. El dinero vuelve a tu billetera, no hay nada que firmar.",
+  "activity.deal.refunded": "Devuelto",
+  "activity.deal.refundedBody":
+    "El swap no se pudo terminar en {chain}, así que el dinero volvió a tu billetera. Las comisiones cobradas al inicio no se devuelven.",
+  "activity.deal.partial": "Llegó otro token",
+  "activity.deal.partialBody":
+    "El precio cambió en el camino, así que recibiste otro token en lugar de {symbol}. Puedes intercambiarlo de nuevo.",
+  "activity.deal.unknown": "Aún no sabemos cómo terminó",
+  "activity.deal.unknownBody":
+    "Todavía no hay respuesta. No repitas el swap: podrías pagar dos veces.",
+  "activity.deal.failed": "El swap falló",
+  "activity.deal.failedBody":
+    "{chain} lo rechazó, así que tu {symbol} quedó en tu billetera. Solo se gastó la comisión de red.",
+  "activity.deal.crossFailed": "El swap no terminó",
+  "activity.deal.crossFailedBody":
+    "Usa Copiar para soporte: incluye la transacción necesaria para encontrar el dinero.",
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Ruta cross-chain",
@@ -1136,11 +1197,9 @@ export const es419: TranslationDictionary = {
   "bridge.statusSubmitted": "Swap entre cadenas enviado",
   "bridge.youSent": "Enviaste",
   "bridge.youReceived": "Recibiste",
-  "bridge.routeType": "Tipo de ruta",
   "bridge.gasEstimate": "Estimación de gas",
   "bridge.estTime": "Tiempo est.",
   "bridge.status": "Estado",
-  "bridge.execSupported": "Ejecución compatible",
   "bridge.quoteOnly": "Solo cotización",
   "bridge.unsupportedRoute": "Ruta no compatible",
   "bridge.amountTooSmall": "Monto demasiado pequeño",

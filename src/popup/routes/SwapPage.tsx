@@ -16,7 +16,26 @@ import {
   type ZeroXSwapQuote,
 } from "../../core/swap/zeroXSwapService";
 import { getSwapPrice, getSwapQuote } from "../../core/swap/swap-quote.service";
-import { SwapBlockedError } from "../../core/swap/swap-targets";
+import { isNativeSwapToken, SwapBlockedError } from "../../core/swap/swap-targets";
+import {
+  nativeCoinOf,
+  NO_PRICES,
+  readSwapPrices,
+  reportSentSwap,
+  swapCosts,
+  type SwapPrices,
+} from "../../core/swap/swap-control.service";
+import { keptByToken, type SwapToCheck } from "../../core/swap/swap-check";
+import {
+  formatUsd,
+  NO_COSTS,
+  shortUnits,
+  totalCosts,
+  toUnits,
+  usdOf,
+} from "../../core/swap/swap-amounts";
+import { useSwapCheck } from "../hooks/useSwapCheck";
+import { AssetChanges, SwapCheckVerdict } from "../components/SwapOutcome";
 import { transactionHistoryService } from "../../core/transactions/transaction-history.service";
 import { walletService } from "../../core/wallet/wallet.service";
 import { useTranslation, t } from "../../i18n";
@@ -1049,6 +1068,10 @@ export function SwapPage({
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [approvalTxHash, setApprovalTxHash] = useState<string | null>(null);
 
+  const [reviewPrices, setReviewPrices] = useState<SwapPrices>(NO_PRICES);
+  // The agreement to a token that keeps a part belongs to one exact quote.
+  const [acknowledgedQuote, setAcknowledgedQuote] = useState<ZeroXSwapQuote | null>(null);
+
   const selectedChainId = walletState.selectedChainId;
 
   // Stable predicate for the cross-network TO picker (LI.FI chain ids are
@@ -1849,6 +1872,60 @@ export function SwapPage({
     hasZeroXAllowanceIssue(quote) &&
     approvalStatus !== "approved";
 
+  // ── Before signing: run the swap without sending it ──
+  const quotedSell = toUnits(quote?.sellAmount) ?? toUnits(sellAmountBaseUnits);
+  const swapToCheck: SwapToCheck | null =
+    isReviewOpen && reviewStatus === "ready" && quote && quotedSell && selectedAccount && fromToken && toToken
+      ? {
+          chainId: selectedChainId,
+          toChainId: selectedChainId,
+          from: selectedAccount.address,
+          sellToken: fromToken.address,
+          buyToken: toToken.address,
+          sellAmount: quotedSell.toString(),
+          spender: needsApproval ? getZeroXAllowanceSpender(quote) : null,
+          tx: {
+            to: quote.transaction.to,
+            data: quote.transaction.data,
+            value: quote.transaction.value ?? "0",
+          },
+        }
+      : null;
+  const { check: swapCheck, checkAgain: checkSwapAgain } = useSwapCheck(swapToCheck);
+  const swapWouldFail = swapCheck?.status === "fails";
+  const keptPercent = keptByToken(swapCheck, toUnits(quote?.buyAmount), toUnits(quote?.minBuyAmount));
+  const swapAcknowledged = acknowledgedQuote !== null && acknowledgedQuote === quote;
+  const canSignSwap = swapCheck !== null && !swapWouldFail && (keptPercent === 0 || swapAcknowledged);
+
+  const reviewCosts =
+    quote && fromToken && quotedSell
+      ? swapCosts({
+          prices: reviewPrices,
+          sellAmount: quotedSell,
+          sellDecimals: fromToken.decimals,
+          networkFeeWei: getNetworkFeeRaw(quote),
+          simplFeeBps: quote.simplFeeBps,
+        })
+      : NO_COSTS;
+
+  const reviewSellAddress = isReviewOpen ? fromToken?.address : undefined;
+  const reviewBuyAddress = isReviewOpen ? toToken?.address : undefined;
+  useEffect(() => {
+    setReviewPrices(NO_PRICES);
+    if (!reviewSellAddress || !reviewBuyAddress) return;
+    let cancelled = false;
+    void readSwapPrices({
+      chainId: selectedChainId,
+      sellToken: reviewSellAddress,
+      buyToken: reviewBuyAddress,
+    }).then((prices) => {
+      if (!cancelled) setReviewPrices(prices);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedChainId, reviewSellAddress, reviewBuyAddress]);
+
   // Clear the transient quote/review/submit/approval state. Shared by the FROM
   // (sell) and TO (buy) amount change paths so both behave identically.
   function resetTransientQuoteState() {
@@ -2138,6 +2215,8 @@ export function SwapPage({
     setReviewStatus("loading");
     setQuote(null);
     setQuoteError(null);
+    setSubmitStatus("idle");
+    setSubmitError(null);
     // An approval given for an earlier quote may be for another provider's contract.
     setApprovalStatus("idle");
     setApprovalError(null);
@@ -2379,6 +2458,21 @@ export function SwapPage({
         transaction: quote.transaction,
       });
 
+      if (fromToken && toToken) {
+        reportSentSwap({
+          owner: selectedAccount.address,
+          quoteId: quote.quoteId,
+          hash: result.hash,
+          display: {
+            sellSymbol: fromToken.symbol,
+            sellDecimals: fromToken.decimals,
+            buySymbol: toToken.symbol,
+            buyDecimals: toToken.decimals,
+            costs: reviewCosts,
+          },
+        });
+      }
+
       setSubmittedTxHash(result.hash);
       setSubmittedExplorerUrl(result.explorerUrl);
 
@@ -2420,6 +2514,37 @@ if (selectedAccount && fromToken && toToken) {
       setSubmitError(normalizeSwapError(error, "submit"));
     }
   }
+
+  // What the run measured wins over what the price promised.
+  const measuredReceive = swapCheck?.status === "passes" ? swapCheck.received : null;
+  const reviewReceive = measuredReceive ?? toUnits(quote?.buyAmount);
+  const reviewMinimumUnits = toUnits(quote?.minBuyAmount);
+  const reviewMinimum =
+    reviewMinimumUnits !== null && toToken ? shortUnits(reviewMinimumUnits, toToken.decimals) : null;
+  const reviewTotalCosts = totalCosts(reviewCosts);
+  const usdNote = (value: number | null) => (value === null ? undefined : `≈ ${formatUsd(value)}`);
+  const reviewChanges =
+    fromToken && toToken && quotedSell && reviewReceive !== null
+      ? [
+          {
+            symbol: fromToken.symbol,
+            tokenAddress: isNativeSwapToken(fromToken.address) ? null : fromToken.address,
+            chainId: selectedChainId,
+            chainName: getNetworkLabel(selectedChainId),
+            amount: `−${shortUnits(quotedSell, fromToken.decimals)}`,
+            note: usdNote(usdOf(quotedSell, fromToken.decimals, reviewPrices.sell)),
+          },
+          {
+            symbol: toToken.symbol,
+            tokenAddress: isNativeSwapToken(toToken.address) ? null : toToken.address,
+            chainId: selectedChainId,
+            chainName: getNetworkLabel(selectedChainId),
+            amount: `${measuredReceive === null ? "≈ " : ""}+${shortUnits(reviewReceive, toToken.decimals)}`,
+            incoming: true,
+            note: usdNote(usdOf(reviewReceive, toToken.decimals, reviewPrices.buy)),
+          },
+        ]
+      : [];
 
   function handleCloseReview() {
     setIsReviewOpen(false);
@@ -3408,24 +3533,19 @@ if (selectedAccount && fromToken && toToken) {
           {reviewStatus === "ready" && quote && fromToken && toToken ? (
             <>
               <div className="swap-review-page__content">
-                {/* Compact pay / receive summary */}
-                <div className="swap-review-summary">
-                  <div className="swap-review-summary__row">
-                    <span className="swap-review-summary__label">{t("swap.youPay")}</span>
-                    <strong className="swap-review-summary__amount">
-                      {reviewPayAmount} {fromToken.symbol}
-                    </strong>
-                  </div>
+                <AssetChanges label={t("swap.check.changes")} changes={reviewChanges} />
 
-                  <div className="swap-review-summary__divider" />
-
-                  <div className="swap-review-summary__row">
-                    <span className="swap-review-summary__label">{t("swap.youReceive")}</span>
-                    <strong className="swap-review-summary__amount">
-                      {formatEstimatedReceive(quote, toToken)} {toToken.symbol}
-                    </strong>
-                  </div>
-                </div>
+                <SwapCheckVerdict
+                  check={swapCheck}
+                  sellSymbol={fromToken.symbol}
+                  buySymbol={toToken.symbol}
+                  coinSymbol={nativeCoinOf(selectedChainId).symbol}
+                  chainName={getNetworkLabel(selectedChainId)}
+                  minimum={reviewMinimum}
+                  keptPercent={keptPercent}
+                  acknowledged={swapAcknowledged}
+                  onAcknowledge={(agreed) => setAcknowledgedQuote(agreed ? quote : null)}
+                />
 
                 {/* Quote details */}
                 <div className="swap-review-details">
@@ -3437,9 +3557,16 @@ if (selectedAccount && fromToken && toToken) {
                   </div>
 
                   <div className="swap-details-row">
-                    <span>{t("swap.minimumReceived")}</span>
-                    <strong>{formatMinReceived(quote, toToken)}</strong>
+                    <span>{t("swap.check.atLeast")}</span>
+                    <strong>{reviewMinimum ? `${reviewMinimum} ${toToken.symbol}` : "—"}</strong>
                   </div>
+
+                  {reviewTotalCosts !== null ? (
+                    <div className="swap-details-row">
+                      <span>{t("swap.check.allFees")}</span>
+                      <strong>≈ {formatUsd(reviewTotalCosts)}</strong>
+                    </div>
+                  ) : null}
 
                   <div className="swap-details-row">
                     <span>{t("swap.networkFee")}</span>
@@ -3458,9 +3585,16 @@ if (selectedAccount && fromToken && toToken) {
                     <strong>{formatSimpleFeeAmount(quote, fromToken, toToken)}</strong>
                   </div>
 
+                  {needsApproval ? (
+                    <div className="swap-details-row">
+                      <span>{t("swap.check.access", { symbol: fromToken.symbol })}</span>
+                      <strong>{t("swap.check.accessOnce", { amount: reviewPayAmount })}</strong>
+                    </div>
+                  ) : null}
+
                   <div className="swap-details-row">
-                    <span>{t("swap.approval")}</span>
-                    <strong>{needsApproval ? t("swap.approvalRequired") : t("swap.approvalNotNeeded")}</strong>
+                    <span>{t("swap.check.account")}</span>
+                    <strong>{shortenAddress(selectedAccount?.address ?? "")}</strong>
                   </div>
 
                   <p className="swap-review-fee-note">
@@ -3485,12 +3619,21 @@ if (selectedAccount && fromToken && toToken) {
               </div>
 
               <div className="swap-review-page__footer">
-                {needsApproval ? (
+                {swapWouldFail ? (
+                  <button
+                    className="btn primary lg full swap-review-confirm"
+                    type="button"
+                    onClick={() => void handleOpenReview()}
+                    disabled={submitStatus === "submitting" || approvalStatus === "approving"}
+                  >
+                    {t("swap.check.newPrice")}
+                  </button>
+                ) : needsApproval ? (
                   <button
                     className="btn primary lg full swap-review-confirm"
                     type="button"
                     onClick={() => void handleApproveToken()}
-                    disabled={approvalStatus === "approving" || isApprovalApproved}
+                    disabled={!canSignSwap || approvalStatus === "approving" || isApprovalApproved}
                   >
                     {approvalStatus === "approving"
                       ? t("swap.approving")
@@ -3502,14 +3645,28 @@ if (selectedAccount && fromToken && toToken) {
                     type="button"
                     onClick={() => void handleConfirmSwap()}
                     disabled={
-                      submitStatus === "submitting" || submitStatus === "submitted"
+                      !canSignSwap ||
+                      submitStatus === "submitting" ||
+                      submitStatus === "submitted"
                     }
                   >
                     {submitStatus === "submitting"
                       ? t("swap.submittingSwap")
-                      : t("swap.confirmSwap")}
+                      : swapCheck?.status === "unknown"
+                        ? t("swap.check.signAnyway")
+                        : t("swap.confirmSwap")}
                   </button>
                 )}
+                {swapCheck?.status === "unknown" ? (
+                  <button
+                    className="btn secondary lg full swap-review-again"
+                    type="button"
+                    onClick={checkSwapAgain}
+                    disabled={submitStatus === "submitting" || approvalStatus === "approving"}
+                  >
+                    {t("swap.check.again")}
+                  </button>
+                ) : null}
               </div>
             </>
           ) : null}

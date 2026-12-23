@@ -13,6 +13,7 @@ import {
   transactionHistoryService,
   type TransactionHistoryItem,
 } from "../../core/transactions/transaction-history.service";
+import { reportPendingSwaps } from "../../core/swap/swap-control.service";
 import { reconcilePendingBridgeTransactions } from "../../core/bridge/bridge-history.service";
 import { applyTonNativeRename } from "../../chains/ton/ton.tokens";
 import { t, useTranslation } from "../../i18n";
@@ -340,6 +341,9 @@ export function useActivity(
     const currentItems =
       transactionHistoryService.listByAddresses(accountAddresses);
     setItems(currentItems);
+
+    // Sent swaps the API has not confirmed yet (it was unreachable at the time).
+    void reportPendingSwaps(selectedAccount.address);
 
     const submittedItems = currentItems.filter(
       (item) =>

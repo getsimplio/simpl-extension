@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { TransactionHistoryItem } from "../../core/transactions/transaction-history.service";
 import "./TransactionDetailsPage.css";
+import { dealBadge, supportText, SwapDealCard, useSwapDeal } from "../components/SwapDealCard";
 import { applyTonNativeRename } from "../../chains/ton/ton.tokens";
 import { t, useTranslation } from "../../i18n";
 
@@ -281,6 +282,8 @@ export function TransactionDetailsPage({
 }: TransactionDetailsPageProps) {
   const { t } = useTranslation();
   const [copiedHash, setCopiedHash] = useState(false);
+  const [copiedSupport, setCopiedSupport] = useState(false);
+  const deal = useSwapDeal(rawItem);
 
   // Render a legacy native TON row (assetSymbol "TON" / assetName "Toncoin")
   // under the current Gram naming. No-op for everything else.
@@ -292,6 +295,17 @@ export function TransactionDetailsPage({
       await navigator.clipboard.writeText(item.hash);
       setCopiedHash(true);
       setTimeout(() => setCopiedHash(false), 1500);
+    } catch {
+      // clipboard unavailable
+    }
+  }
+
+  async function copySupport() {
+    if (!deal) return;
+    try {
+      await navigator.clipboard.writeText(supportText(deal));
+      setCopiedSupport(true);
+      setTimeout(() => setCopiedSupport(false), 1500);
     } catch {
       // clipboard unavailable
     }
@@ -335,7 +349,7 @@ export function TransactionDetailsPage({
     );
   }
 
-  const variant = getIconVariant(item);
+  const variant = deal?.status === "failed" ? "failed" : getIconVariant(item);
   const isSwap = item.direction === "swap";
   const isBridge = item.direction === "bridge";
 
@@ -373,10 +387,14 @@ export function TransactionDetailsPage({
         {/* Hero */}
         <div className="txd-hero">
           <TxIconLarge variant={variant} />
-          <div className="txd-hero-title">{getPageTitle(item)}</div>
-          {isBridge ? (
+          <div className="txd-hero-title">
+            {deal
+              ? t("activity.swappedTitle", { from: deal.sell.symbol, to: deal.buy.symbol })
+              : getPageTitle(item)}
+          </div>
+          {deal || isBridge ? (
             (() => {
-              const badge = getBridgeBadge(item);
+              const badge = deal ? dealBadge(deal) : getBridgeBadge(item);
               return (
                 <span className={`txd-status txd-status--${badge.variant}`}>
                   {badge.label}
@@ -387,6 +405,8 @@ export function TransactionDetailsPage({
             <StatusBadge status={item.status} />
           )}
         </div>
+
+        {deal ? <SwapDealCard deal={deal} /> : null}
 
         {/* Details card */}
         <div className="txd-grid">
@@ -400,7 +420,16 @@ export function TransactionDetailsPage({
             <span className="txd-val">{formatTimestamp(item.createdAt)}</span>
           </div>
 
-          {isBridge ? (
+          {deal ? (
+            item.swapRoute ?? item.bridgeProvider ? (
+              <div className="txd-row">
+                <span className="txd-key">{t("activity.route")}</span>
+                <span className="txd-val">
+                  {formatRoute(item.swapRoute ?? item.bridgeProvider)}
+                </span>
+              </div>
+            ) : null
+          ) : isBridge ? (
             <>
               <div className="txd-row">
                 <span className="txd-key">{t("common.from")}</span>
@@ -554,6 +583,16 @@ export function TransactionDetailsPage({
 
         {/* Actions */}
         <div className="txd-actions">
+          {deal ? (
+            <button
+              type="button"
+              className="btn secondary lg full"
+              onClick={() => void copySupport()}
+            >
+              {copiedSupport ? t("common.copied") : t("activity.deal.copySupport")}
+            </button>
+          ) : null}
+
           {item.explorerUrl ? (
             <a
               className="btn secondary lg full"

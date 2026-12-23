@@ -19,6 +19,8 @@
 // quote-preview only — this module never fabricates signing support.
 
 import { getChainById } from "../networks/chain-registry";
+import { assertKnownSwapContracts } from "../swap/swap-targets";
+import { readBridgeUsd, unwrapBridgePayload, type BridgeUsd } from "./bridge-payload";
 import { normalizeApiErrorBody } from "../api/api-error";
 import { parseTradeApiResponse, type SimplTradeQuote } from "../trade/quote-response";
 import {
@@ -598,6 +600,10 @@ export type BridgeTransactionRequest = {
 // A display-safe, normalized quote. Deliberately omits API keys, referral
 // accounts, integrator strings and any raw debug field from the provider.
 export type BridgeQuote = {
+  // The API's id of this quote; a sent swap is reported with it.
+  quoteId: string | null;
+  // Dollar prices and costs, as the provider states them.
+  usd: BridgeUsd;
   fromChainId: number;
   toChainId: number;
   fromTokenSymbol: string;
@@ -704,6 +710,8 @@ type RawTxRequest = {
 };
 
 type RawBridgeQuote = {
+  // The API's own id of this quote (see bridge-payload.ts).
+  quoteId?: unknown;
   // Simpl proxy may stamp this to flag a non-executable preview.
   executionStatus?: string;
   executable?: boolean;
@@ -1240,6 +1248,8 @@ function normalizeQuote(raw: RawBridgeQuote): BridgeQuote {
   }
 
   return {
+    quoteId: typeof raw.quoteId === "string" ? raw.quoteId : null,
+    usd: readBridgeUsd(raw),
     fromChainId,
     toChainId,
     fromTokenSymbol: action.fromToken?.symbol ?? "",
@@ -1523,9 +1533,9 @@ export async function getBridgeQuote(
 
   let raw: RawBridgeQuote;
   try {
-    raw = await fetchJson<RawBridgeQuote>(
-      // Opt into the getsimpl-api v2 normalized response (backend still returns
-      // the legacy shape until deployed; the parser handles both).
+    const payload = await fetchJson<unknown>(
+      // The getsimpl-api v2 envelope; unwrapBridgePayload also accepts a plain
+      // LI.FI-shaped answer.
       `${API_BASE_URL}/v1/bridge/lifi/quote?format=v2`,
       {
         method: "POST",
@@ -1533,6 +1543,7 @@ export async function getBridgeQuote(
         body: JSON.stringify(body),
       },
     );
+    raw = unwrapBridgePayload(payload);
   } catch (error) {
     bridgeDebugLog("quote:error", {
       fromChain: params.fromChainId,
@@ -1566,6 +1577,13 @@ export async function getBridgeQuote(
   }
 
   const quote = normalizeQuote(raw);
+  if (quote.executable && quote.transactionRequest) {
+    assertKnownSwapContracts(
+      quote.transactionRequest.chainId,
+      quote.transactionRequest.to,
+      quote.approvalAddress,
+    );
+  }
 
   bridgeDebugLog("quote:result", {
     fromChain: quote.fromChainId,

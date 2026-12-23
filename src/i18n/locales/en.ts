@@ -527,9 +527,6 @@ export const en = {
   "swap.simplFee": "simpl fee",
   "swap.minimumReceived": "Minimum received",
   "swap.maxSlippage": "Max slippage",
-  "swap.approval": "Approval",
-  "swap.approvalRequired": "Required",
-  "swap.approvalNotNeeded": "Not needed",
   "swap.approvalConfirmed": "Approval confirmed",
   "swap.txHash": "Tx hash",
   "swap.signature": "Signature",
@@ -568,6 +565,71 @@ export const en = {
     "Anyone can create a token with any name or symbol. Only import if you trust this asset.",
   "swap.importAndSelect": "Import and select",
   "swap.backToSearch": "Back to search",
+
+  // ── Swap check before signing, and the swap card in the history ───────────
+  "swap.check.changes": "What changes in your wallet",
+  "swap.check.running": "Checking the swap",
+  "swap.check.runningBody": "We run it on {chain} without sending anything.",
+  "swap.check.passes": "The swap goes through",
+  "swap.check.passesBody":
+    "We ran it on the current state of the network without sending anything.",
+  "swap.check.leaves": "Checked: it leaves {chain}",
+  "swap.check.leavesBody":
+    "We ran the first part without sending anything. What arrives on {chain} can only be estimated.",
+  "swap.check.fails": "This swap would fail now",
+  "swap.check.priceMoved": "The price went below your minimum of {amount} {symbol}.",
+  "swap.check.priceMovedNoMin": "The price moved too far.",
+  "swap.check.lowBalance": "There is not enough {symbol} on {chain} for this swap and its fee.",
+  "swap.check.lowBalanceOrCoin":
+    "There is not enough {symbol} or {coin} on {chain} for this swap.",
+  "swap.check.approvalReset":
+    "{symbol} still has an older permission for this contract and does not accept a new one over it. Remove the old permission first.",
+  "swap.check.approvalFailed": "{symbol} did not accept the permission this swap needs.",
+  "swap.check.reverted": "The exchange contract refused it. A new price may use another route.",
+  "swap.check.nothingSent": "Nothing was sent and no fee was spent.",
+  "swap.check.unknown": "We could not check this swap",
+  "swap.check.unknownBody":
+    "The check did not get an answer. The swap may still go through, but we cannot promise it.",
+  "swap.check.kept": "You would get {percent}% less than the price shows",
+  "swap.check.keptBody":
+    "{symbol} keeps a part of every transfer. It can do the same when you sell it.",
+  "swap.check.keptAgree": "I understand and still want this token",
+  "swap.check.newPrice": "Get a new price",
+  "swap.check.again": "Check again",
+  "swap.check.signAnyway": "Sign anyway",
+  "swap.check.atLeast": "You receive at least",
+  "swap.check.allFees": "All fees",
+  "swap.check.access": "Access to {symbol}",
+  "swap.check.accessOnce": "{amount}, this swap only",
+  "swap.check.account": "Account",
+  "activity.deal.changes": "What changed in your wallet",
+  "activity.deal.expected": "Expected",
+  "activity.deal.difference": "Difference",
+  "activity.deal.doneIn": "Completed in {time}",
+  "activity.deal.notSent": "Not sent",
+  "activity.deal.routeCost": "Moving between networks",
+  "activity.deal.providerFee": "{provider} fee",
+  "activity.deal.sentTx": "Sent in",
+  "activity.deal.receivedTx": "Received in",
+  "activity.deal.copySupport": "Copy for support",
+  "activity.deal.refunding": "Coming back",
+  "activity.deal.refundingBody":
+    "The swap could not be finished on {chain}. The money is returning to your wallet, there is nothing to sign.",
+  "activity.deal.refunded": "Returned",
+  "activity.deal.refundedBody":
+    "The swap could not be finished on {chain}, so the money was returned to your wallet. Fees taken at the start are not part of the return.",
+  "activity.deal.partial": "Another token arrived",
+  "activity.deal.partialBody":
+    "The price moved on the way, so you received another token instead of {symbol}. You can swap it again.",
+  "activity.deal.unknown": "We do not know yet how this ended",
+  "activity.deal.unknownBody":
+    "There is no answer yet. Please do not repeat the swap: you could pay twice.",
+  "activity.deal.failed": "The swap failed",
+  "activity.deal.failedBody":
+    "{chain} rejected it, so your {symbol} stayed in your wallet. Only the network fee was spent.",
+  "activity.deal.crossFailed": "The swap did not finish",
+  "activity.deal.crossFailedBody":
+    "Use Copy for support: it has the transaction needed to find the money.",
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Cross-chain route",
@@ -1137,11 +1199,9 @@ export const en = {
   "bridge.statusSubmitted": "Cross-chain swap submitted",
   "bridge.youSent": "You sent",
   "bridge.youReceived": "You received",
-  "bridge.routeType": "Route type",
   "bridge.gasEstimate": "Gas estimate",
   "bridge.estTime": "Est. time",
   "bridge.status": "Status",
-  "bridge.execSupported": "Execution supported",
   "bridge.quoteOnly": "Quote only",
   "bridge.unsupportedRoute": "Unsupported route",
   "bridge.amountTooSmall": "Amount too small",
