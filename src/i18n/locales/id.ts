@@ -564,11 +564,22 @@ export const id: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Rute lintas-chain",
-  "bridge.poweredByLifi":
-    "Rute lintas-chain didukung oleh LI.FI. Ini mungkin memakan waktu lebih lama daripada swap dalam chain yang sama.",
+  "bridge.mayTakeLonger":
+    "Swap ini melintasi jaringan dan bisa memakan beberapa menit.",
+  "bridge.noTonAddress":
+    "Akun ini tidak punya alamat TON. Gunakan akun yang dibuat dari frasa pemulihan.",
+  "bridge.noBitcoinAddress":
+    "Akun ini tidak punya alamat Bitcoin.",
+  "bridge.keepForFees":
+    "Sisakan setidaknya {amount} {symbol} untuk biaya jaringan.",
+  "bridge.sendUncertain":
+    "Kami tidak bisa memastikan apakah transfer terkirim. Periksa saldo dan transaksi terbaru sebelum mencoba lagi.",
+  "bridge.refunded":
+    "Swap tidak berhasil. Penyedia mengembalikan koin Anda, dikurangi biaya jaringan.",
   "bridge.viewSourceTransaction": "Lihat transaksi sumber",
   "bridge.loadingBalance": "Memuat saldo…",
   "bridge.balanceUnavailable": "Saldo tidak tersedia",
+  "bridge.minimumNow": "Jumlah ini terlalu kecil. Minimum saat ini {amount}.",
   "bridge.noRoute": "Tidak ada rute ditemukan untuk pasangan ini. Coba token, chain, atau jumlah lain.",
   "bridge.routeExpired": "Rute ini kedaluwarsa. Dapatkan penawaran baru dan coba lagi.",
   "bridge.approvalRequired": "Persetujuan token diperlukan.",

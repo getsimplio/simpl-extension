@@ -16,7 +16,8 @@ import { HomePage, type HomeTab } from "./routes/HomePage";
 import type { TransactionHistoryItem } from "../core/transactions/transaction-history.service";
 import { parseBackupStatus, markSkipped, toSecuritySettingsPatch } from "../core/security/backup-status";
 import { openSidePanel } from "./surface-actions";
-import { isTonChainId, isTronChainId } from "../core/networks/chain-registry";
+import { isNativeSwapEnabled } from "../core/config/swap-asset-availability";
+import { useBridgeAssetAllowlist } from "./hooks/useSwapAssetAllowlist";
 import { isWatchOnly } from "../core/accounts/account.types";
 import { isRemoteFeatureEnabled } from "../core/config/feature-gate";
 import { BottomNav, type BottomNavTab } from "./components/BottomNav";
@@ -57,7 +58,7 @@ const ReceivePage = lazy(() => import("./routes/ReceivePage").then((m) => ({ def
 const SwapPage = lazy(() => import("./routes/SwapPage").then((m) => ({ default: m.SwapPage })));
 const ConnectedSitesPage = lazy(() => import("./routes/ConnectedSitesPage"));
 const BridgePage = lazy(() => import("./routes/BridgePage").then((m) => ({ default: m.BridgePage })));
-import { LIFI_TRON_NATIVE_ADDRESS } from "../core/bridge/lifi-bridge.service";
+import { isCrossRouterOnlyChain, nativeSwapToken, usesCrossSwapScreen } from "../core/bridge/cross-quote";
 
 // Minimal simpl-style fallback while a lazy route chunk loads.
 function RouteFallback() {
@@ -280,6 +281,7 @@ export function App() {
   const isFullscreen = surface === "fullscreen";
 
   const [route, setRoute] = useState<PopupRoute>("welcome");
+  const bridgeAllowlist = useBridgeAssetAllowlist();
   const [viewState, setViewState] = useState<PopupViewState | null>(null);
   const [selectedAsset, setSelectedAsset] =
     useState<WalletAssetBalance | null>(null);
@@ -291,7 +293,7 @@ export function App() {
     null,
   );
   // Asset preselected as the cross-chain bridge SOURCE (FROM) when Swap is opened
-  // for a TRON asset — TRON has no same-chain swap, so it goes to BridgePage.
+  // for a TRON, Bitcoin or TON asset (usesCrossSwapScreen).
   const [bridgeFromAsset, setBridgeFromAsset] =
     useState<WalletAssetBalance | null>(null);
   // Asset preselected when Receive is opened from asset details. null when
@@ -427,10 +429,9 @@ export function App() {
   // selected network is aligned to the asset's chain. With no asset (main
   // Swap action) the page keeps its default token pair.
   async function openSwapPage(asset?: WalletAssetBalance) {
-    // TRON has no same-chain swap; its assets are cross-chain BRIDGE SOURCES via
-    // LI.FI. Open the cross-chain BridgePage with the asset preselected as the
-    // FROM token — never the 0x same-chain SwapPage (which 400s for TRON).
-    if (asset && isTronChainId(asset.chainId)) {
+    // TRON, Bitcoin and TON swaps are quoted by the cross router. Open BridgePage
+    // with the asset preselected as the FROM token, never the 0x SwapPage.
+    if (asset && usesCrossSwapScreen(asset.chainId)) {
       setSwapToAsset(null);
       setBridgeFromAsset(asset);
       setRoute("bridge");
@@ -503,7 +504,11 @@ export function App() {
         swapDisabled={
           !viewState.selectedAccount ||
           isWatchOnly(viewState.selectedAccount) ||
-          isTonChainId(viewState.walletState.selectedChainId) ||
+          (isCrossRouterOnlyChain(viewState.walletState.selectedChainId) &&
+            !isNativeSwapEnabled(
+              bridgeAllowlist,
+              viewState.walletState.selectedChainId,
+            )) ||
           !isRemoteFeatureEnabled("swaps")
         }
         onSelect={handleNavSelect}
@@ -636,10 +641,8 @@ export function App() {
             initialFromChainId={fromAsset.chainId}
             initialFromToken={{
               chainId: fromAsset.chainId,
-              // Native TRX uses LI.FI's base58 sentinel; a TRC-20 uses its
-              // contract address (which is LI.FI's identifier).
               address: fromIsNative
-                ? LIFI_TRON_NATIVE_ADDRESS
+                ? nativeSwapToken(fromAsset.chainId).address
                 : (fromAsset.contractAddress as string),
               symbol: fromAsset.symbol,
               name: fromAsset.name,

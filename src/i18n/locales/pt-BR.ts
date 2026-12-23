@@ -573,11 +573,22 @@ export const ptBR: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Rota entre redes",
-  "bridge.poweredByLifi":
-    "Rota entre redes fornecida por LI.FI. Isso pode demorar mais que uma troca na mesma rede.",
+  "bridge.mayTakeLonger":
+    "A troca passa entre redes e pode levar alguns minutos.",
+  "bridge.noTonAddress":
+    "Esta conta não tem endereço TON. Use uma conta criada com uma frase de recuperação.",
+  "bridge.noBitcoinAddress":
+    "Esta conta não tem endereço Bitcoin.",
+  "bridge.keepForFees":
+    "Deixe pelo menos {amount} {symbol} para a taxa de rede.",
+  "bridge.sendUncertain":
+    "Não foi possível confirmar se a transferência foi enviada. Confira seu saldo e as transações recentes antes de tentar de novo.",
+  "bridge.refunded":
+    "A troca não foi concluída. O provedor devolveu suas moedas, menos a taxa de rede.",
   "bridge.viewSourceTransaction": "Ver transação de origem",
   "bridge.loadingBalance": "Carregando saldo…",
   "bridge.balanceUnavailable": "Saldo indisponível",
+  "bridge.minimumNow": "O valor é muito baixo. O mínimo agora é {amount}.",
   "bridge.noRoute": "Nenhuma rota encontrada para este par. Tente outro token, rede ou valor.",
   "bridge.routeExpired": "Esta rota expirou. Obtenha uma nova cotação e tente novamente.",
   "bridge.approvalRequired": "Aprovação do token necessária.",

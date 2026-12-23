@@ -2971,6 +2971,154 @@ export class WalletService {
     return { txId, address };
   }
 
+  // Bitcoin addresses of the selected account (receive + change), for the Swap
+  // screen: balance, refund address and incoming coins. Public data only.
+  async getSelectedBitcoinAddresses(): Promise<BitcoinAccountAddresses> {
+    const walletState = await this.storage.getWalletState();
+    return this.ensureBitcoinAddressesForAccount(
+      walletState,
+      this.getRequiredSelectedAccount(walletState),
+      BITCOIN_MAINNET,
+    );
+  }
+
+  // TON address of the selected account. Throws for accounts that have none
+  // (private-key imports, watch-only).
+  async getSelectedTonWalletAddress(): Promise<string> {
+    const walletState = await this.storage.getWalletState();
+    return this.ensureTonAddressForAccount(
+      walletState,
+      this.getRequiredSelectedAccount(walletState),
+    );
+  }
+
+  // Start a swap that is paid by a plain transfer to the provider's one-time
+  // address (Bitcoin, TON, TRON, native SOL; EVM deposits go through
+  // sendPreparedTransactionForChain). Uses the same send code as the Send screen,
+  // on an explicit network: the selected one need not match. Callers MUST have
+  // checked the address and the amount against the confirmed quote.
+  async sendSelectedSwapDeposit(input: {
+    chainId: number;
+    token: {
+      address: string | null; // null: the network's own coin
+      symbol: string;
+      name: string;
+      decimals: number;
+    };
+    amount: string;
+    amountBaseUnits: string;
+    depositAddress: string;
+    password?: string;
+    /** Called with the hash right before the broadcast (Solana and TON). */
+    onSubmitted?: SendSelectedAssetInput["onSubmitted"];
+  }): Promise<{ hash: string; explorerUrl: string | null; fromAddress: string }> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+
+    if (account.type === "watch") {
+      throw new Error("Watch-only wallet cannot send transactions.");
+    }
+
+    const { chainId, token } = input;
+    const isTron = isTronChainId(chainId);
+    if (token.address !== null && !isTron) {
+      const isTon = isTonChainId(chainId);
+      if (!isTon && !isSolanaChainId(chainId)) {
+        throw new Error("Swapping this token is not supported yet.");
+      }
+      const fromAddress = isTon
+        ? await this.ensureTonAddressForAccount(walletState, account, input.password)
+        : await this.ensureSolanaAddressForAccount(walletState, account, input.password);
+      const sent = await this.sendTokenOnChain({
+        chainId,
+        tokenAddress: token.address,
+        recipient: input.depositAddress,
+        amount: BigInt(input.amountBaseUnits),
+        password: input.password,
+        onSubmitted: input.onSubmitted,
+      });
+      return { ...sent, fromAddress };
+    }
+    const send: SendSelectedAssetInput = {
+      asset: {
+        id: `${token.address ? "trc20" : "native"}:${chainId}:${token.address ?? ""}`,
+        type: token.address ? "trc20" : "native",
+        chainId,
+        chainName: "",
+        name: token.name,
+        symbol: token.symbol,
+        decimals: token.decimals,
+        contractAddress: token.address,
+        balanceRaw: "0",
+        formatted: "0",
+        updatedAt: new Date().toISOString(),
+        isTransferable: true,
+        visible: true,
+      },
+      toAddress: input.depositAddress,
+      amount: input.amount,
+      password: input.password,
+      onSubmitted: input.onSubmitted,
+    };
+
+    if (isTron) {
+      const fromAddress = await this.ensureTronAddressForAccount(
+        walletState,
+        account,
+        input.password,
+      );
+      const result = await sendTronAsset({
+        asset: send.asset,
+        privateKey: await this.getTronPrivateKeyForAccount(account, input.password),
+        fromAddress,
+        toAddress: send.toAddress,
+        amount: send.amount,
+      });
+      return { ...result, fromAddress };
+    }
+
+    // The senders below only read the network from this copy; it is never saved.
+    const onChain: WalletState = { ...walletState, selectedChainId: chainId };
+
+    if (chainId === BITCOIN_MAINNET.chainId) {
+      const addresses = await this.ensureBitcoinAddressesForAccount(
+        walletState,
+        account,
+        BITCOIN_MAINNET,
+        input.password,
+      );
+      // A slow deposit can miss the provider's deadline, so pay the fast rate.
+      const fees = await getBitcoinFeeQuotes(BITCOIN_MAINNET);
+      const result = await this.sendSelectedBitcoinAsset(onChain, account, {
+        ...send,
+        feeRateSatPerVb: fees.fast.satPerVb,
+      });
+      return { ...result, fromAddress: addresses.receive };
+    }
+
+    if (chainId === TON_MAINNET.chainId) {
+      const fromAddress = await this.ensureTonAddressForAccount(
+        walletState,
+        account,
+        input.password,
+      );
+      const result = await this.sendSelectedTonAsset(onChain, account, send);
+      return { ...result, fromAddress };
+    }
+
+    if (chainId === SOLANA_MAINNET.chainId) {
+      const fromAddress = await this.ensureSolanaAddressForAccount(
+        walletState,
+        account,
+        input.password,
+      );
+      const result = await this.sendSelectedSolanaAsset(onChain, account, send);
+      return { ...result, fromAddress };
+    }
+
+    throw new Error("Swapping from this network is not supported yet.");
+  }
+
   private async persistSolanaAddress(
     walletState: WalletState,
     accountId: WalletAccountId,

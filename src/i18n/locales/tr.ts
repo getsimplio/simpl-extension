@@ -569,11 +569,22 @@ export const tr: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Zincirler arası rota",
-  "bridge.poweredByLifi":
-    "Zincirler arası rota LI.FI tarafından sağlanır. Bu, aynı zincir takasından daha uzun sürebilir.",
+  "bridge.mayTakeLonger":
+    "Takas ağlar arasında yapılır ve birkaç dakika sürebilir.",
+  "bridge.noTonAddress":
+    "Bu hesabın TON adresi yok. Kurtarma ifadesiyle oluşturulmuş bir hesap kullanın.",
+  "bridge.noBitcoinAddress":
+    "Bu hesabın Bitcoin adresi yok.",
+  "bridge.keepForFees":
+    "Ağ ücreti için en az {amount} {symbol} bırakın.",
+  "bridge.sendUncertain":
+    "Transferin gönderilip gönderilmediğini doğrulayamadık. Yeniden denemeden önce bakiyenizi ve son işlemlerinizi kontrol edin.",
+  "bridge.refunded":
+    "Takas tamamlanmadı. Sağlayıcı, ağ ücreti düşüldükten sonra varlığınızı iade etti.",
   "bridge.viewSourceTransaction": "Kaynak işlemi görüntüle",
   "bridge.loadingBalance": "Bakiye yükleniyor…",
   "bridge.balanceUnavailable": "Bakiye mevcut değil",
+  "bridge.minimumNow": "Bu tutar çok küçük. Şu anki en düşük tutar {amount}.",
   "bridge.noRoute": "Bu çift için rota bulunamadı. Başka bir token, zincir veya tutar deneyin.",
   "bridge.routeExpired": "Bu rotanın süresi doldu. Yeni bir teklif alıp tekrar deneyin.",
   "bridge.approvalRequired": "Token onayı gerekli.",

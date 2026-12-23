@@ -69,6 +69,13 @@ import {
   isTonChainId,
   SOLANA_DEVNET_CHAIN_ID,
 } from "../../core/networks/chain-registry";
+import {
+  canSendDeposit,
+  isCrossRouterOnlyChain,
+  usesCrossSwapScreen,
+} from "../../core/bridge/cross-quote";
+import { isNativeSwapEnabled, isSwapAssetAllowed } from "../../core/config/swap-asset-availability";
+import { useBridgeAssetAllowlist } from "../hooks/useSwapAssetAllowlist";
 import { SelectNetworkPage } from "../components/SelectNetworkPage";
 import { getRequiredSolanaConfigByChainId } from "../../chains/solana/solana.config";
 import { loadSplTokenMetadata } from "../../chains/solana/solana.tokens";
@@ -596,6 +603,7 @@ export function HomePage(props: HomePageProps) {
   // re-renders continuously (balances/prices), so a landed config applies.
   const remoteSwapsEnabled = isRemoteFeatureEnabled("swaps");
   const remoteBridgeEnabled = isRemoteFeatureEnabled("bridge");
+  const bridgeAllowlist = useBridgeAssetAllowlist();
 
   // Seed-backup reminder banner state. Reads the persisted backup status; the
   // banner shows for a non-watch wallet whose recovery phrase still needs backup
@@ -1665,16 +1673,26 @@ export function HomePage(props: HomePageProps) {
     // swap.
     const swapFamily = getChainFamily(asset.chainId);
     const swapSupportedFamily = swapFamily === "evm" || swapFamily === "solana";
-    // TRON has no SAME-chain swap, but TRON assets ARE usable as a CROSS-CHAIN
-    // bridge SOURCE via LI.FI (BridgePage). Expose the Swap action for them too —
-    // App routes a TRON Swap to the cross-chain bridge, never the 0x same-chain
-    // flow (which would 400 for TRON).
-    const isBridgeSource = isTronChainId(asset.chainId);
-    // TON has no same-chain swap and no bridge route.
+    // TRON, Bitcoin and TON swaps go through the cross router (App opens
+    // BridgePage for them), never the 0x flow.
+    const isBridgeSource = usesCrossSwapScreen(asset.chainId);
     const isTon = isTonChainId(asset.chainId);
+    // Bitcoin and TON depend on one provider, so they wait for the published
+    // config to turn them on. Of the jettons only those the wallet can send.
+    const routerOnly = isCrossRouterOnlyChain(asset.chainId);
+    const routerSwapReady =
+      isNativeSwapEnabled(bridgeAllowlist, asset.chainId) &&
+      (isNative ||
+        (!!asset.contractAddress &&
+          canSendDeposit(asset.chainId, asset.contractAddress) &&
+          isSwapAssetAllowed(bridgeAllowlist, {
+            chainId: asset.chainId,
+            address: asset.contractAddress,
+            isNative: false,
+          })));
     const swapAvailable =
       !isTestnetAsset &&
-      !isTon &&
+      (!routerOnly || routerSwapReady) &&
       (isNative || swapSupportedFamily || isBridgeSource);
     const showSwapUnavailableNote =
       !isNative &&
@@ -2464,7 +2482,8 @@ export function HomePage(props: HomePageProps) {
               <span className="a-lbl">{t("home.receive")}</span>
             </button>
 
-            {!isTonChainId(selectedChainId) ? (
+            {!isCrossRouterOnlyChain(selectedChainId) ||
+            isNativeSwapEnabled(bridgeAllowlist, selectedChainId) ? (
               <button
                 className="action"
                 type="button"

@@ -568,11 +568,22 @@ export const ru: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Межсетевой маршрут",
-  "bridge.poweredByLifi":
-    "Межсетевой маршрут на базе LI.FI. Это может занять больше времени, чем обмен внутри одной сети.",
+  "bridge.mayTakeLonger":
+    "Обмен идёт между сетями и может занять несколько минут.",
+  "bridge.noTonAddress":
+    "У этого аккаунта нет адреса TON. Используйте аккаунт из фразы восстановления.",
+  "bridge.noBitcoinAddress":
+    "У этого аккаунта нет адреса Bitcoin.",
+  "bridge.keepForFees":
+    "Оставьте не меньше {amount} {symbol} на комиссию сети.",
+  "bridge.sendUncertain":
+    "Не удалось проверить, ушёл ли перевод. Прежде чем пробовать снова, проверьте баланс и последние транзакции.",
+  "bridge.refunded":
+    "Обмен не состоялся. Провайдер вернул монеты за вычетом комиссии сети.",
   "bridge.viewSourceTransaction": "Посмотреть исходную транзакцию",
   "bridge.loadingBalance": "Загрузка баланса…",
   "bridge.balanceUnavailable": "Баланс недоступен",
+  "bridge.minimumNow": "Слишком маленькая сумма. Сейчас минимум {amount}.",
   "bridge.noRoute": "Для этой пары маршрут не найден. Попробуйте другой токен, сеть или сумму.",
   "bridge.routeExpired": "Этот маршрут устарел. Получите новую котировку и попробуйте снова.",
   "bridge.approvalRequired": "Требуется разрешение на токен.",

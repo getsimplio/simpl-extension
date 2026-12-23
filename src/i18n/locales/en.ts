@@ -574,11 +574,22 @@ export const en = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Cross-chain route",
-  "bridge.poweredByLifi":
-    "Cross-chain route powered by LI.FI. This may take longer than a same-chain swap.",
+  "bridge.mayTakeLonger":
+    "This can take a few minutes: the swap crosses networks.",
+  "bridge.noTonAddress":
+    "This account has no TON address. Use an account created from a recovery phrase.",
+  "bridge.noBitcoinAddress":
+    "This account has no Bitcoin address.",
+  "bridge.keepForFees":
+    "Keep at least {amount} {symbol} for the network fee.",
+  "bridge.sendUncertain":
+    "We couldn't confirm that the transfer was sent. Check your balance and recent transactions before trying again.",
+  "bridge.refunded":
+    "The swap didn't go through. The provider returned your coins, minus the network fee.",
   "bridge.viewSourceTransaction": "View source transaction",
   "bridge.loadingBalance": "Loading balance…",
   "bridge.balanceUnavailable": "Balance unavailable",
+  "bridge.minimumNow": "This amount is too small. The smallest right now is {amount}.",
   "bridge.noRoute": "No route found for this pair. Try another token, chain, or amount.",
   "bridge.routeExpired": "This route expired. Get a fresh quote and try again.",
   "bridge.approvalRequired": "Token approval required.",

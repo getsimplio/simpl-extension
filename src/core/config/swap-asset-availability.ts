@@ -139,6 +139,18 @@ export function buildBridgeAllowlist(
   return buildTradeAllowlist(config, "bridge");
 }
 
+/**
+ * The published config offers this network's own coin for swaps. Unlike
+ * isSwapAssetAllowed it needs an explicit yes: a network that waits for its
+ * provider stays off when the config is unavailable.
+ */
+export function isNativeSwapEnabled(
+  allowlist: SwapAssetAllowlist,
+  chainId: number,
+): boolean {
+  return allowlist?.get(toConfigChainId(chainId))?.native === true;
+}
+
 /** Whether the candidate may appear in trade token lists under this allowlist. */
 export function isSwapAssetAllowed(
   allowlist: SwapAssetAllowlist,

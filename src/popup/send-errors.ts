@@ -36,6 +36,11 @@ const KEY_BY_CODE: Record<string, TranslationKey> = {
   TON_JETTON_FETCH_FAILED: "send.err.network",
 };
 
+export function hasSendErrorMessage(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" && code in KEY_BY_CODE;
+}
+
 export function getSendErrorMessage(
   error: unknown,
   t: (key: TranslationKey) => string,
