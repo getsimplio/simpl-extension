@@ -92,11 +92,14 @@
     }
   });
 
+  // "solana_*" methods are tagged so the background sends them to the Solana
+  // handler; everything else on this provider is EVM.
   function sendRpcRequest(method: string, params: unknown[]): Promise<unknown> {
+    const namespace = String(method).indexOf("solana_") === 0 ? "solana" : undefined;
     return new Promise((resolve, reject) => {
       const id = nextId();
       pending.set(id, { resolve, reject });
-      window.postMessage({ type: SIMPL_REQ, id, method, params }, "*");
+      window.postMessage({ type: SIMPL_REQ, id, method, params, namespace }, "*");
     });
   }
 
@@ -320,13 +323,159 @@
   // Hydrate on load so an already-connected dApp detects SIMPL immediately.
   hydrateTron();
 
+  // ─────────────────── Solana Wallet Standard ─────────────────────────────────
+  // Solana sites find wallets through the Wallet Standard registration events,
+  // not through window.simpl. This wallet connects and signs; the site itself
+  // broadcasts. Every signature opens its own approval window.
+  type SolanaAccount = {
+    address: string;
+    publicKey: Uint8Array;
+    chains: readonly string[];
+    features: readonly string[];
+  };
+  const SOLANA_CHAINS = ["solana:mainnet"] as const;
+  const SOLANA_FEATURES = ["solana:signTransaction"] as const;
+
+  let solanaAccounts: readonly SolanaAccount[] = [];
+  const solanaListeners = new Set<(change: { accounts: readonly SolanaAccount[] }) => void>();
+
+  function base58ToBytes(text: string): Uint8Array {
+    const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    const bytes: number[] = [];
+    for (const char of text) {
+      let carry = alphabet.indexOf(char);
+      if (carry < 0) throw new Error("Invalid Solana address.");
+      for (let i = 0; i < bytes.length; i += 1) {
+        carry += bytes[i] * 58;
+        bytes[i] = carry & 0xff;
+        carry >>= 8;
+      }
+      while (carry > 0) {
+        bytes.push(carry & 0xff);
+        carry >>= 8;
+      }
+    }
+    for (const char of text) {
+      if (char !== "1") break;
+      bytes.push(0);
+    }
+    return Uint8Array.from(bytes.reverse());
+  }
+
+  function setSolanaAccounts(addresses: unknown): readonly SolanaAccount[] {
+    const next = Array.isArray(addresses)
+      ? addresses.filter((a): a is string => typeof a === "string")
+      : [];
+    const unchanged =
+      next.length === solanaAccounts.length &&
+      next.every((address, i) => solanaAccounts[i].address === address);
+    if (unchanged) return solanaAccounts;
+
+    solanaAccounts = Object.freeze(
+      next.map((address) =>
+        Object.freeze({
+          address,
+          publicKey: base58ToBytes(address),
+          chains: SOLANA_CHAINS,
+          features: SOLANA_FEATURES,
+        }),
+      ),
+    );
+    solanaListeners.forEach((listener) => {
+      try {
+        listener({ accounts: solanaAccounts });
+      } catch {
+        // Keep other listeners running.
+      }
+    });
+    return solanaAccounts;
+  }
+
+  async function signSolanaTransactions(
+    ...inputs: { transaction: Uint8Array; account: { address: string }; chain?: string }[]
+  ): Promise<{ signedTransaction: Uint8Array }[]> {
+    // Refuse the whole batch before the first window opens.
+    for (const input of inputs) {
+      if (!solanaAccounts.some((a) => a.address === input.account.address)) {
+        throw new Error("This Solana account is not connected.");
+      }
+      if (input.chain && input.chain !== "solana:mainnet") {
+        throw new Error("SIMPL signs Solana mainnet transactions only.");
+      }
+    }
+    const outputs: { signedTransaction: Uint8Array }[] = [];
+    // One at a time: each transaction gets its own approval window.
+    for (const input of inputs) {
+      let binary = "";
+      input.transaction.forEach((byte) => {
+        binary += String.fromCharCode(byte);
+      });
+      const signed = String(await sendRpcRequest("solana_signTransaction", [btoa(binary)]));
+      outputs.push({
+        signedTransaction: Uint8Array.from(atob(signed), (char) => char.charCodeAt(0)),
+      });
+    }
+    return outputs;
+  }
+
   // EIP-6963: announce for multi-wallet dApps.
   const eip6963Info = {
     uuid: "b1a4c8d2-3f5e-4a7b-9c0d-1e2f3a4b5c6d",
     name: "SIMPL Wallet",
-    icon: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHJ4PSI4IiBmaWxsPSIjMTExMTExIi8+PHRleHQgeD0iMTYiIHk9IjIxIiB0ZXh0LUFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9IjE0IiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0ic3lzdGVtLXVpLCBzYW5zLXNlcmlmIiBmaWxsPSJ3aGl0ZSI+UzwvdGV4dD48L3N2Zz4=",
+    icon: "data:image/png;base64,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",
     rdns: "com.simplwallet",
   };
+
+  const solanaWallet = Object.freeze({
+    version: "1.0.0",
+    name: "SIMPL",
+    icon: eip6963Info.icon,
+    chains: SOLANA_CHAINS,
+    get accounts() {
+      return solanaAccounts;
+    },
+    features: Object.freeze({
+      "standard:connect": {
+        version: "1.0.0",
+        connect: async (input?: { silent?: boolean }) => ({
+          accounts: setSolanaAccounts(
+            await sendRpcRequest(input?.silent ? "solana_accounts" : "solana_requestAccounts", []),
+          ),
+        }),
+      },
+      "standard:disconnect": {
+        version: "1.0.0",
+        disconnect: async () => {
+          setSolanaAccounts([]);
+        },
+      },
+      "standard:events": {
+        version: "1.0.0",
+        on: (event: string, listener: (change: { accounts: readonly SolanaAccount[] }) => void) => {
+          if (event !== "change") return () => {};
+          solanaListeners.add(listener);
+          return () => {
+            solanaListeners.delete(listener);
+          };
+        },
+      },
+      "solana:signTransaction": {
+        version: "1.0.0",
+        supportedTransactionVersions: ["legacy", 0],
+        signTransaction: signSolanaTransactions,
+      },
+    }),
+  });
+
+  const registerSolanaWallet = (api: { register: (wallet: unknown) => void }) => {
+    api.register(solanaWallet);
+  };
+  window.addEventListener("wallet-standard:app-ready", (event) => {
+    registerSolanaWallet((event as CustomEvent).detail);
+  });
+  window.dispatchEvent(
+    new CustomEvent("wallet-standard:register-wallet", { detail: registerSolanaWallet }),
+  );
 
   function announce(): void {
     window.dispatchEvent(

@@ -7,9 +7,9 @@ validators live in `src/core/network/endpoint-inventory.ts`
 > **Status:** simpl does **not** ship a user-facing "add custom network / RPC"
 > feature today — the default RPC URLs in `chain-registry.ts` are fixed. This
 > document + the validators are the contract a future add-network UI must follow
-> before it persists or uses any custom RPC. `optional_host_permissions:
-> ["https://*/*"]` is already declared so that UI can request a specific host at
-> runtime without a broad default grant.
+> before it persists or uses any custom RPC. Declare
+> `optional_host_permissions` together with that UI, not before: the store forbids
+> asking for access that no shipped feature uses.
 
 ## What counts as a custom RPC
 

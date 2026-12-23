@@ -52,6 +52,23 @@ A permission is **active** when it is not `revokedAt` and not past `expiresAt`.
    approval (the active account/chain is wallet-global). On approve, the account/
    chain is added to the site's permission.
 
+## Solana flow
+
+Sites find the wallet through the Wallet Standard (`solana:signTransaction`) or call
+`solana_*` on `window.simpl`.
+
+1. Solana access is its own grant. An EVM or TRON connection does not expose the Solana
+   address, and a Solana-only site gets no EVM or TRON account.
+2. `solana_requestAccounts` → connect approval; `solana_accounts` → the granted address or `[]`.
+3. `solana_signTransaction` → active grant for the selected address. Unreadable bytes and
+   transactions this account does not sign are refused before any window opens.
+4. The window shows the balance changes from a network simulation
+   (`src/chains/solana/solana.preview.ts`). If the amounts are unknown, the transaction would
+   fail, or it hands over control (delegate, owner, stake authority, no expiry), signing
+   needs an extra tick.
+5. The signature is tied to the address shown. The wallet returns the signed transaction and
+   never broadcasts it. Message signing is not supported yet.
+
 ## WalletConnect flow
 
 1. Session proposals are explicit-approval (never auto-approved — see

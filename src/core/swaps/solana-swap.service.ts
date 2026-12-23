@@ -17,9 +17,11 @@ import { normalizeApiErrorBody } from "../api/api-error";
 // the whole extension shares one base URL convention. No direct Jupiter URL is
 // ever used here.
 function resolveApiBaseUrl(): string {
+  // `import.meta.env` is undefined when the check scripts run this under tsx.
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
   const candidate =
-    (import.meta.env.VITE_SIMPL_API_URL as string | undefined) ??
-    (import.meta.env.VITE_SIMPL_SWAP_PROXY_URL as string | undefined) ??
+    env?.VITE_SIMPL_API_URL ??
+    env?.VITE_SIMPL_SWAP_PROXY_URL ??
     "https://api.getsimpl.io";
   const trimmed = (candidate ?? "").trim().replace(/\/+$/u, "");
   return trimmed || "https://api.getsimpl.io";

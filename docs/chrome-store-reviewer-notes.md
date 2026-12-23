@@ -8,7 +8,7 @@ multi-chain crypto wallet browser extension (MV3).
 Create/import a wallet (recovery phrase or private key), manage accounts and
 balances across Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON and TON (plus
 Sepolia / Bitcoin Testnet / Solana Devnet), send/receive, swap (same-chain) and
-bridge (cross-chain), and connect to dApps via an injected provider and
+between networks, and connect to dApps via an injected provider and
 WalletConnect — with an explicit approval popup for every connection, signature
 and transaction.
 
@@ -29,7 +29,7 @@ and transaction.
 ## Why a content script on all http/https pages
 
 The content scripts (`assets/inpage.js` + `assets/content.js`) inject the wallet
-provider (`window.ethereum` / `window.tron`) so dApps on any site the user
+provider (`window.ethereum` / `window.tron`, and the Solana Wallet Standard) so dApps on any site the user
 chooses can request a connection — the same model as every mainstream wallet.
 The content script only bridges provider requests between the page and the
 background worker; it does **not** read arbitrary page content for analytics.

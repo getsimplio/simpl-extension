@@ -10,7 +10,9 @@ import {
   TRON_MAINNET_CHAIN_ID,
   BITCOIN_MAINNET_CHAIN_ID,
   BITCOIN_TESTNET_CHAIN_ID,
+  SOLANA_MAINNET_CHAIN_ID,
 } from "../core/networks/chain-registry";
+import { previewSolanaTransaction, readSolanaTransaction } from "../chains/solana/solana.preview";
 import type { WalletAccount } from "../core/accounts/account.types";
 import {
   migrateConnectedSites,
@@ -22,6 +24,9 @@ import {
   getPermittedAddresses,
   withSelectedAccountFirst,
   grantConnectedSitePermission,
+  grantInjectedNamespace,
+  hasSolanaPermission,
+  isSolanaOnlyPermission,
   touchConnectedSitePermission,
   appendAuditEvent,
   AUDIT_LOG_KEY,
@@ -43,6 +48,7 @@ const DEFAULT_EVM_METHODS = [
   "wallet_switchEthereumChain",
 ];
 const DEFAULT_TRON_METHODS = ["tron_accounts", "tron_sign", "tron_signMessage", "tron_sendTransaction"];
+const DEFAULT_SOLANA_METHODS = ["solana_accounts", "solana_signTransaction"];
 
 // ── Connected-site permission storage layer (see core/permissions) ───────────
 
@@ -93,9 +99,10 @@ async function grantInjectedEvmPermission(
     label: getChainById(id)?.name,
   }));
   await writePermissions(
-    grantConnectedSitePermission(
+    grantInjectedNamespace(
       perms,
-      { origin, source: "injected", accounts, chains, methods: DEFAULT_EVM_METHODS },
+      "eip155",
+      { origin, accounts, chains, methods: DEFAULT_EVM_METHODS },
       new Date().toISOString(),
     ),
   );
@@ -164,6 +171,25 @@ type SimpleRuntimeMessage = {
 
 let walletConnectApprovalWindowId: number | null = null;
 
+// Chrome refuses a window that would be mostly off screen, for example when the
+// browser sits across two monitors. The position is a nicety, the request is not:
+// fall back to Chrome's own placement.
+async function createApprovalWindow(
+  options: { url: string; width: number; height: number },
+  left: number | undefined,
+  top: number | undefined,
+) {
+  const base = { ...options, type: "popup" as const, focused: true };
+  if (typeof left === "number" && typeof top === "number") {
+    try {
+      return await chrome.windows.create({ ...base, left, top });
+    } catch {
+      // Fall through.
+    }
+  }
+  return chrome.windows.create(base);
+}
+
 async function openWalletConnectApprovalWindow() {
   const url = chrome.runtime.getURL("walletconnect-approval.html?surface=approval");
 
@@ -191,15 +217,11 @@ async function openWalletConnectApprovalWindow() {
     console.warn("Failed to calculate WalletConnect approval window position:", error);
   }
 
-  const createdWindow = await chrome.windows.create({
-    url,
-    type: "popup",
-    width: popupWidth,
-    height: popupHeight,
-    focused: true,
-    ...(typeof left === "number" ? { left } : {}),
-    ...(typeof top === "number" ? { top } : {}),
-  });
+  const createdWindow = await createApprovalWindow(
+    { url, width: popupWidth, height: popupHeight },
+    left,
+    top,
+  );
 
   // Track the window so closing it without acting cleans up pending WC state.
   walletConnectApprovalWindowId = createdWindow?.id ?? null;
@@ -596,9 +618,11 @@ type DappPendingApproval = {
     | "switch_account"
     | "transaction"
     | "tron_connect"
-    | "tron_sign";
-  // "tron" for TRON-namespace requests, "evm" (default) otherwise.
-  namespace?: "evm" | "tron";
+    | "tron_sign"
+    | "solana_connect"
+    | "solana_sign";
+  // "tron" / "solana" for those namespaces' requests, "evm" (default) otherwise.
+  namespace?: "evm" | "tron" | "solana";
   signingParams?: { method: string; params: unknown[] };
   switchChainId?: number;
   // Target account for an explicit-approval simpl_switchAccount request.
@@ -616,6 +640,10 @@ type DappPendingApproval = {
   tronAddress?: string;
   tronAddressHex?: string;
   tronTransaction?: unknown;
+  // Solana connect/sign context: the base58 address the request was made for and
+  // the unsigned base64 transaction.
+  solanaAddress?: string;
+  solanaTransactionBase64?: string;
   resolve: (result: unknown) => void;
   reject: (error: { code: number; message: string }) => void;
 };
@@ -625,6 +653,20 @@ const TRON_CHAIN_ID_HEX = `0x${TRON_MAINNET_CHAIN_ID.toString(16)}`;
 
 const pendingDappApprovals = new Map<string, DappPendingApproval>();
 let dappApprovalWindowId: number | null = null;
+// The request that window shows.
+let dappApprovalWindowRequestId: string | null = null;
+
+// Close the window an answered request was shown in. The site can send its next
+// request at once, and that one may already have a window of its own.
+async function closeDappApprovalWindow(windowId: number | null): Promise<void> {
+  if (windowId === null) return;
+  if (dappApprovalWindowId === windowId) dappApprovalWindowId = null;
+  try {
+    await chrome.windows.remove(windowId);
+  } catch {
+    // Already closed.
+  }
+}
 
 // Reject all pending dApp approvals — called when the approval window is closed.
 function rejectAllPendingDappApprovals(): void {
@@ -664,7 +706,12 @@ async function openDappApprovalWindow(approvalId: string): Promise<void> {
   }
 
   // If there's already an open dApp approval window, focus it instead of opening a new one.
-  if (dappApprovalWindowId !== null) {
+  // A window whose request was just answered is about to close, so it can't be reused.
+  if (
+    dappApprovalWindowId !== null &&
+    dappApprovalWindowRequestId !== null &&
+    pendingDappApprovals.has(dappApprovalWindowRequestId)
+  ) {
     try {
       await chrome.windows.update(dappApprovalWindowId, { focused: true });
       return;
@@ -673,23 +720,28 @@ async function openDappApprovalWindow(approvalId: string): Promise<void> {
     }
   }
 
-  const created = await chrome.windows.create({
-    url,
-    type: "popup",
-    width: popupWidth,
-    height: popupHeight,
-    focused: true,
-    ...(typeof left === "number" ? { left } : {}),
-    ...(typeof top === "number" ? { top } : {}),
-  });
+  let created: Awaited<ReturnType<typeof createApprovalWindow>>;
+  try {
+    created = await createApprovalWindow(
+      { url, width: popupWidth, height: popupHeight },
+      left,
+      top,
+    );
+  } catch (error) {
+    // Nobody can answer a request without a window, so don't leave it pending.
+    pendingDappApprovals.delete(approvalId);
+    throw error;
+  }
 
   dappApprovalWindowId = created?.id ?? null;
+  dappApprovalWindowRequestId = approvalId;
 }
 
 // True when the origin has an active (not revoked / not expired) permission.
 // Presence-only guard — method/account/chain scoping is enforced per method.
 async function getDappConnectionForOrigin(origin: string): Promise<boolean> {
-  return (await getActiveOriginPermission(origin)) !== null;
+  const perm = await getActiveOriginPermission(origin);
+  return perm !== null && !isSolanaOnlyPermission(perm);
 }
 
 // Grant/refresh a connected-site permission on connect approval. EVM grants the
@@ -697,11 +749,31 @@ async function getDappConnectionForOrigin(origin: string): Promise<boolean> {
 // TRON chain. Each signing/send action still requires its own approval.
 async function saveDappConnection(
   origin: string,
-  type: "evm" | "tron" = "evm",
+  type: "evm" | "tron" | "solana" = "evm",
   account?: { id: string; address: string },
 ): Promise<void> {
   const perms = await readPermissions();
   const now = new Date().toISOString();
+
+  if (type === "solana") {
+    if (!account) return;
+    await writePermissions(
+      grantInjectedNamespace(
+        perms,
+        "solana",
+        {
+          origin,
+          accounts: [{ accountId: account.id, address: account.address, type: "solana" }],
+          chains: [
+            { namespace: "solana", chainId: String(SOLANA_MAINNET_CHAIN_ID), label: "Solana" },
+          ],
+          methods: DEFAULT_SOLANA_METHODS,
+        },
+        now,
+      ),
+    );
+    return;
+  }
 
   if (type === "tron") {
     const accounts: ConnectedSiteAccount[] = account
@@ -711,9 +783,10 @@ async function saveDappConnection(
       { namespace: "tron", chainId: String(TRON_MAINNET_CHAIN_ID), label: "TRON Mainnet" },
     ];
     await writePermissions(
-      grantConnectedSitePermission(
+      grantInjectedNamespace(
         perms,
-        { origin, source: "injected", accounts, chains, methods: DEFAULT_TRON_METHODS },
+        "tron",
+        { origin, accounts, chains, methods: DEFAULT_TRON_METHODS },
         now,
       ),
     );
@@ -915,7 +988,7 @@ async function broadcastProviderEvent(
       continue;
     }
     const perm = findByOrigin(perms, origin);
-    if (!perm || !isPermissionActive(perm, now)) continue;
+    if (!perm || !isPermissionActive(perm, now) || isSolanaOnlyPermission(perm)) continue;
     chrome.tabs
       .sendMessage(tab.id, { type: "SIMPL_PROVIDER_EVENT", event, data, namespace })
       .catch(() => {});
@@ -1596,8 +1669,132 @@ async function handleTronDappRequest(
   }
 }
 
-// Route dApp RPC requests from content scripts. TRON-namespace requests go to
-// the TRON-specific handler; everything else uses the EVM handler.
+// =============================================================
+//  Solana requests on window.simpl
+//  A site needs its own Solana approval: being connected for EVM
+//  or TRON is not enough to see the Solana address or to ask for
+//  a signature. Transactions are signed and handed back, never
+//  broadcast from here.
+// =============================================================
+async function handleSolanaDappRequest(
+  message: { method: string; params: unknown[]; origin: string },
+  sendResponse: (response: unknown) => void,
+): Promise<void> {
+  const { method, origin } = message;
+  const fail = (code: number, text: string) =>
+    sendResponse({ ok: false, error: { code, message: text } });
+  const newApprovalId = () =>
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+  try {
+    const [perm, info] = await Promise.all([
+      getActiveOriginPermission(origin),
+      walletService.getSelectedSolanaAccountInfo().catch(() => null),
+    ]);
+    const address = info?.base58 ?? null;
+
+    switch (method) {
+      // Silent: the address if this site was granted it, else [].
+      case "solana_accounts": {
+        const granted = perm && address && hasSolanaPermission(perm, method, address);
+        sendResponse({ ok: true, result: granted ? [address] : [] });
+        return;
+      }
+
+      case "solana_requestAccounts": {
+        if (!info) {
+          fail(4900, "This account does not support Solana.");
+          return;
+        }
+        if (perm && address && hasSolanaPermission(perm, "solana_accounts", address)) {
+          sendResponse({ ok: true, result: [address] });
+          return;
+        }
+        for (const existing of pendingDappApprovals.values()) {
+          if (existing.origin === origin && existing.kind === "solana_connect") {
+            fail(-32002, "A connection request is already pending. Open SIMPL to continue.");
+            return;
+          }
+        }
+        const approvalId = newApprovalId();
+        pendingDappApprovals.set(approvalId, {
+          id: approvalId,
+          origin,
+          kind: "solana_connect",
+          namespace: "solana",
+          // Without an address yet, the window asks for the password to derive it.
+          ...(address ? { solanaAddress: address } : {}),
+          resolve: (result) => sendResponse({ ok: true, result }),
+          reject: (error) => sendResponse({ ok: false, error }),
+        });
+        await openDappApprovalWindow(approvalId);
+        return;
+      }
+
+      case "solana_signTransaction": {
+        if (!perm || !address || !hasSolanaPermission(perm, method, address)) {
+          void auditLog({ type: "method_rejected", at: new Date().toISOString(), origin, method });
+          fail(4100, "This site has no Solana access. Call solana_requestAccounts first.");
+          return;
+        }
+        const transaction = message.params[0];
+        if (typeof transaction !== "string" || transaction.length === 0) {
+          fail(-32602, "Invalid Solana transaction (expected a base64 string).");
+          return;
+        }
+        // Unreadable bytes, or a transaction this account does not sign, never
+        // reach the approval window.
+        try {
+          readSolanaTransaction(transaction, address);
+        } catch (err) {
+          fail(-32602, getErrorMessage(err));
+          return;
+        }
+        const approvalId = newApprovalId();
+        pendingDappApprovals.set(approvalId, {
+          id: approvalId,
+          origin,
+          kind: "solana_sign",
+          namespace: "solana",
+          solanaAddress: address,
+          solanaTransactionBase64: transaction,
+          resolve: (result) => sendResponse({ ok: true, result }),
+          reject: (error) => sendResponse({ ok: false, error }),
+        });
+        await openDappApprovalWindow(approvalId);
+        return;
+      }
+
+      default: {
+        fail(4200, `Method not supported: ${method}`);
+        return;
+      }
+    }
+  } catch (err) {
+    fail(-32603, getErrorMessage(err));
+  }
+}
+
+// The approval window asks for the balance changes separately, so it opens at
+// once and fills them in when the network answers.
+chrome.runtime.onMessage.addListener(
+  (message: any, _sender, sendResponse: (response: unknown) => void) => {
+    if (message?.type !== "SIMPL_DAPP_SOLANA_PREVIEW") return false;
+
+    const pending = pendingDappApprovals.get(message.id as string);
+    if (!pending?.solanaTransactionBase64 || !pending.solanaAddress) {
+      sendResponse({ ok: false, error: "Approval not found." });
+      return true;
+    }
+    void previewSolanaTransaction(pending.solanaTransactionBase64, pending.solanaAddress)
+      .then((preview) => sendResponse({ ok: true, preview }))
+      .catch((err) => sendResponse({ ok: false, error: getErrorMessage(err) }));
+    return true;
+  },
+);
+
+// Route dApp RPC requests from content scripts. TRON- and Solana-namespace
+// requests go to their own handlers; everything else uses the EVM handler.
 chrome.runtime.onMessage.addListener(
   (message: any, sender, sendResponse: (response: unknown) => void) => {
     if (message?.type !== "SIMPL_DAPP_REQUEST") return false;
@@ -1610,6 +1807,12 @@ chrome.runtime.onMessage.addListener(
 
     if (message.namespace === "tron") {
       void handleTronDappRequest(request, sendResponse);
+    } else if (message.namespace === "solana") {
+      // The browser's own record of the sender, not the origin in the message.
+      void handleSolanaDappRequest(
+        { ...request, origin: sender.origin ?? request.origin },
+        sendResponse,
+      );
     } else {
       void handleDappRequest(request, sendResponse);
     }
@@ -1698,6 +1901,9 @@ chrome.runtime.onMessage.addListener(
                     : {}),
                 }
               : {}),
+            ...(pending.namespace === "solana"
+              ? { address: pending.solanaAddress ?? null, network: "Solana" }
+              : {}),
           },
         });
       })
@@ -1723,6 +1929,7 @@ chrome.runtime.onMessage.addListener(
     }
 
     const password = typeof message.password === "string" ? message.password : undefined;
+    const windowId = dappApprovalWindowId;
 
     void walletService
       .bootstrap()
@@ -1766,6 +1973,25 @@ chrome.runtime.onMessage.addListener(
           pendingDappApprovals.delete(id);
           void auditLog({ type: "method_approved", at: new Date().toISOString(), origin: pending.origin, method: "tron_sign" });
           pending.resolve(signed);
+        } else if (pending.kind === "solana_connect") {
+          const solanaAddress =
+            pending.solanaAddress ?? (await walletService.deriveSelectedSolanaAddress(password));
+          pendingDappApprovals.delete(id);
+          await saveDappConnection(pending.origin, "solana", {
+            id: solanaAddress,
+            address: solanaAddress,
+          });
+          void auditLog({ type: "site_connected", at: new Date().toISOString(), origin: pending.origin, detail: "Solana" });
+          pending.resolve([solanaAddress]);
+        } else if (pending.kind === "solana_sign") {
+          const { signedTransaction } = await walletService.signSolanaDappTransaction({
+            transactionBase64: pending.solanaTransactionBase64 ?? "",
+            expectedAddress: pending.solanaAddress ?? "",
+            password,
+          });
+          pendingDappApprovals.delete(id);
+          void auditLog({ type: "method_approved", at: new Date().toISOString(), origin: pending.origin, method: "solana_signTransaction" });
+          pending.resolve(signedTransaction);
         } else if (pending.kind === "personal_sign") {
           const result = await walletService.signSelectedPersonalMessage({
             params: pending.signingParams?.params ?? [],
@@ -1881,15 +2107,12 @@ chrome.runtime.onMessage.addListener(
         sendResponse({ ok: true });
 
         // Close the approval window.
-        if (dappApprovalWindowId !== null) {
-          try { await chrome.windows.remove(dappApprovalWindowId); } catch { /* already closed */ }
-          dappApprovalWindowId = null;
-        }
+        await closeDappApprovalWindow(windowId);
       })
       .catch((err) => {
         // connect, tron_connect and switch_chain have no retry — reject and clean
-        // up immediately. personal_sign, typed_data, transaction and tron_sign
-        // keep pending alive for password retry.
+        // up immediately. personal_sign, typed_data, transaction, tron_sign and
+        // both Solana kinds keep pending alive for password retry.
         if (
           pending.kind === "connect" ||
           pending.kind === "tron_connect" ||
@@ -1917,7 +2140,7 @@ chrome.runtime.onMessage.addListener(
     if (pending) {
       pendingDappApprovals.delete(id);
       const rejectAudit: AuditEvent["type"] =
-        pending.kind === "connect" || pending.kind === "tron_connect"
+        pending.kind === "connect" || pending.kind === "tron_connect" || pending.kind === "solana_connect"
           ? "site_rejected"
           : pending.kind === "switch_chain"
             ? "chain_switch_rejected"
@@ -1931,10 +2154,7 @@ chrome.runtime.onMessage.addListener(
     sendResponse({ ok: true });
 
     // Close the approval window.
-    if (dappApprovalWindowId !== null) {
-      void chrome.windows.remove(dappApprovalWindowId).catch(() => {/* already closed */});
-      dappApprovalWindowId = null;
-    }
+    void closeDappApprovalWindow(dappApprovalWindowId);
 
     return true;
   },

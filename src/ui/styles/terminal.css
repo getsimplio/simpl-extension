@@ -1573,12 +1573,13 @@ html .screen-body.welcome {
   padding: 20px !important;
 }
 
+/* Takes the height the text leaves, so long translations never run into it. */
 .welcome__mark {
-  position: absolute;
-  top: 0;
-  right: 0;
+  flex: 0 1 192px;
+  align-self: flex-end;
   width: 172px;
-  height: 192px;
+  min-height: 0;
+  margin: -20px -20px auto 0;
 }
 
 .welcome__mark path {
@@ -1605,6 +1606,18 @@ html .screen-body.welcome {
 .welcome__actions {
   display: grid;
   gap: 8px;
+}
+
+.welcome__data {
+  margin: 4px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.welcome__data a {
+  color: var(--ink-2);
+  text-decoration: underline;
 }
 
 .seed-grid {
@@ -1816,6 +1829,61 @@ html .unlock-security-card {
   display: block;
   color: var(--ink-3);
   font: 400 12px/16px var(--font-mono);
+}
+
+/* Balance changes in a Solana request: the first thing to read. */
+.appr-rows--amounts dd {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.appr-note {
+  margin: 0;
+  padding: 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.appr-note--danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.appr-risk {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-card);
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.appr-hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.appr-consent {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.appr-consent input {
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--ink-1);
 }
 
 /* ── Token picker ───────────────────────────────────────────── */

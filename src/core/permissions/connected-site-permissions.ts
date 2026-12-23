@@ -328,6 +328,72 @@ export function grantConnectedSitePermission(
   return [next, ...rest];
 }
 
+function methodNamespace(method: string): ChainNamespace {
+  if (method.startsWith("tron_")) return "tron";
+  if (method.startsWith("solana_")) return "solana";
+  return "eip155";
+}
+
+const NAMESPACE_ACCOUNT_TYPE: Record<ChainNamespace, AccountType> = {
+  eip155: "evm",
+  tron: "tron",
+  solana: "solana",
+  bip122: "bitcoin",
+  ton: "ton",
+};
+
+// Grant one namespace to an injected site and keep what the user already granted
+// it in the others. The provider asks for each namespace in its own window, so
+// approving Solana must not drop EVM access, and the other way round.
+export function grantInjectedNamespace(
+  perms: ConnectedSitePermission[],
+  namespace: ChainNamespace,
+  input: Omit<GrantInput, "source" | "topic" | "expiresAt">,
+  nowIso: string,
+): ConnectedSitePermission[] {
+  const found = findByOrigin(perms, input.origin);
+  const current = found && isPermissionActive(found, Date.parse(nowIso)) ? found : null;
+  const accountType = NAMESPACE_ACCOUNT_TYPE[namespace];
+  return grantConnectedSitePermission(
+    perms,
+    {
+      ...input,
+      source: "injected",
+      accounts: [
+        ...(current?.accounts.filter((a) => a.type !== accountType) ?? []),
+        ...input.accounts,
+      ],
+      chains: [
+        ...(current?.chains.filter((c) => c.namespace !== namespace) ?? []),
+        ...input.chains,
+      ],
+      methods: [
+        ...(current?.methods.filter((m) => methodNamespace(m) !== namespace) ?? []),
+        ...input.methods,
+      ],
+    },
+    nowIso,
+  );
+}
+
+// A site that was only given Solana access has no claim on the EVM or TRON
+// accounts, so checks that look only for "is connected" must not accept it.
+export function isSolanaOnlyPermission(perm: ConnectedSitePermission): boolean {
+  return perm.accounts.length > 0 && perm.accounts.every((a) => a.type === "solana");
+}
+
+// Solana addresses are case-sensitive, unlike EVM ones.
+export function hasSolanaPermission(
+  perm: ConnectedSitePermission,
+  method: string,
+  address: string,
+): boolean {
+  return (
+    hasMethodPermission(perm, method) &&
+    perm.accounts.some((a) => a.type === "solana" && a.address === address)
+  );
+}
+
 // Remove a permission entirely (user revoke / WC disconnect). Matches by id,
 // origin or topic.
 export function revokeConnectedSitePermission(
