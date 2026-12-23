@@ -17,6 +17,7 @@ import { reportPendingSwaps } from "../../core/swap/swap-control.service";
 import {
   listLocalActivity,
   loadActivity,
+  withSavedAddresses,
 } from "../../core/transactions/activity.service";
 import { reconcilePendingBridgeTransactions } from "../../core/bridge/bridge-history.service";
 import { applyTonNativeRename } from "../../chains/ton/ton.tokens";
@@ -122,6 +123,13 @@ function formatAmount(value: string | null | undefined): string {
 
 function getRowTitle(item: TransactionHistoryItem): string {
   if (item.direction === "bridge") {
+    // The same screen also swaps inside TRON and TON.
+    if (item.bridgeToSymbol && item.bridgeFromChainId === item.bridgeToChainId) {
+      return t("activity.swappedTitle", {
+        from: item.bridgeFromSymbol ?? "Token",
+        to: item.bridgeToSymbol,
+      });
+    }
     return t("activity.bridgeTitle", {
       from: item.bridgeFromSymbol ?? item.swapFromSymbol ?? "Token",
       fromChain: item.bridgeFromChainName ?? "",
@@ -332,7 +340,7 @@ export function useActivity(
       return;
     }
 
-    const currentItems = listLocalActivity(selectedAccount);
+    const currentItems = listLocalActivity(await withSavedAddresses(selectedAccount));
     setItems(currentItems);
 
     // Sent swaps the API has not confirmed yet (it was unreachable at the time).
@@ -350,7 +358,10 @@ export function useActivity(
           const status = await walletService.getSelectedTransactionStatus({
             hash: item.hash,
           });
-          if (status !== item.status) {
+          // Such a swap ends with the provider's word, not with the first
+          // transaction: a row confirmed here would never show a refund.
+          const followed = item.bridgeDepositAddress ?? item.bridgeTrackingId;
+          if (status !== item.status && !(followed && status === "confirmed")) {
             transactionHistoryService.updateStatus({
               chainId: item.chainId,
               hash: item.hash,

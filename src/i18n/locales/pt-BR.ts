@@ -640,6 +640,8 @@ export const ptBR: TranslationDictionary = {
     "Esta conta não tem endereço TON. Use uma conta criada com uma frase de recuperação.",
   "bridge.noBitcoinAddress":
     "Esta conta não tem endereço Bitcoin.",
+  "bridge.tonGasHold":
+    "As trocas dentro da TON reservam {amount} GRAM para taxas. O que não for usado volta para você.",
   "bridge.keepForFees":
     "Deixe pelo menos {amount} {symbol} para a taxa de rede.",
   "bridge.sendUncertain":

@@ -66,6 +66,9 @@ import {
   resolveTonBalance,
   type SpendableBalance,
 } from "../../core/balances/cross-balance.service";
+import { TON_SWAP_MAX_GAS_NANO, tonSwapGasNeeded } from "../../chains/ton/ton.swap";
+import { getTonBalance } from "../../chains/ton/ton.balance";
+import { TON_MAINNET } from "../../chains/ton/ton.config";
 import { readTrc20Allowance } from "../../chains/tron/tron.bridge";
 import { TronError } from "../../chains/tron/tron.errors";
 import { isValidTronAddress } from "../../chains/tron/tron.address";
@@ -913,7 +916,7 @@ export function BridgePage({
   // ref so finalizeBridgeSuccess reads the just-set value within the same handler
   // (state would be stale until the next render). Recorded in history alongside —
   // never as — the main bridge tx.
-  // Hash of the deposit transfer handed to the network, if it got that far.
+  // Hash of the deposit or TON swap handed to the network, if it got that far.
   const depositHashRef = useRef<string | null>(null);
   const wsolSetupSigRef = useRef<string | null>(null);
   const [explorerUrl, setExplorerUrl] = useState<string | null>(null);
@@ -1093,6 +1096,9 @@ export function BridgePage({
     useState<ResolvedBalance>(UNAVAILABLE_BALANCE);
   // Part of a Bitcoin / TON balance that must stay for the network fee.
   const [fromFeeReserve, setFromFeeReserve] = useState(0n);
+  // Attaches more GRAM than a transfer does.
+  const insideTon =
+    fromChainId === TON_MAINNET_CHAIN_ID && toChainId === TON_MAINNET_CHAIN_ID;
   // Bumped to force a fresh From-balance read (manual retry after an RPC error).
   const [balanceReloadKey, setBalanceReloadKey] = useState(0);
 
@@ -1428,7 +1434,9 @@ export function BridgePage({
           }
         }
         // Bitcoin / TON: the fee is paid from the same coin.
-        if (fromToken.isNative && fromFeeReserve > 0n) {
+        if (insideTon && fromToken.isNative) {
+          if (amountBase + TON_SWAP_MAX_GAS_NANO > balanceBase) return tonGasHoldMessage();
+        } else if (fromToken.isNative && fromFeeReserve > 0n) {
           if (amountBase + fromFeeReserve > balanceBase) {
             return t("bridge.keepForFees", {
               amount: formatBaseUnits(fromFeeReserve.toString(), fromToken.decimals),
@@ -1512,8 +1520,9 @@ export function BridgePage({
       maxBase = maxBase - reserve;
     }
     if (fromToken.isNative && fromFeeReserve > 0n) {
-      if (maxBase <= fromFeeReserve) return;
-      maxBase = maxBase - fromFeeReserve;
+      const reserve = insideTon ? TON_SWAP_MAX_GAS_NANO : fromFeeReserve;
+      if (maxBase <= reserve) return;
+      maxBase = maxBase - reserve;
     }
     // Native TRX source: subtract a TRX reserve so MAX still leaves fee headroom.
     // A TRC-20 MAX uses the full token balance but still needs TRX for fees (a
@@ -1528,6 +1537,30 @@ export function BridgePage({
 
   // TRON burns the fee even when a call runs out of energy and fails, so a wallet
   // that can't cover this route's fee stops here. Null: enough, or not a TRON source.
+  function tonGasHoldMessage(gas: bigint = TON_SWAP_MAX_GAS_NANO): string {
+    return t("bridge.tonGasHold", { amount: formatBaseUnits(gas.toString(), 9) });
+  }
+
+  // A swap inside TON attaches GRAM for gas also when a token is sold.
+  async function tonGasShortfall(
+    active: BridgeQuote,
+    amountBase: bigint,
+    owner: string,
+  ): Promise<string | null> {
+    if (active.txFormat !== "ton" || !fromToken || !toToken) return null;
+    const gas =
+      (active.tonSwap
+        ? tonSwapGasNeeded(active.tonSwap.router, fromToken.isNative, toToken.isNative)
+        : null) ?? TON_SWAP_MAX_GAS_NANO;
+    try {
+      const { raw } = await getTonBalance(owner, TON_MAINNET);
+      if (raw >= gas + (fromToken.isNative ? amountBase : 0n)) return null;
+    } catch {
+      return null; // Unknown balance never blocks; the send checks again.
+    }
+    return tonGasHoldMessage(gas);
+  }
+
   async function tronFeeShortfall(
     active: BridgeQuote,
     amountBase: bigint,
@@ -1646,9 +1679,11 @@ export function BridgePage({
         fromTokenDecimals: fromToken.decimals,
       }, { mode: "price" });
 
-      const tronShortfall = await tronFeeShortfall(nextQuote, amountBase, fromAddress);
-      if (tronShortfall) {
-        setError(tronShortfall);
+      const shortfall =
+        (await tronFeeShortfall(nextQuote, amountBase, fromAddress)) ??
+        (await tonGasShortfall(nextQuote, amountBase, fromAddress));
+      if (shortfall) {
+        setError(shortfall);
         return;
       }
 
@@ -2215,6 +2250,35 @@ export function BridgePage({
         historyToAddress: deposit.address,
       };
     }
+    if (active.txFormat === "ton") {
+      const order = active.tonSwap;
+      if (!fromToken || !toToken || !order || !active.toAmountMinBaseUnits) {
+        throw new Error("Quote expired");
+      }
+      const sent = await walletService.sendSelectedTonSwap({
+        order,
+        offerMaster: fromToken.isNative ? null : fromToken.address,
+        askMaster: toToken.isNative ? null : toToken.address,
+        amountBaseUnits: active.fromAmountBaseUnits,
+        minAskBaseUnits: active.toAmountMinBaseUnits,
+        // As with a deposit: trackable even if this window is closed meanwhile.
+        onSubmitted: (hash) => {
+          depositHashRef.current = hash;
+          recordBridge(active, {
+            resultHash: hash,
+            resultExplorerUrl: null,
+            historyFromAddress: addressForChain(fromChain) ?? "",
+            historyToAddress: order.router,
+          });
+        },
+      });
+      return {
+        resultHash: sent.hash,
+        resultExplorerUrl: sent.explorerUrl,
+        historyFromAddress: sent.fromAddress,
+        historyToAddress: order.router,
+      };
+    }
     if (active.txFormat === "tron") {
       // TRON-source execution gate: format tron + an extracted raw_data_hex + a
       // TRON signer + the LI.FI TRON source chain.
@@ -2295,7 +2359,10 @@ export function BridgePage({
         status: "submitted",
         assetType: "bridge",
         assetSymbol: `${fromSym} → ${toToken.symbol}`,
-        assetName: `Cross-chain swap ${fromSym} to ${toChain?.name ?? "destination"}`,
+        assetName:
+          fromChainId === toChainId
+            ? `Swap ${fromSym} to ${toToken.symbol}`
+            : `Cross-chain swap ${fromSym} to ${toChain?.name ?? "destination"}`,
         contractAddress: null,
         amount: `${amount} ${fromSym}`,
         fromAddress: exec.historyFromAddress,
@@ -2314,6 +2381,7 @@ export function BridgePage({
         ...(active.deposit?.address
           ? { bridgeDepositAddress: active.deposit.address }
           : {}),
+        ...(active.tonSwap ? { bridgeTrackingId: active.tonSwap.trackingId } : {}),
         ...(active.deposit?.receiptId
           ? { bridgeQuoteReceiptId: active.deposit.receiptId }
           : {}),
@@ -2796,7 +2864,9 @@ export function BridgePage({
       // shows a specific reason — the user can retry with a fresh quote/amount.
       if (degradeOnUnsupportedFormat(prepared, e)) return;
       setSubmitStatus("error");
-      const uncertain = prepared.deposit !== null && isUncertainSend(e);
+      // Sent by the wallet's own transfer code, which has its own error texts.
+      const ownSend = Boolean(prepared.deposit) || prepared.txFormat === "ton";
+      const uncertain = ownSend && isUncertainSend(e);
       if (depositHashRef.current && !uncertain) {
         // The network refused the transfer: nothing left the wallet.
         transactionHistoryService.updateStatus({
@@ -2808,7 +2878,7 @@ export function BridgePage({
       setError(
         uncertain
           ? t("bridge.sendUncertain")
-          : prepared.deposit && hasSendErrorMessage(e)
+          : ownSend && hasSendErrorMessage(e)
             ? getSendErrorMessage(e, t)
             : describeBridgeError(e),
       );
@@ -2843,6 +2913,7 @@ export function BridgePage({
           toChainId,
           bridgeKey: quote.toolKey,
           depositAddress: quote.deposit?.address ?? null,
+          trackingId: quote.tonSwap?.trackingId ?? null,
         });
         if (cancelled) return;
         if (status.status === "DONE") {
@@ -2994,12 +3065,18 @@ export function BridgePage({
       hasTxHash: Boolean(txHash),
       bridgeStatus: bridgeProgress,
     });
+    const sameNetwork = fromChainId === toChainId;
     const statusTitle =
       bridgeProgress === "confirmed"
-        ? t("bridge.statusCompleted")
+        ? sameNetwork
+          ? t("activity.swappedTitle", {
+              from: fromDisplaySymbol ?? "",
+              to: toToken?.symbol ?? "",
+            })
+          : t("bridge.statusCompleted")
         : bridgeProgress === "failed"
-          ? t("bridge.statusFailed")
-          : t("bridge.statusSubmitted");
+          ? t(sameNetwork ? "swap.swapFailedTitle" : "bridge.statusFailed")
+          : t(sameNetwork ? "swap.submitted" : "bridge.statusSubmitted");
     return (
       <div className="ext-popup swap-page" data-screen-label="Swap – Cross-chain">
         <SwapHeader title={t("swap.title")} subtitle={routeModeLabel} onBack={onBack} />
@@ -3056,9 +3133,11 @@ export function BridgePage({
               </div>
             ) : null}
           </div>
-          <SwapRouteNotice variant={refunded ? "warning" : undefined}>
-            {refunded ? t("bridge.refunded") : t("bridge.mayTakeLonger")}
-          </SwapRouteNotice>
+          {refunded || !sameNetwork ? (
+            <SwapRouteNotice variant={refunded ? "warning" : undefined}>
+              {refunded ? t("bridge.refunded") : t("bridge.mayTakeLonger")}
+            </SwapRouteNotice>
+          ) : null}
           <div className="swap-review-cta" style={{ display: "grid", gap: 8 }}>
             {explorerUrl ? (
               <a
@@ -3385,7 +3464,7 @@ export function BridgePage({
             <div className="swap-quote-row swap-quote-row--route">
               <span>{t("activity.provider")}</span>
               <strong>
-                {quote.routeProvider === "near-intents"
+                {quote.routeProvider === "near-intents" || quote.routeProvider === "stonfi"
                   ? quote.toolName
                   : `${quote.toolName} via LI.FI`}
               </strong>

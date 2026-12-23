@@ -281,7 +281,7 @@ export async function getRouteQuote(
   }
 }
 
-// ── Deposit swaps: progress ──────────────────────────────────────────────────
+// ── Progress of a routed swap ─────────────────────────────────────────────────
 
 export type RouteStatusResult = BridgeStatusResult & {
   /** The provider sent the coins back instead of completing the swap. */
@@ -294,11 +294,15 @@ export async function getRouteStatus(params: {
   toChainId: number;
   bridgeKey?: string | null;
   depositAddress?: string | null;
+  trackingId?: string | null;
 }): Promise<RouteStatusResult> {
-  if (!params.depositAddress) {
+  const { depositAddress, trackingId } = params;
+  if (!depositAddress && !trackingId) {
     return { ...(await getBridgeStatus(params)), refunded: false };
   }
-  const search = new URLSearchParams({ depositAddress: params.depositAddress });
+  const search = new URLSearchParams(
+    trackingId ? { trackingId } : { depositAddress: depositAddress as string },
+  );
   const raw = await fetchJson<{
     status?: string;
     substatus?: string | null;

@@ -641,6 +641,8 @@ export const es419: TranslationDictionary = {
     "Esta cuenta no tiene dirección de TON. Usa una cuenta creada con una frase de recuperación.",
   "bridge.noBitcoinAddress":
     "Esta cuenta no tiene dirección de Bitcoin.",
+  "bridge.tonGasHold":
+    "Los intercambios dentro de TON reservan {amount} GRAM para comisiones. Lo que no se usa vuelve a ti.",
   "bridge.keepForFees":
     "Deja al menos {amount} {symbol} para la comisión de red.",
   "bridge.sendUncertain":

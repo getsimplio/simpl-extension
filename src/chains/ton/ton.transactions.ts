@@ -41,6 +41,7 @@ import {
   buildTonComment,
   getJettonWalletAddress,
 } from "./ton.jetton-transfer";
+import { buildTonSwapMessage, tonSwapGasNeeded, type TonSwapOrder } from "./ton.swap";
 import { getTonJettonBalances } from "./ton.jettons";
 import type { TrustedJetton } from "./ton.tokens";
 import { isValidTonAddress } from "./ton.address";
@@ -130,18 +131,21 @@ const MESSAGE_TTL_SECONDS = 60;
 const EXPIRY_GRACE_MS = 15_000;
 const SEQNO_POLL_MS = 2_500;
 
-type TonSendBase = {
+type TonSignBase = {
   config: TonChainConfig;
   // Signing material from the wallet service (service-layer only).
   keyPair: KeyPair;
   // Sender wallet address (user-friendly), for the explorer link + sanity check.
   fromAddress: string;
-  toAddress: string;
-  // Text comment for the recipient. Exchanges use it to credit the deposit.
-  comment?: string;
   // Called with the message hash right before the broadcast, so the caller can
   // record the transfer even if the popup is closed while it is processed.
   onSubmitted?: (hash: string) => void;
+};
+
+type TonSendBase = TonSignBase & {
+  toAddress: string;
+  // Text comment for the recipient. Exchanges use it to credit the deposit.
+  comment?: string;
 };
 
 export type SendNativeTonParams = TonSendBase & { amountNano: bigint };
@@ -277,9 +281,56 @@ export async function sendJetton(params: SendJettonParams): Promise<SendNativeTo
   ]);
 }
 
+export type SendTonSwapParams = TonSignBase & {
+  order: TonSwapOrder;
+  // Jetton master from the trusted list, or null for GRAM.
+  offerMaster: string | null;
+  askMaster: string | null;
+  amount: bigint;
+  minAskAmount: bigint;
+};
+
+// Start a swap on STON.fi. The result, a refund and unspent gas all return to the
+// sender; see ton.swap.ts for what the server can and cannot influence.
+export async function sendTonSwap(params: SendTonSwapParams): Promise<SendNativeTonResult> {
+  const { config, fromAddress, order, offerMaster, askMaster, amount, minAskAmount } = params;
+  const message = buildTonSwapMessage({
+    order,
+    offerMaster,
+    askMaster,
+    amount,
+    minAskAmount,
+    owner: Address.parse(fromAddress),
+  });
+  const gas = tonSwapGasNeeded(order.router, offerMaster === null, askMaster === null);
+  if (gas === null) throw tonErrorFor("TON_SEND_UNSUPPORTED");
+
+  const [info, jettons] = await Promise.all([
+    getTonWalletInformation(fromAddress, config),
+    offerMaster === null ? null : getTonJettonBalances(fromAddress, config),
+  ]);
+  if (jettons) {
+    const master = Address.parse(offerMaster as string);
+    const held = jettons.find((entry) => Address.parse(entry.master).equals(master));
+    if (!held || held.rawBalance < amount) {
+      throw tonErrorFor("TON_INSUFFICIENT_JETTON_BALANCE");
+    }
+    if (held.walletAddress && !Address.parse(held.walletAddress).equals(message.to)) {
+      throw tonErrorFor("TON_SEND_UNSUPPORTED");
+    }
+  }
+  if (info.balanceNano < gas + (offerMaster === null ? amount : 0n)) {
+    throw tonErrorFor("TON_INSUFFICIENT_BALANCE_FOR_FEE");
+  }
+
+  return signAndBroadcast(params, info, [
+    internal({ to: message.to, value: message.value, bounce: true, body: message.body }),
+  ]);
+}
+
 // Build + sign one external message and see it through to acceptance.
 async function signAndBroadcast(
-  params: TonSendBase,
+  params: TonSignBase,
   info: TonWalletInformation,
   messages: MessageRelaxed[],
 ): Promise<SendNativeTonResult> {

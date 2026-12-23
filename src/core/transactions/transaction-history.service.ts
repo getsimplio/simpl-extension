@@ -59,6 +59,8 @@ export type TransactionHistoryItem = {
   // it, not by the tx hash) and its quote id, for a dispute.
   bridgeDepositAddress?: string;
   bridgeQuoteReceiptId?: string;
+  // Swaps inside TON: what the router follows them by.
+  bridgeTrackingId?: string;
   // Granular bridge status, kept SEPARATE from the single overall `status` badge
   // so source-chain confirmation is never confused with cross-chain completion:
   //   bridgeSourceTxStatus — the SOURCE tx landed: submitted | confirmed | failed
