@@ -581,6 +581,7 @@ export const tr: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Kaynak işlemi görüntüle",
   "bridge.loadingBalance": "Bakiye yükleniyor…",
   "bridge.balanceUnavailable": "Bakiye mevcut değil",
+  "bridge.minimumNow": "Bu tutar çok küçük. Şu anki en düşük tutar {amount}.",
   "bridge.noRoute": "Bu çift için rota bulunamadı. Başka bir token, zincir veya tutar deneyin.",
   "bridge.routeExpired": "Bu rotanın süresi doldu. Yeni bir teklif alıp tekrar deneyin.",
   "bridge.approvalRequired": "Token onayı gerekli.",

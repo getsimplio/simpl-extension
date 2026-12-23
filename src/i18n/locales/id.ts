@@ -576,6 +576,7 @@ export const id: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Lihat transaksi sumber",
   "bridge.loadingBalance": "Memuat saldo…",
   "bridge.balanceUnavailable": "Saldo tidak tersedia",
+  "bridge.minimumNow": "Jumlah ini terlalu kecil. Minimum saat ini {amount}.",
   "bridge.noRoute": "Tidak ada rute ditemukan untuk pasangan ini. Coba token, chain, atau jumlah lain.",
   "bridge.routeExpired": "Rute ini kedaluwarsa. Dapatkan penawaran baru dan coba lagi.",
   "bridge.approvalRequired": "Persetujuan token diperlukan.",

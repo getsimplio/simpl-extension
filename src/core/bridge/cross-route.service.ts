@@ -46,6 +46,8 @@ import {
   type CrossQuoteResponse,
 } from "./cross-quote";
 import { LIFI_NATIVE_ADDRESS } from "./lifi-constants";
+import { formatUnits } from "ethers";
+import { t } from "../../i18n";
 
 /** The router waits up to 13 s for a slow provider. */
 const QUOTE_TIMEOUT_MS = 25_000;
@@ -167,6 +169,22 @@ function errorCode(error: BridgeHttpError): string {
   return typeof code === "string" ? code.toUpperCase() : "";
 }
 
+/** The provider's own floor, when that is why there is no route. */
+function readMinimum(error: BridgeHttpError, params: BridgeQuoteParams): string | null {
+  const raw = error.bodyJson?.error as
+    | { details?: { minAmount?: unknown; minUsd?: unknown } }
+    | undefined;
+  const { minAmount, minUsd } = raw?.details ?? {};
+  if (
+    typeof minAmount === "string" &&
+    /^[1-9]\d{0,38}$/u.test(minAmount) &&
+    params.fromTokenDecimals != null
+  ) {
+    return `${formatUnits(minAmount, params.fromTokenDecimals)} ${params.fromTokenSymbol ?? ""}`.trim();
+  }
+  return typeof minUsd === "number" && minUsd > 0 ? `$${minUsd}` : null;
+}
+
 /** The router itself is missing or broken, as opposed to having no route. */
 function isRouterUnavailable(error: unknown): boolean {
   if (error instanceof BridgeHttpError) {
@@ -245,7 +263,13 @@ export async function getRouteQuote(
       throw error;
     }
     if (error instanceof BridgeHttpError) {
-      if (error.status === 404) throw new NoBridgeRouteError();
+      if (error.status === 404) {
+        const minimum = readMinimum(error, params);
+        if (minimum) {
+          throw new BridgeQuoteError("amountTooLow", t("bridge.minimumNow", { amount: minimum }), 404);
+        }
+        throw new NoBridgeRouteError();
+      }
       throw classifyQuoteError(error, params);
     }
     throw new BridgeQuoteError(

@@ -586,6 +586,7 @@ export const es419: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Ver transacción de origen",
   "bridge.loadingBalance": "Cargando saldo…",
   "bridge.balanceUnavailable": "Saldo no disponible",
+  "bridge.minimumNow": "El monto es demasiado bajo. El mínimo ahora es {amount}.",
   "bridge.noRoute": "No se encontró una ruta para este par. Prueba con otro token, red o monto.",
   "bridge.routeExpired": "Esta ruta venció. Obtén una nueva cotización e inténtalo de nuevo.",
   "bridge.approvalRequired": "Se requiere aprobación del token.",

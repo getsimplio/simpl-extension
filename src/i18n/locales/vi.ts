@@ -577,6 +577,7 @@ export const vi: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Xem giao dịch nguồn",
   "bridge.loadingBalance": "Đang tải số dư…",
   "bridge.balanceUnavailable": "Số dư không khả dụng",
+  "bridge.minimumNow": "Số tiền quá nhỏ. Mức tối thiểu hiện tại là {amount}.",
   "bridge.noRoute": "Không tìm thấy tuyến đường cho cặp này. Thử token, chuỗi hoặc số tiền khác.",
   "bridge.routeExpired": "Tuyến đường này đã hết hạn. Lấy báo giá mới và thử lại.",
   "bridge.approvalRequired": "Cần phê duyệt token.",

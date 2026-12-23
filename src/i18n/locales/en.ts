@@ -586,6 +586,7 @@ export const en = {
   "bridge.viewSourceTransaction": "View source transaction",
   "bridge.loadingBalance": "Loading balance…",
   "bridge.balanceUnavailable": "Balance unavailable",
+  "bridge.minimumNow": "This amount is too small. The smallest right now is {amount}.",
   "bridge.noRoute": "No route found for this pair. Try another token, chain, or amount.",
   "bridge.routeExpired": "This route expired. Get a fresh quote and try again.",
   "bridge.approvalRequired": "Token approval required.",

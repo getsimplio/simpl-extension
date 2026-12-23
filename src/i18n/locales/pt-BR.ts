@@ -585,6 +585,7 @@ export const ptBR: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Ver transação de origem",
   "bridge.loadingBalance": "Carregando saldo…",
   "bridge.balanceUnavailable": "Saldo indisponível",
+  "bridge.minimumNow": "O valor é muito baixo. O mínimo agora é {amount}.",
   "bridge.noRoute": "Nenhuma rota encontrada para este par. Tente outro token, rede ou valor.",
   "bridge.routeExpired": "Esta rota expirou. Obtenha uma nova cotação e tente novamente.",
   "bridge.approvalRequired": "Aprovação do token necessária.",

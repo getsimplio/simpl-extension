@@ -580,6 +580,7 @@ export const uk: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Переглянути вихідну транзакцію",
   "bridge.loadingBalance": "Завантаження балансу…",
   "bridge.balanceUnavailable": "Баланс недоступний",
+  "bridge.minimumNow": "Замала сума. Зараз мінімум {amount}.",
   "bridge.noRoute": "Маршрут для цієї пари не знайдено. Спробуйте інший токен, мережу або суму.",
   "bridge.routeExpired": "Цей маршрут застарів. Отримайте нове котирування та спробуйте ще раз.",
   "bridge.approvalRequired": "Потрібен дозвіл на токен.",

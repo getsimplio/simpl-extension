@@ -580,6 +580,7 @@ export const ru: TranslationDictionary = {
   "bridge.viewSourceTransaction": "Посмотреть исходную транзакцию",
   "bridge.loadingBalance": "Загрузка баланса…",
   "bridge.balanceUnavailable": "Баланс недоступен",
+  "bridge.minimumNow": "Слишком маленькая сумма. Сейчас минимум {amount}.",
   "bridge.noRoute": "Для этой пары маршрут не найден. Попробуйте другой токен, сеть или сумму.",
   "bridge.routeExpired": "Этот маршрут устарел. Получите новую котировку и попробуйте снова.",
   "bridge.approvalRequired": "Требуется разрешение на токен.",
