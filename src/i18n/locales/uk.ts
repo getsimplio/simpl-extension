@@ -563,8 +563,18 @@ export const uk: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Міжмережевий маршрут",
-  "bridge.poweredByLifi":
-    "Міжмережевий маршрут на базі LI.FI. Це може зайняти більше часу, ніж обмін в одній мережі.",
+  "bridge.mayTakeLonger":
+    "Обмін іде між мережами й може тривати кілька хвилин.",
+  "bridge.noTonAddress":
+    "Цей акаунт не має адреси TON. Використайте акаунт із фрази відновлення.",
+  "bridge.noBitcoinAddress":
+    "Цей акаунт не має адреси Bitcoin.",
+  "bridge.keepForFees":
+    "Залиште щонайменше {amount} {symbol} на комісію мережі.",
+  "bridge.sendUncertain":
+    "Не вдалося перевірити, чи надіслано переказ. Перш ніж пробувати знову, перевірте баланс і останні транзакції.",
+  "bridge.refunded":
+    "Обмін не відбувся. Провайдер повернув монети за вирахуванням комісії мережі.",
   "bridge.viewSourceTransaction": "Переглянути вихідну транзакцію",
   "bridge.loadingBalance": "Завантаження балансу…",
   "bridge.balanceUnavailable": "Баланс недоступний",

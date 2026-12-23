@@ -560,8 +560,18 @@ export const vi: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Tuyến đường xuyên chuỗi",
-  "bridge.poweredByLifi":
-    "Tuyến đường xuyên chuỗi được cung cấp bởi LI.FI. Điều này có thể mất nhiều thời gian hơn hoán đổi cùng chuỗi.",
+  "bridge.mayTakeLonger":
+    "Giao dịch hoán đổi đi qua nhiều mạng và có thể mất vài phút.",
+  "bridge.noTonAddress":
+    "Tài khoản này không có địa chỉ TON. Hãy dùng tài khoản tạo từ cụm từ khôi phục.",
+  "bridge.noBitcoinAddress":
+    "Tài khoản này không có địa chỉ Bitcoin.",
+  "bridge.keepForFees":
+    "Giữ lại ít nhất {amount} {symbol} để trả phí mạng.",
+  "bridge.sendUncertain":
+    "Không xác nhận được lệnh chuyển đã gửi hay chưa. Hãy kiểm tra số dư và các giao dịch gần đây trước khi thử lại.",
+  "bridge.refunded":
+    "Hoán đổi không thành công. Nhà cung cấp đã hoàn lại tiền, trừ phí mạng.",
   "bridge.viewSourceTransaction": "Xem giao dịch nguồn",
   "bridge.loadingBalance": "Đang tải số dư…",
   "bridge.balanceUnavailable": "Số dư không khả dụng",

@@ -543,3 +543,14 @@ export function encodeErc20ApproveData(
   const amt = BigInt(amountBaseUnits).toString(16).padStart(64, "0");
   return `0x${selector}${addr}${amt}`;
 }
+
+// transfer(address to, uint256 amount) calldata.
+export function encodeErc20TransferData(
+  to: string,
+  amountBaseUnits: string,
+): string {
+  const selector = "a9059cbb";
+  const addr = to.toLowerCase().replace(/^0x/u, "").padStart(64, "0");
+  const amt = BigInt(amountBaseUnits).toString(16).padStart(64, "0");
+  return `0x${selector}${addr}${amt}`;
+}

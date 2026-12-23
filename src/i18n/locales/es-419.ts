@@ -569,8 +569,18 @@ export const es419: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Ruta cross-chain",
-  "bridge.poweredByLifi":
-    "Ruta cross-chain con tecnología de LI.FI. Esto puede tardar más que un swap en la misma red.",
+  "bridge.mayTakeLonger":
+    "El swap cruza redes y puede tardar unos minutos.",
+  "bridge.noTonAddress":
+    "Esta cuenta no tiene dirección de TON. Usa una cuenta creada con una frase de recuperación.",
+  "bridge.noBitcoinAddress":
+    "Esta cuenta no tiene dirección de Bitcoin.",
+  "bridge.keepForFees":
+    "Deja al menos {amount} {symbol} para la comisión de red.",
+  "bridge.sendUncertain":
+    "No pudimos confirmar si la transferencia se envió. Revisa tu saldo y tus transacciones recientes antes de volver a intentarlo.",
+  "bridge.refunded":
+    "El swap no se completó. El proveedor devolvió tus monedas, menos la comisión de red.",
   "bridge.viewSourceTransaction": "Ver transacción de origen",
   "bridge.loadingBalance": "Cargando saldo…",
   "bridge.balanceUnavailable": "Saldo no disponible",
