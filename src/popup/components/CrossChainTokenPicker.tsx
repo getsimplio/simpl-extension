@@ -341,11 +341,18 @@ export function CrossChainTokenPicker({
       if (!(isTokenAllowed?.(t) ?? true)) continue;
       seen.add(key);
       out.push(t);
-      if (out.length >= DISPLAY_CAP) break;
     }
-    return out;
+    // Rank before capping: thousands of Ethereum tokens would otherwise push the
+    // coin that was typed, on another network, out of the visible list.
+    const listed = new Set(
+      configSeedTokens.map((t) => `${t.chainId}:${t.address.toLowerCase()}`),
+    );
+    const rank = (t: PickerToken) =>
+      (qLower && t.symbol.toLowerCase() === qLower ? 0 : 2) +
+      (listed.has(`${t.chainId}:${t.address.toLowerCase()}`) ? 0 : 1);
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, DISPLAY_CAP);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fullCatalog, yourAssets, filter, q, currentChainId, isTokenAllowed]);
+  }, [fullCatalog, configSeedTokens, yourAssets, filter, q, currentChainId, isTokenAllowed]);
 
   const title =
     side === "from"

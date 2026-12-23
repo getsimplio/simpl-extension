@@ -16,7 +16,6 @@ import { HomePage, type HomeTab } from "./routes/HomePage";
 import type { TransactionHistoryItem } from "../core/transactions/transaction-history.service";
 import { parseBackupStatus, markSkipped, toSecuritySettingsPatch } from "../core/security/backup-status";
 import { openSidePanel } from "./surface-actions";
-import { isTonChainId } from "../core/networks/chain-registry";
 import { isNativeSwapEnabled } from "../core/config/swap-asset-availability";
 import { useBridgeAssetAllowlist } from "./hooks/useSwapAssetAllowlist";
 import { isWatchOnly } from "../core/accounts/account.types";
@@ -58,7 +57,7 @@ const ReceivePage = lazy(() => import("./routes/ReceivePage").then((m) => ({ def
 const SwapPage = lazy(() => import("./routes/SwapPage").then((m) => ({ default: m.SwapPage })));
 const ConnectedSitesPage = lazy(() => import("./routes/ConnectedSitesPage"));
 const BridgePage = lazy(() => import("./routes/BridgePage").then((m) => ({ default: m.BridgePage })));
-import { nativeSwapToken, usesCrossSwapScreen } from "../core/bridge/cross-quote";
+import { isCrossRouterOnlyChain, nativeSwapToken, usesCrossSwapScreen } from "../core/bridge/cross-quote";
 
 // Minimal simpl-style fallback while a lazy route chunk loads.
 function RouteFallback() {
@@ -487,7 +486,7 @@ export function App() {
         swapDisabled={
           !viewState.selectedAccount ||
           isWatchOnly(viewState.selectedAccount) ||
-          (isTonChainId(viewState.walletState.selectedChainId) &&
+          (isCrossRouterOnlyChain(viewState.walletState.selectedChainId) &&
             !isNativeSwapEnabled(
               bridgeAllowlist,
               viewState.walletState.selectedChainId,

@@ -68,7 +68,7 @@ import {
   isTonChainId,
   SOLANA_DEVNET_CHAIN_ID,
 } from "../../core/networks/chain-registry";
-import { usesCrossSwapScreen } from "../../core/bridge/cross-quote";
+import { isCrossRouterOnlyChain, usesCrossSwapScreen } from "../../core/bridge/cross-quote";
 import { isNativeSwapEnabled } from "../../core/config/swap-asset-availability";
 import { useBridgeAssetAllowlist } from "../hooks/useSwapAssetAllowlist";
 import { SelectNetworkPage } from "../components/SelectNetworkPage";
@@ -1669,13 +1669,14 @@ export function HomePage(props: HomePageProps) {
     // BridgePage for them), never the 0x flow.
     const isBridgeSource = usesCrossSwapScreen(asset.chainId);
     const isTon = isTonChainId(asset.chainId);
-    // Jettons can't be sent yet, so only TON's own coin can be swapped, and only
-    // once the published config turns it on.
-    const tonSwapReady =
-      isTon && isNative && isNativeSwapEnabled(bridgeAllowlist, asset.chainId);
+    // Bitcoin and TON depend on one provider, so they wait for the published
+    // config to turn them on. Jettons can't be sent yet: TON's own coin only.
+    const routerOnly = isCrossRouterOnlyChain(asset.chainId);
+    const routerSwapReady =
+      isNative && isNativeSwapEnabled(bridgeAllowlist, asset.chainId);
     const swapAvailable =
       !isTestnetAsset &&
-      (!isTon || tonSwapReady) &&
+      (!routerOnly || routerSwapReady) &&
       (isNative || swapSupportedFamily || isBridgeSource);
     const showSwapUnavailableNote =
       !isNative &&
@@ -2353,7 +2354,7 @@ export function HomePage(props: HomePageProps) {
               <span className="a-lbl">{t("home.receive")}</span>
             </button>
 
-            {!isTonChainId(selectedChainId) ||
+            {!isCrossRouterOnlyChain(selectedChainId) ||
             isNativeSwapEnabled(bridgeAllowlist, selectedChainId) ? (
               <button
                 className="action"
