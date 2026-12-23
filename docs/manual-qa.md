@@ -46,7 +46,7 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] Insufficient balance / insufficient native gas → clear blocking error, no send
 - [ ] Token needing approval → approval step shown before swap
 - [ ] Provider unavailable / no route → normalized message + retry, not a raw error
-- [ ] Pancake fallback (when 0x unavailable) shows a fallback warning; no silent fee claim
+- [ ] Same-network EVM swap names the winning provider and how many were compared; approval is for the exact amount
 - [ ] Bridge (LI.FI): source chain / destination chain / est. time / source status /
       destination pending → confirmed; invalid destination address blocked
 - [ ] Watch-only / locked / unverified-backup account cannot reach swap/bridge confirm

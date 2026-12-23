@@ -144,10 +144,12 @@ See `docs/swap-bridge-reliability.md`, `docs/fee-enforcement-matrix.md`,
   impact, slippage, quote expiry, minimum received, route, warnings and
   simulation status — unknowns are explicit, never fabricated.
 - Fee enforcement matrix: 0x provider-enforced (via proxy in prod), LI.FI &
-  Jupiter backend-authoritative (client fee is a hint), Pancake fallback carries
-  no fee and must not be a silent monetized route.
+  Jupiter backend-authoritative (client fee is a hint), the multi-provider router
+  backend-authoritative. The fee-less PancakeSwap V2 fallback is removed.
+- Swap contract allowlist (`src/core/swap/swap-targets.ts`): transaction target,
+  approval spender and attached native value are checked before a quote is shown.
 - Slippage policy: hard-max 5% (danger ack above), absolute-max 15% (the old
-  Pancake 50% clamp is removed); price-impact tiers (warn/danger/blocked).
+  50% clamp is removed); price-impact tiers (warn/danger/blocked).
 - Preflight aggregates every gate (lock/watch-only/risk/chain/balance/gas/
   allowance/expiry/slippage/impact/simulation/bridge dest) before Confirm.
 - Error taxonomy normalizes provider errors to stable codes with safe messages
@@ -178,7 +180,7 @@ Runs: `typecheck` · `check:i18n` · `check:walletconnect` · `check:permissions
 | `check:privacy` | raw WC proposal/request payload storage keys; `*_DEBUG = true`; secrets in `console.*` |
 | `check:manifest` | `<all_urls>` in `host_permissions`; missing/dead hosts; `host_permissions` diverging from the endpoint inventory; `nativeMessaging` without a host; missing permission/endpoint docs |
 | `check:endpoints` | an external host referenced in src that is not registered in the endpoint inventory; custom-RPC validator regressions |
-| `check:proxy` | production 0x calling `api.0x.org` directly / using a client-side key; LI.FI or Jupiter not defaulting to the Simpl gateway; fee matrix regressions (LI.FI not backend-authoritative, Pancake treated as monetized) |
+| `check:proxy` | production 0x calling `api.0x.org` directly / using a client-side key; LI.FI or Jupiter not defaulting to the Simpl gateway; fee matrix regressions (LI.FI not backend-authoritative, the Swap screen bypassing the contract allowlist) |
 | `check:trade` | quote-model / fee-matrix / slippage / price-impact / preflight / error-taxonomy regressions; slippage clamp exceeding the absolute max; normalized errors leaking raw payload |
 | `check:ui` | UI primitive variants (button/alert/badge) regressions; chain-label helper not registry-backed or crashing on unknown chains |
 | `check:assets` | shipped image > 500 kB; `.DS_Store`/junk in static roots; missing extension icons |

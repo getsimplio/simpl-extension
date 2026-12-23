@@ -73,18 +73,16 @@ export const FEE_MATRIX: readonly FeePolicy[] = [
     notes: "Fee applied server-side via the Simpl Jupiter proxy; quote returns actualFeeBps.",
   },
   {
-    provider: "pancake",
+    // The multi-provider router (/v1/trade/quote) behind same-network EVM swaps.
+    // One fee per pair, whichever provider wins; the API builds it into the tx.
+    provider: "router",
     kind: "swap",
-    defaultBps: 0,
-    maxBps: 0,
-    // The V2 fallback router has no simpl-fee mechanism. It must therefore NOT be
-    // used as a silent monetized production route: surface a fallback warning and
-    // do not imply a simpl fee is collected.
-    enforcement: "unsupported",
-    requiresProxy: false,
+    defaultBps: SIMPL_FEE_DEFAULT_BPS,
+    maxBps: SIMPL_FEE_MAX_BPS,
+    enforcement: "backend_authoritative",
+    requiresProxy: true,
     allowProduction: true,
-    notes:
-      "Fallback only. No simpl fee collected — must be surfaced (not silent) and never claim a monetized route.",
+    notes: "Fee applied server-side by the getsimpl-api router; the quote reports feeBps.",
   },
 ];
 
@@ -101,7 +99,7 @@ export function isSimplFeeBpsValid(bps: number): boolean {
 }
 
 // True when a provider may collect a simpl fee in production without relying on
-// client-only logic. Pancake (unsupported) returns false → not a monetized route.
+// client-only logic.
 export function feeIsProductionSafe(policy: FeePolicy): boolean {
   if (!policy.allowProduction) return false;
   return policy.enforcement === "provider_enforced" || policy.enforcement === "backend_authoritative";

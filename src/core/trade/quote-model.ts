@@ -1,13 +1,13 @@
 // src/core/trade/quote-model.ts
 //
 // Normalized quote model shared across every swap/bridge provider. Providers
-// (0x, Pancake, Jupiter, LI.FI, …) are adapted into a single `SimplQuote` so the
+// (0x, the router, Jupiter, LI.FI, …) are adapted into a single `SimplQuote` so the
 // UI reads ONE shape: fee breakdown, price impact, slippage, expiry, route,
 // warnings and simulation status. Pure — no chrome/DOM/provider deps. Unknown
 // values are represented explicitly ("unavailable"), never fabricated.
 
 export type TradeKind = "swap" | "bridge";
-export type TradeProvider = "zeroex" | "pancake" | "jupiter" | "lifi" | "custom";
+export type TradeProvider = "zeroex" | "router" | "jupiter" | "lifi" | "custom";
 
 export type QuoteToken = {
   address?: string;
