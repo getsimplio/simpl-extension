@@ -762,7 +762,7 @@ export const es419: TranslationDictionary = {
   "activity.transactionHistory": "Historial de transacciones",
   "activity.subtitle": "Historial local de la actividad de la billetera.",
   "activity.emptyTitle": "Aún no hay actividad",
-  "activity.emptyBody": "Tus transacciones enviadas y swaps aparecerán aquí.",
+  "activity.emptyBody": "Tus transferencias y swaps aparecerán aquí.",
   "activity.clearHistory": "Borrar historial local",
   "activity.clearConfirmTitle": "¿Borrar la actividad?",
   "activity.clearConfirmBody":

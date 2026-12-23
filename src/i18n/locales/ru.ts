@@ -756,7 +756,7 @@ export const ru: TranslationDictionary = {
   "activity.transactionHistory": "История транзакций",
   "activity.subtitle": "Локальная история активности кошелька.",
   "activity.emptyTitle": "Пока нет активности",
-  "activity.emptyBody": "Здесь появятся ваши отправленные транзакции и обмены.",
+  "activity.emptyBody": "Здесь появятся ваши переводы и обмены.",
   "activity.clearHistory": "Очистить локальную историю",
   "activity.clearConfirmTitle": "Очистить активность?",
   "activity.clearConfirmBody":

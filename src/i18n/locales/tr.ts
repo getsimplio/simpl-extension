@@ -757,7 +757,7 @@ export const tr: TranslationDictionary = {
   "activity.transactionHistory": "İşlem geçmişi",
   "activity.subtitle": "Cüzdan etkinliğinin yerel geçmişi.",
   "activity.emptyTitle": "Henüz etkinlik yok",
-  "activity.emptyBody": "Gönderdiğiniz işlemler ve takaslar burada görünecek.",
+  "activity.emptyBody": "Transferleriniz ve takaslarınız burada görünecek.",
   "activity.clearHistory": "Yerel geçmişi temizle",
   "activity.clearConfirmTitle": "Etkinlik temizlensin mi?",
   "activity.clearConfirmBody":

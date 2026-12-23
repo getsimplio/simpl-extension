@@ -298,6 +298,7 @@ export async function getSolanaActivityStatus(
 export async function getSolanaActivity(
   config: SolanaChainConfig,
   address: string,
+  customMints: string[] = [],
 ): Promise<SolanaActivityItem[]> {
-  return loadSolanaActivity(config, address);
+  return loadSolanaActivity(config, address, customMints);
 }

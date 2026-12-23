@@ -756,7 +756,7 @@ export const uk: TranslationDictionary = {
   "activity.transactionHistory": "Історія транзакцій",
   "activity.subtitle": "Локальна історія активності гаманця.",
   "activity.emptyTitle": "Поки що немає активності",
-  "activity.emptyBody": "Тут з'являться ваші надіслані транзакції та обміни.",
+  "activity.emptyBody": "Тут з'являться ваші перекази та обміни.",
   "activity.clearHistory": "Очистити локальну історію",
   "activity.clearConfirmTitle": "Очистити активність?",
   "activity.clearConfirmBody":

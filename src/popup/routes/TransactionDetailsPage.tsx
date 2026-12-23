@@ -503,19 +503,24 @@ export function TransactionDetailsPage({
             </>
           ) : (
             <>
-              <div className="txd-row">
-                <span className="txd-key">{t("common.from")}</span>
-                <span className="txd-val txd-val--mono">
-                  {shortAddress(item.fromAddress)}
-                </span>
-              </div>
+              {/* Equal ends mean the network didn't tell the other side. */}
+              {item.fromAddress !== item.toAddress ? (
+                <>
+                  <div className="txd-row">
+                    <span className="txd-key">{t("common.from")}</span>
+                    <span className="txd-val txd-val--mono">
+                      {shortAddress(item.fromAddress)}
+                    </span>
+                  </div>
 
-              <div className="txd-row">
-                <span className="txd-key">{t("common.to")}</span>
-                <span className="txd-val txd-val--mono">
-                  {shortAddress(item.toAddress)}
-                </span>
-              </div>
+                  <div className="txd-row">
+                    <span className="txd-key">{t("common.to")}</span>
+                    <span className="txd-val txd-val--mono">
+                      {shortAddress(item.toAddress)}
+                    </span>
+                  </div>
+                </>
+              ) : null}
 
               <div className="txd-row">
                 <span className="txd-key">{t("common.amount")}</span>

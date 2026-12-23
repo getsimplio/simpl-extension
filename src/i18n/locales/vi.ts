@@ -753,7 +753,7 @@ export const vi: TranslationDictionary = {
   "activity.transactionHistory": "Lịch sử giao dịch",
   "activity.subtitle": "Lịch sử cục bộ của hoạt động ví.",
   "activity.emptyTitle": "Chưa có hoạt động",
-  "activity.emptyBody": "Các giao dịch đã gửi và hoán đổi của bạn sẽ xuất hiện ở đây.",
+  "activity.emptyBody": "Các giao dịch chuyển và hoán đổi của bạn sẽ xuất hiện ở đây.",
   "activity.clearHistory": "Xóa lịch sử cục bộ",
   "activity.clearConfirmTitle": "Xóa hoạt động?",
   "activity.clearConfirmBody":

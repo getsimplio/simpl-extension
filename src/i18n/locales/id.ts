@@ -752,7 +752,7 @@ export const id: TranslationDictionary = {
   "activity.transactionHistory": "Riwayat transaksi",
   "activity.subtitle": "Riwayat lokal aktivitas dompet.",
   "activity.emptyTitle": "Belum ada aktivitas",
-  "activity.emptyBody": "Transaksi terkirim dan swap Anda akan muncul di sini.",
+  "activity.emptyBody": "Transfer dan swap Anda akan muncul di sini.",
   "activity.clearHistory": "Hapus riwayat lokal",
   "activity.clearConfirmTitle": "Hapus aktivitas?",
   "activity.clearConfirmBody":
