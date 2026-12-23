@@ -776,7 +776,7 @@ export const en = {
   "activity.transactionHistory": "Transaction history",
   "activity.subtitle": "Local history of wallet activity.",
   "activity.emptyTitle": "No activity yet",
-  "activity.emptyBody": "Your sent transactions and swaps will appear here.",
+  "activity.emptyBody": "Your transfers and swaps will appear here.",
   "activity.clearHistory": "Clear local history",
   "activity.clearConfirmTitle": "Clear activity?",
   "activity.clearConfirmBody":

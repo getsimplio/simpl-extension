@@ -80,10 +80,11 @@ import { SelectNetworkPage } from "../components/SelectNetworkPage";
 import { getRequiredSolanaConfigByChainId } from "../../chains/solana/solana.config";
 import { loadSplTokenMetadata } from "../../chains/solana/solana.tokens";
 import { SOL_WSOL_MINT } from "../../core/swaps/solana-swap.service";
+import type { TransactionHistoryItem } from "../../core/transactions/transaction-history.service";
 import {
-  transactionHistoryService,
-  type TransactionHistoryItem,
-} from "../../core/transactions/transaction-history.service";
+  listLocalActivity,
+  loadActivity,
+} from "../../core/transactions/activity.service";
 import { isRemoteFeatureEnabled } from "../../core/config/feature-gate";
 import { useTranslation, t } from "../../i18n";
 
@@ -1095,17 +1096,8 @@ export function HomePage(props: HomePageProps) {
       setAssetHistory([]);
       return;
     }
-    const allItems = transactionHistoryService.listByAddresses([
-      props.selectedAccount.address,
-      "tronAddress" in props.selectedAccount
-        ? props.selectedAccount.tronAddress
-        : null,
-      "solanaAddress" in props.selectedAccount
-        ? props.selectedAccount.solanaAddress
-        : null,
-    ]);
     const assetSymbol = assetDetails.symbol.toLowerCase();
-    const filtered = allItems
+    const ofThisAsset = (items: TransactionHistoryItem[]) => items
       .filter((item) => item.chainId === assetDetails.chainId)
       .filter((item) => {
         // Swap entries carry per-leg mints (swapFromMint/swapToMint) for
@@ -1141,8 +1133,18 @@ export function HomePage(props: HomePageProps) {
         );
       })
       .slice(0, 5);
-    setAssetHistory(filtered);
+
+    // The wallet's own records at once, then live transfers of this network.
+    const account = props.selectedAccount;
+    let active = true;
+    setAssetHistory(ofThisAsset(listLocalActivity(account)));
     setCopied(false);
+    void loadActivity(account).then((items) => {
+      if (active) setAssetHistory(ofThisAsset(items));
+    });
+    return () => {
+      active = false;
+    };
   }, [assetDetails?.id, props.selectedAccount?.address]);
 
   // Load chart data for the open asset / selected range, all via the gateway.
