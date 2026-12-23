@@ -1,6 +1,7 @@
 // src/core/swap/zeroXSwapService.ts
 
 import { parseTradeApiResponse, type SimplTradeQuote } from "../trade/quote-response";
+import { unwrapZeroXPayload } from "./routed-quote";
 
 export const ZERO_X_NATIVE_TOKEN_ADDRESS =
   "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
@@ -127,6 +128,10 @@ export type ZeroXSwapPrice = {
   sellToken?: string;
   totalNetworkFee?: string;
   zid?: string;
+  // The simpl fee already included in the price, as the API reports it.
+  simplFeeBps?: number;
+  // How many providers were compared for this price (router quotes only).
+  comparedProviders?: number;
 };
 
 export type ZeroXSwapQuoteTransaction = {
@@ -269,7 +274,7 @@ export async function getZeroXSwapPrice(
     );
   }
 
-  return payload as ZeroXSwapPrice;
+  return unwrapZeroXPayload<ZeroXSwapPrice>(payload);
 }
 
 
@@ -315,7 +320,7 @@ export async function getZeroXSwapQuote(
     );
   }
 
-  return payload as ZeroXSwapQuote;
+  return unwrapZeroXPayload<ZeroXSwapQuote>(payload);
 }
 
 export function getZeroXRouteLabel(price: ZeroXSwapPrice | null): string {

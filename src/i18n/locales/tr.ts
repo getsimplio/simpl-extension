@@ -229,7 +229,7 @@ export const tr: TranslationDictionary = {
 
   // Takas ayarları penceresi
   "swap.settings.title": "Takas ayarları",
-  "swap.settings.subtitle": "0x teklifleri için fiyat korumasını yönetin",
+  "swap.settings.subtitle": "Teklifler için fiyat korumasını yönetin",
   "swap.settings.maxSlippage": "Maksimum kayma",
   "swap.settings.current": "Geçerli: {value}",
   "swap.settings.customSlippage": "Özel kayma",
@@ -553,6 +553,8 @@ export const tr: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Yalnızca izleme hesapları takas yapamaz.",
   "swap.noLiquidity": "Bu çift için likidite mevcut değil.",
   "swap.quoteFailed": "Teklif alınamadı. Farklı bir tutar veya çift deneyin.",
+  "swap.bestOf": "{provider}, {count} teklifin en iyisi",
+  "swap.blockedContract": "Bu takas engellendi: SIMPL’in tanımadığı bir sözleşmeye yönlendiriyor.",
   "swap.approvalFailed": "Token onayı başarısız oldu. Lütfen tokenı tekrar onaylamayı deneyin.",
   "swap.swapFailed": "Takas başarısız oldu. Lütfen cüzdanınızı kontrol edip tekrar deneyin.",
   "swap.couldNotLoadTokens": "Tokenlar yüklenemedi. {error}",

@@ -57,6 +57,23 @@ check(
   (zerox.match(/set\("format", "v2"\)/g)?.length ?? 0) >= 2,
 );
 
+// ── Multi-provider router ────────────────────────────────────────────────────
+console.log("\nSame-network swap routing:");
+const router = read("src/core/swap/swap-quote.service.ts");
+check(
+  "router base defaults to the Simpl gateway",
+  /["']https:\/\/api\.getsimpl\.io["']/.test(router),
+);
+check("router request never sends a client fee", !/fee/i.test(router.replace(/\/\/.*$/gm, "")));
+check(
+  "every quote, 0x included, passes assertSafeSwap before it is returned",
+  /export async function getSwapQuote[\s\S]*?assertSafeSwap\([\s\S]*?return checked/.test(router),
+);
+check(
+  "the Swap screen takes quotes only from the guarded service",
+  !/getZeroXSwap(Price|Quote)\b/.test(read("src/popup/routes/SwapPage.tsx")),
+);
+
 // ── LI.FI bridge ───────────────────────────────────────────────────────────
 console.log("\nLI.FI bridge routing:");
 const lifi = read("src/core/bridge/lifi-bridge.service.ts");
@@ -100,9 +117,9 @@ check(
   getFeePolicy("zeroex", "swap")?.enforcement === "provider_enforced",
 );
 check(
-  "Pancake fallback carries no simpl fee (not a monetized production route)",
-  getFeePolicy("pancake", "swap")?.enforcement === "unsupported" &&
-    !feeIsProductionSafe(getFeePolicy("pancake", "swap")!),
+  "router swap fee is backend_authoritative",
+  getFeePolicy("router", "swap")?.enforcement === "backend_authoritative" &&
+    feeIsProductionSafe(getFeePolicy("router", "swap")!),
 );
 
 // ── build-time env secrets ───────────────────────────────────────────────────

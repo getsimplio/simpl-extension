@@ -17,7 +17,7 @@ compliance — it is enforced by the provider or the Simpl backend.
 | 0x | swap | 50 bps | 100 | `provider_enforced` (`swapFeeBps`) | yes | ✅ | n/a (0x collects it) |
 | LI.FI | bridge | 50 bps | 100 | `backend_authoritative` | yes | ✅ | gateway enforces; client fee is display/hint only |
 | Jupiter | swap | 50 bps | 100 | `backend_authoritative` | yes | ✅ | gateway applies `platformFeeBps` |
-| Pancake V2 | swap | 0 | 0 | `unsupported` | no | fallback | **no fee; must warn, not silent** |
+| Router (0x, LI.FI, KyberSwap, Velora) | swap | 50 bps | 100 | `backend_authoritative` | yes | ✅ | gateway builds the fee into the transaction |
 
 ## Enforcement modes
 
@@ -28,7 +28,7 @@ compliance — it is enforced by the provider or the Simpl backend.
   fee params. The client value is a request hint, never authoritative.
 - **`client_display_only`** — a client can only *display* a fee. Not permitted as
   a monetized production route (none used today).
-- **`unsupported`** — no fee mechanism (Pancake V2 fallback).
+- **`unsupported`** — no fee mechanism (none used today).
 
 ## Rules enforced
 
@@ -37,9 +37,8 @@ compliance — it is enforced by the provider or the Simpl backend.
    proxy — Stage 5) → `check:proxy`.
 2. LI.FI fee is **not** client-authoritative (`enforcement: backend_authoritative`)
    → `check:proxy` + `check:trade`.
-3. Pancake fallback carries **no** simpl fee and `feeIsProductionSafe()` is
-   `false` for it → it must surface a fallback warning and must not imply a
-   monetized route.
+3. Same-network EVM swaps go through the getsimpl-api router; there is no
+   fee-less fallback → `check:proxy`.
 4. The UI shows the simpl fee **separately** only when it is actually applied; a
    route with no fee never claims one; an unknown fee is shown as "unavailable",
    not hidden.
