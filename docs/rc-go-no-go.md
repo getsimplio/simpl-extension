@@ -11,7 +11,7 @@ This replaces the report of 2026-07-03, which described an older build.
 
 | Check | How | Result |
 | --- | --- | --- |
-| `npm run check:release` | 21 steps, including the production build and the package check | pass |
+| `npm run check:release` | 23 steps, including the production build and the package check | pass |
 | Solana for websites: discovery, connect, sign, reject, revoke scope | built extension in Chromium, a wallet-adapter test page, a local Solana runtime | pass |
 | Amounts in the signing window (SOL and token out / in) | same run, compared with the transaction | pass |
 | Warnings: delegate, change of owner, failing transaction, network unavailable | same run | pass |
@@ -29,17 +29,22 @@ This replaces the report of 2026-07-03, which described an older build.
 
 ## Before submission
 
-1. The privacy policy at https://getsimpl.io/privacy must include the browser extension
+1. getsimpl-api is deployed with PR 110 (BTC, TRON and TON swaps), PR 111 with migration
+   0044 (swap check before signing) and PR 113 (received transfers). Without PR 111 almost
+   every EVM swap says that it could not be checked. Do not give this build to users before.
+2. The privacy policy at https://getsimpl.io/privacy must include the browser extension
    section (getsimpl-landing PR 19). The listing and the welcome screen link to it.
-2. Build with `VITE_SIMPL_SWAP_PROXY_URL=https://api.getsimpl.io` and the extension's own
+3. Build with `VITE_SIMPL_SWAP_PROXY_URL=https://api.getsimpl.io` and the extension's own
    `VITE_WALLETCONNECT_PROJECT_ID`, and without `VITE_0X_API_KEY`. Without the project ID
    WalletConnect is off in the build.
-3. A person runs `manual-qa.md` on that exact package with a small real balance.
-4. The developer account has 2-step verification and a confirmed trader status.
-5. Fill in the form from `store-listing.md`.
+4. A person runs `manual-qa.md` on that exact package with a small real balance.
+5. The developer account has 2-step verification and a confirmed trader status.
+6. Fill in the form from `store-listing.md`.
 
 ## Known limits
 
-- Sending SPL tokens from the extension ends with an error; only SOL can be sent. The
-  listing says so. Decide whether to fix it before the first release.
+- Solana tokens whose issuer restricts transfers cannot be sent. On TON, GRAM, USDT, NOT
+  and DOGS can be sent.
+- Swaps that start on Solana, TRON, Bitcoin or TON are not checked before signing.
+- Token sending and the new swaps have not been tried with real funds.
 - Solana websites can ask for transactions only. Message signing is not offered.

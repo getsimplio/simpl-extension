@@ -7,8 +7,8 @@ multi-chain crypto wallet browser extension (MV3).
 
 Create/import a wallet (recovery phrase or private key), manage accounts and
 balances across Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON and TON (plus
-Sepolia / Bitcoin Testnet / Solana Devnet), send/receive, swap (same-chain) and
-between networks, and connect to dApps via an injected provider and
+Sepolia / Bitcoin Testnet / Solana Devnet), send/receive, swap within one network
+and between networks, and connect to dApps via an injected provider and
 WalletConnect — with an explicit approval popup for every connection, signature
 and transaction.
 
