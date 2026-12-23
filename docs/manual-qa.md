@@ -30,6 +30,8 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 ## Token sends on Solana and TON (small real transfers)
 - [ ] Solana USDT to a wallet that already holds USDT: review shows the network fee only
 - [ ] Solana USDT to a wallet that never held it: review adds the token account deposit
+- [ ] Swap inside TON, a small amount each: GRAM to USDT, USDT to GRAM, USDT to NOT. The token arrives within a minute,
+      about 0.3 GRAM leaves at first and most of it comes back, History ends with Completed
 - [ ] TON USDT with a comment: the comment is visible to the recipient, unused GRAM returns
 - [ ] TON USDT with less than 0.06 GRAM: review explains what is missing, Send is disabled
 - [ ] Close the popup while "Sending…" is shown: the transfer is in Activity, and its
@@ -95,6 +97,15 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] Offline, the window says that the amounts could not be checked and asks for explicit
       consent.
 - [ ] Disconnect the site in Connected sites: it has to ask again.
+
+## TON websites
+Sites offer simpl only after it is in the public TON Connect wallet list.
+- [ ] On a real TON site, connect: the window names the site, asks for the password, closing it
+      connects nothing. A site with a login accepts the proof.
+- [ ] Send a small amount: what leaves the wallet and the recipient match the site. Reject sends
+      nothing; after Confirm the transaction is on tonviewer.com.
+- [ ] Reload the page: still connected, no window.
+- [ ] Disconnect the site in Connected sites: the open page shows it and has to ask again.
 
 ## Production build
 - [ ] `npm run build` → load `dist/` unpacked → no console errors; the

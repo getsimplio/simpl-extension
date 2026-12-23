@@ -27,6 +27,7 @@ const steps: Step[] = [
   { name: "Proxy / provider secrets", cmd: "npm run --silent check:proxy" },
   { name: "Swap/bridge reliability", cmd: "npm run --silent check:trade" },
   { name: "Swaps with BTC, TRON and TON", cmd: "npm run --silent check:cross-swap" },
+  { name: "Swaps inside TON", cmd: "npm run --silent check:ton-swap" },
   { name: "Activity and received transfers", cmd: "npm run --silent check:activity" },
   { name: "Runtime config fallback", cmd: "npm run --silent check:runtime-config" },
   { name: "UI primitives / chain labels", cmd: "npm run --silent check:ui" },
@@ -37,6 +38,7 @@ const steps: Step[] = [
   { name: "dApp permission regression", cmd: "npm run --silent check:dapp" },
   { name: "Solana adapter", cmd: "npm run --silent check:solana" },
   { name: "Solana approval preview", cmd: "npm run --silent check:solana-preview" },
+  { name: "TON websites", cmd: "npm run --silent check:ton-connect" },
   { name: "Security smoke", cmd: "npm run --silent check:security" },
   { name: "Production build", cmd: "npm run --silent build" },
   // These read dist/ — must run AFTER the build above.

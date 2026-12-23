@@ -120,8 +120,9 @@ export async function reconcilePendingBridgeTransactions(
       const shouldPollProvider =
         bridgeStatus !== "completed" &&
         bridgeStatus !== "failed" &&
-        // The deposit address is unique to this swap, so its status needs no wait.
+        // Both are unique to this swap, so its status needs no wait.
         (item.bridgeDepositAddress != null ||
+          item.bridgeTrackingId != null ||
           !isNonEvmSourceBridge(item) ||
           sourceTxStatus === "confirmed");
       if (shouldPollProvider) {
@@ -131,6 +132,7 @@ export async function reconcilePendingBridgeTransactions(
             fromChainId: item.bridgeFromChainId ?? item.chainId,
             toChainId: item.bridgeToChainId ?? item.chainId,
             depositAddress: item.bridgeDepositAddress ?? null,
+            trackingId: item.bridgeTrackingId ?? null,
           });
           bridgeStatus =
             res.status === "DONE"
