@@ -631,6 +631,8 @@ export const id: TranslationDictionary = {
     "Akun ini tidak punya alamat TON. Gunakan akun yang dibuat dari frasa pemulihan.",
   "bridge.noBitcoinAddress":
     "Akun ini tidak punya alamat Bitcoin.",
+  "bridge.tonGasHold":
+    "Penukaran di dalam TON menyisihkan {amount} GRAM untuk biaya. Sisanya akan kembali.",
   "bridge.keepForFees":
     "Sisakan setidaknya {amount} {symbol} untuk biaya jaringan.",
   "bridge.sendUncertain":

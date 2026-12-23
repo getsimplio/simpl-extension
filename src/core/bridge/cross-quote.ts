@@ -20,6 +20,12 @@ import { isValidBitcoinAddress } from "../../chains/bitcoin/bitcoin.address";
 import { BITCOIN_MAINNET } from "../../chains/bitcoin/bitcoin.config";
 import { isValidTonAddress, normalizeTonAddress } from "../../chains/ton/ton.address";
 import { isValidTronAddress } from "../../chains/tron/tron.address";
+import {
+  TON_SWAP_MAX_FEE_BPS,
+  TON_SWAP_TYPICAL_FEE_NANO,
+  isKnownTonSwapRouter,
+  type TonSwapOrder,
+} from "../../chains/ton/ton.swap";
 import { TON_NATIVE_NAME, TON_NATIVE_SYMBOL, resolveTrustedJetton } from "../../chains/ton/ton.tokens";
 import {
   LIFI_NATIVE_ADDRESS,
@@ -173,6 +179,12 @@ export type CrossQuoteResponse = {
       memo?: unknown;
       amount?: unknown;
       expiresAt?: unknown;
+      router?: unknown;
+      queryId?: unknown;
+      deadline?: unknown;
+      feeAddress?: unknown;
+      feeBps?: unknown;
+      trackingId?: unknown;
     } | null;
     lifiQuote?: unknown;
     receipt?: { correlationId?: unknown } | null;
@@ -251,7 +263,19 @@ export function toBridgeQuote(
     };
   }
 
-  if (best.provider !== "near-intents") throw new CrossQuoteMismatchError("provider");
+  const insideTon = best.provider === "stonfi";
+  if (insideTon) {
+    if (
+      params.fromChainId !== TON_MAINNET_CHAIN_ID ||
+      params.toChainId !== TON_MAINNET_CHAIN_ID ||
+      // The swap message can only pay the sender.
+      !sameAddress(recipient, params.fromAddress, "TON")
+    ) {
+      throw new CrossQuoteMismatchError("provider");
+    }
+  } else if (best.provider !== "near-intents") {
+    throw new CrossQuoteMismatchError("provider");
+  }
 
   const toAmount = best.toAmount;
   const toAmountMin = best.toAmountMin;
@@ -284,7 +308,10 @@ export function toBridgeQuote(
 
   let depositAddress: string | null = null;
   let expiresAt: string | null = null;
-  if (mode === "firm") {
+  let tonSwap: TonSwapOrder | null = null;
+  if (mode === "firm" && insideTon) {
+    tonSwap = readTonSwapOrder(best.execution, ctx.now);
+  } else if (mode === "firm") {
     const execution = best.execution;
     if (
       execution?.kind !== "deposit" ||
@@ -325,11 +352,11 @@ export function toBridgeQuote(
     fromAmountBaseUnits: params.fromAmountBaseUnits,
     toAmountBaseUnits: toAmount,
     toAmountMinBaseUnits: toAmountMin,
-    toolName: str(best.providerName) || "NEAR Intents",
-    toolKey: "near-intents",
-    gasCostBaseUnits: null,
-    gasCostSymbol: null,
-    gasCostDecimals: 18,
+    toolName: str(best.providerName) || (insideTon ? "STON.fi" : "NEAR Intents"),
+    toolKey: insideTon ? "stonfi" : "near-intents",
+    gasCostBaseUnits: insideTon ? TON_SWAP_TYPICAL_FEE_NANO.toString() : null,
+    gasCostSymbol: insideTon ? TON_NATIVE_SYMBOL : null,
+    gasCostDecimals: insideTon ? 9 : 18,
     feeCostBaseUnits: null,
     feeCostSymbol: null,
     feeCostDecimals: 18,
@@ -354,7 +381,7 @@ export function toBridgeQuote(
           maxPriorityFeePerGas: null,
         }
       : null,
-    txFormat: evmTransfer ? "evm" : "deposit",
+    txFormat: insideTon ? "ton" : evmTransfer ? "evm" : "deposit",
     solanaTransactionData: null,
     solanaTransactionSourceField: null,
     solanaTransactionFormat: null,
@@ -370,7 +397,7 @@ export function toBridgeQuote(
     executionReason: "Executable transfer.",
     sourceChainType: source,
     destinationChainType: destination,
-    routeProvider: "near-intents",
+    routeProvider: insideTon ? "stonfi" : "near-intents",
     // The router keeps no deal record for these yet.
     quoteId: null,
     usd: readDepositUsd(
@@ -378,12 +405,62 @@ export function toBridgeQuote(
       Number(unitsToDecimal(BigInt(params.fromAmountBaseUnits), fromDecimals)),
       Number(unitsToDecimal(BigInt(toAmount), toDecimals)),
     ),
-    deposit: {
-      address: depositAddress,
-      amountBaseUnits: params.fromAmountBaseUnits,
-      expiresAt,
-      receiptId: str(best.receipt?.correlationId) || null,
-    },
+    deposit: insideTon
+      ? null
+      : {
+          address: depositAddress,
+          amountBaseUnits: params.fromAmountBaseUnits,
+          expiresAt,
+          receiptId: str(best.receipt?.correlationId) || null,
+        },
+    tonSwap,
+  };
+}
+
+const MAX_UINT64 = (1n << 64n) - 1n;
+/** Longer than any deadline the router sets. */
+const TON_SWAP_MAX_LIFETIME_SECONDS = 3_600;
+
+function readTonSwapOrder(
+  execution: NonNullable<CrossQuoteResponse["best"]>["execution"],
+  now: number,
+): TonSwapOrder {
+  if (execution?.kind !== "ton-swap") throw new CrossQuoteMismatchError("swap order");
+  const { router, queryId, deadline, feeAddress, feeBps, trackingId } = execution;
+  if (typeof router !== "string" || !isKnownTonSwapRouter(router)) {
+    throw new CrossQuoteMismatchError("exchange contract");
+  }
+  if (typeof queryId !== "string" || !UINT.test(queryId) || BigInt(queryId) > MAX_UINT64) {
+    throw new CrossQuoteMismatchError("swap number");
+  }
+  const seconds = now / 1000;
+  if (
+    typeof deadline !== "number" ||
+    !Number.isInteger(deadline) ||
+    deadline <= seconds ||
+    deadline > seconds + TON_SWAP_MAX_LIFETIME_SECONDS
+  ) {
+    throw new CrossQuoteMismatchError("deadline");
+  }
+  if (
+    typeof feeBps !== "number" ||
+    !Number.isInteger(feeBps) ||
+    feeBps < 0 ||
+    feeBps > TON_SWAP_MAX_FEE_BPS ||
+    (feeBps > 0 && (typeof feeAddress !== "string" || !isValidTonAddress(feeAddress)))
+  ) {
+    throw new CrossQuoteMismatchError("fee");
+  }
+  if (typeof trackingId !== "string" || !/^stonfi:[\w:-]{1,150}$/u.test(trackingId)) {
+    throw new CrossQuoteMismatchError("tracking id");
+  }
+  return {
+    router,
+    queryId,
+    deadline,
+    feeAddress: feeBps > 0 ? (feeAddress as string) : null,
+    feeBps,
+    trackingId,
   };
 }
 

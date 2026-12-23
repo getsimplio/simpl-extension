@@ -42,6 +42,7 @@ import {
   getJettonWalletAddress,
 } from "./ton.jetton-transfer";
 import { toTonMessage, tonOutflow, type TonDappMessage } from "./ton.connect";
+import { buildTonSwapMessage, tonSwapGasNeeded, type TonSwapOrder } from "./ton.swap";
 import { getTonJettonBalances } from "./ton.jettons";
 import type { TrustedJetton } from "./ton.tokens";
 import { isValidTonAddress } from "./ton.address";
@@ -316,6 +317,53 @@ export async function sendTonDappMessages(
   }
 
   return signAndBroadcast(params, info, messages.map(toTonMessage), validUntil);
+}
+
+export type SendTonSwapParams = TonSignBase & {
+  order: TonSwapOrder;
+  // Jetton master from the trusted list, or null for GRAM.
+  offerMaster: string | null;
+  askMaster: string | null;
+  amount: bigint;
+  minAskAmount: bigint;
+};
+
+// Start a swap on STON.fi. The result, a refund and unspent gas all return to the
+// sender; see ton.swap.ts for what the server can and cannot influence.
+export async function sendTonSwap(params: SendTonSwapParams): Promise<SendNativeTonResult> {
+  const { config, fromAddress, order, offerMaster, askMaster, amount, minAskAmount } = params;
+  const message = buildTonSwapMessage({
+    order,
+    offerMaster,
+    askMaster,
+    amount,
+    minAskAmount,
+    owner: Address.parse(fromAddress),
+  });
+  const gas = tonSwapGasNeeded(order.router, offerMaster === null, askMaster === null);
+  if (gas === null) throw tonErrorFor("TON_SEND_UNSUPPORTED");
+
+  const [info, jettons] = await Promise.all([
+    getTonWalletInformation(fromAddress, config),
+    offerMaster === null ? null : getTonJettonBalances(fromAddress, config),
+  ]);
+  if (jettons) {
+    const master = Address.parse(offerMaster as string);
+    const held = jettons.find((entry) => Address.parse(entry.master).equals(master));
+    if (!held || held.rawBalance < amount) {
+      throw tonErrorFor("TON_INSUFFICIENT_JETTON_BALANCE");
+    }
+    if (held.walletAddress && !Address.parse(held.walletAddress).equals(message.to)) {
+      throw tonErrorFor("TON_SEND_UNSUPPORTED");
+    }
+  }
+  if (info.balanceNano < gas + (offerMaster === null ? amount : 0n)) {
+    throw tonErrorFor("TON_INSUFFICIENT_BALANCE_FOR_FEE");
+  }
+
+  return signAndBroadcast(params, info, [
+    internal({ to: message.to, value: message.value, bounce: true, body: message.body }),
+  ]);
 }
 
 // Build + sign one external message and see it through to acceptance.

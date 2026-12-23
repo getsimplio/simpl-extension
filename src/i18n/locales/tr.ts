@@ -636,6 +636,8 @@ export const tr: TranslationDictionary = {
     "Bu hesabın TON adresi yok. Kurtarma ifadesiyle oluşturulmuş bir hesap kullanın.",
   "bridge.noBitcoinAddress":
     "Bu hesabın Bitcoin adresi yok.",
+  "bridge.tonGasHold":
+    "TON içindeki takaslar ücretler için {amount} GRAM ayırır. Kullanılmayan kısım geri gelir.",
   "bridge.keepForFees":
     "Ağ ücreti için en az {amount} {symbol} bırakın.",
   "bridge.sendUncertain":

@@ -633,6 +633,8 @@ export const ru: TranslationDictionary = {
     "У этого аккаунта нет адреса TON. Используйте аккаунт из фразы восстановления.",
   "bridge.noBitcoinAddress":
     "У этого аккаунта нет адреса Bitcoin.",
+  "bridge.tonGasHold":
+    "Обмен внутри TON резервирует {amount} GRAM на комиссию. Неизрасходованная часть вернётся.",
   "bridge.keepForFees":
     "Оставьте не меньше {amount} {symbol} на комиссию сети.",
   "bridge.sendUncertain":

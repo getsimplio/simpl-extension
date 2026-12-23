@@ -29,6 +29,7 @@
     "check:proxy": "tsx scripts/check-proxy.ts",
     "check:trade": "tsx scripts/check-trade.ts",
     "check:cross-swap": "tsx scripts/check-cross-swap.ts",
+    "check:ton-swap": "tsx scripts/check-ton-swap.ts",
     "check:runtime-config": "tsx scripts/check-runtime-config.ts",
     "check:ui": "tsx scripts/check-ui.ts",
     "check:assets": "tsx scripts/check-assets.ts",

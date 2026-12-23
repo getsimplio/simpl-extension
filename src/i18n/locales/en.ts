@@ -642,6 +642,8 @@ export const en = {
     "This account has no TON address. Use an account created from a recovery phrase.",
   "bridge.noBitcoinAddress":
     "This account has no Bitcoin address.",
+  "bridge.tonGasHold":
+    "Swaps inside TON set aside {amount} GRAM for fees. The unspent part comes back.",
   "bridge.keepForFees":
     "Keep at least {amount} {symbol} for the network fee.",
   "bridge.sendUncertain":
