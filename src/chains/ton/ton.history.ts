@@ -1,12 +1,12 @@
 // src/chains/ton/ton.history.ts
 //
-// Read-only native Toncoin activity (incoming + outgoing) via the centralized
+// Read-only TON activity (native Gram and trusted jettons) via the centralized
 // TON API client (Simpl gateway `GET /v1/ton/history?address=&limit=`). Mirrors
 // the Solana/Bitcoin "live activity" path: the wallet merges these on-chain rows
 // with any locally recorded sends so the Activity screen shows receives too.
 //
-// Native-only MVP: Jetton transfer events are skipped so a jetton amount is
-// never mislabeled with GRAM's decimals. This module never signs or sends.
+// A jetton is shown only when its master is on the TRUSTED_JETTONS allowlist,
+// under our own symbol and decimals. This module never signs or sends.
 
 import { Address } from "@ton/core";
 import {
@@ -15,6 +15,7 @@ import {
 } from "./ton.config";
 import { isValidTonAddress } from "./ton.address";
 import { tonApiClient, type TonHistoryEventDto } from "../../core/ton/tonApiClient";
+import { resolveTrustedJetton } from "./ton.tokens";
 import type { TonActivityItem } from "./ton.types";
 
 // Encoding-independent address equality ("0:<hex>" canonical form). Falls back
@@ -25,6 +26,16 @@ function sameAddress(a: string | undefined, b: string | undefined): boolean {
     return Address.parse(a).toRawString() === Address.parse(b).toRawString();
   } catch {
     return a.trim() === b.trim();
+  }
+}
+
+// The gateway answers with raw "0:<hex>" addresses; people know the UQ… form.
+function toWalletAddress(address: string | undefined): string | null {
+  if (!address) return null;
+  try {
+    return Address.parse(address).toString({ bounceable: false });
+  } catch {
+    return null;
   }
 }
 
@@ -63,8 +74,8 @@ function resolveTimestamp(event: TonHistoryEventDto): number | null {
   return typeof t === "number" && Number.isFinite(t) ? t : null;
 }
 
-// Load recent native-Toncoin activity for `address`. Returns [] for an invalid
-// address (never throws on that) and skips jetton events. Transport/API failures
+// Load recent activity for `address`. Returns [] for an invalid address (never
+// throws on that) and skips jettons we do not know. Transport/API failures
 // propagate as a coded TonError — the wallet layer swallows them to local-only
 // history, so the Activity screen still shows recorded sends.
 export async function loadTonActivity(
@@ -83,8 +94,11 @@ export async function loadTonActivity(
   const out: TonActivityItem[] = [];
 
   for (const event of events) {
-    // Native-only: skip jetton transfers (ambiguous symbol/decimals).
-    if (event.isJetton === true || event.jettonMaster) continue;
+    const isJetton = event.isJetton === true || Boolean(event.jettonMaster);
+    const jetton = event.jettonMaster
+      ? resolveTrustedJetton(event.jettonMaster)
+      : null;
+    if (isJetton && !jetton) continue;
 
     const hash = event.hash ?? event.txHash;
     if (!hash) continue;
@@ -97,10 +111,18 @@ export async function loadTonActivity(
     }
     if (amountNano < 0n) amountNano = -amountNano;
 
+    const direction = resolveDirection(event, address);
+
     out.push({
       hash,
-      direction: resolveDirection(event, address),
+      direction,
       amountNano,
+      jetton,
+      counterparty: toWalletAddress(
+        direction === "incoming"
+          ? (event.from ?? event.fromAddress)
+          : (event.to ?? event.toAddress),
+      ),
       status: resolveStatus(event),
       timestamp: resolveTimestamp(event),
       explorerUrl: getTonTransactionExplorerUrl(config, hash),

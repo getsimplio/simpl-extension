@@ -764,7 +764,7 @@ export const ptBR: TranslationDictionary = {
   "activity.transactionHistory": "Histórico de transações",
   "activity.subtitle": "Histórico local da atividade da carteira.",
   "activity.emptyTitle": "Nenhuma atividade ainda",
-  "activity.emptyBody": "Suas transações enviadas e trocas aparecerão aqui.",
+  "activity.emptyBody": "Suas transferências e trocas aparecerão aqui.",
   "activity.clearHistory": "Limpar histórico local",
   "activity.clearConfirmTitle": "Limpar atividade?",
   "activity.clearConfirmBody":

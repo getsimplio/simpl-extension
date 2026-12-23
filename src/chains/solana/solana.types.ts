@@ -30,9 +30,13 @@ export type SolanaTokenBalance = {
 // A normalized activity entry for the wallet's history UI.
 export type SolanaActivityItem = {
   signature: string;
-  direction: "incoming" | "outgoing" | "self";
-  // Net SOL value to the wallet in lamports (always a positive magnitude).
-  amountLamports: bigint;
+  direction: "incoming" | "outgoing";
+  // The token that moved, or null for native SOL.
+  token: { mint: string; decimals: number } | null;
+  // Net change in base units of that asset (always a positive magnitude).
+  amountRaw: bigint;
+  // The other side of the transfer, or null when it cannot be told.
+  counterparty: string | null;
   feeLamports: bigint | null;
   confirmed: boolean;
   // Unix seconds, or null when the node did not return a block time.

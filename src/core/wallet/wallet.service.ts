@@ -77,6 +77,7 @@ import {
   lamportsToSol,
   parseTokenAmount,
 } from "../../chains/solana/solana.format";
+import { resolveTokenMetadata } from "../../chains/solana/solana.tokens";
 import {
   getSolanaActivity,
   getSolanaActivityStatus,
@@ -106,6 +107,11 @@ import { getBitcoinFeeQuotes } from "../../chains/bitcoin/bitcoin.fees";
 import { satsToBtc } from "../../chains/bitcoin/bitcoin.format";
 import type { BitcoinSigningKey } from "../../chains/bitcoin/bitcoin.transactions";
 import type { BitcoinAccountAddresses } from "../accounts/account.types";
+import { customTokenService } from "../tokens/custom-token.service";
+import {
+  fetchIncomingTransfers,
+  hasIncomingHistory,
+} from "../transactions/incoming-transfers.service";
 import type { TransactionHistoryItem } from "../transactions/transaction-history.service";
 import {
   deriveTronAccount,
@@ -3028,9 +3034,25 @@ export class WalletService {
       return [];
     }
 
-    const activity = await getSolanaActivity(config, address);
+    const customTokens = customTokenService.getTokensByChainId(config.chainId);
+    const activity = await getSolanaActivity(
+      config,
+      address,
+      customTokens.map((token) => token.address),
+    );
 
-    return activity.map((item) => {
+    return activity.flatMap((item) => {
+      // Unknown mints are mostly spam airdrops, and the wallet does not list
+      // them either: show known tokens and those the user added.
+      const mint = item.token?.mint ?? null;
+      const known = mint ? resolveTokenMetadata(mint) : null;
+      const token = known?.isVerified
+        ? known
+        : customTokens.find((entry) => entry.address === mint);
+      if (mint && !token) return [];
+
+      const incoming = item.direction === "incoming";
+      const counterparty = item.counterparty ?? address;
       const createdAt = item.blockTime
         ? new Date(item.blockTime * 1000).toISOString()
         : new Date().toISOString();
@@ -3040,17 +3062,17 @@ export class WalletService {
         hash: item.signature,
         chainId: config.chainId,
         chainName: config.name,
-        direction: item.direction === "incoming" ? "receive" : "send",
-        status: item.confirmed ? "confirmed" : "submitted",
-        assetType: "native",
-        assetSymbol: config.symbol,
-        assetName: config.name,
-        contractAddress: null,
-        amount: lamportsToSol(item.amountLamports),
-        // Both endpoints are the wallet's own address for filtering purposes;
-        // the row renders by direction + amount, not address.
-        fromAddress: address,
-        toAddress: address,
+        direction: incoming ? ("receive" as const) : ("send" as const),
+        status: item.confirmed ? ("confirmed" as const) : ("submitted" as const),
+        assetType: mint ? "spl" : "native",
+        assetSymbol: token?.symbol ?? config.symbol,
+        assetName: token?.name ?? config.name,
+        contractAddress: mint,
+        amount: item.token
+          ? formatTokenAmount(item.amountRaw, item.token.decimals)
+          : lamportsToSol(item.amountRaw),
+        fromAddress: incoming ? counterparty : address,
+        toAddress: incoming ? address : counterparty,
         explorerUrl: item.explorerUrl,
         createdAt,
         updatedAt: createdAt,
@@ -3059,9 +3081,9 @@ export class WalletService {
   }
 
   // Live TON activity for the selected account, mapped onto the wallet's shared
-  // history-item shape so the Activity screen renders incoming GRAM transfers
+  // history-item shape so the Activity screen renders incoming transfers
   // like EVM/TRON/BTC/Solana entries. Returns [] for non-TON chains, when the
-  // TON address isn't resolvable from the cache (locked / not yet derived), or
+  // TON address can't be resolved (locked, or an account without TON), or
   // on any gateway failure — the caller still shows locally recorded sends.
   //
   // INCOMING-ONLY: outgoing sends are already recorded locally (keyed by the
@@ -3075,8 +3097,13 @@ export class WalletService {
     }
 
     const config = getRequiredTonConfigByChainId(walletState.selectedChainId);
-    const address = this.getSelectedTonAddress(walletState);
-    if (!address) {
+    const account = this.getRequiredSelectedAccount(walletState);
+    // Derived here when this is the first look at TON: waiting for the balance
+    // load to store the address would leave the first history empty.
+    let address: string;
+    try {
+      address = await this.ensureTonAddressForAccount(walletState, account);
+    } catch {
       return [];
     }
 
@@ -3101,20 +3128,35 @@ export class WalletService {
           chainName: config.name,
           direction: "receive" as const,
           status: item.status,
-          assetType: "native",
-          assetSymbol: config.symbol,
-          assetName: TON_NATIVE_TOKEN.name,
-          contractAddress: null,
-          amount: nanoToTon(item.amountNano),
-          // Both endpoints are the wallet's own address for filtering purposes;
-          // the row renders by direction + amount, not address.
-          fromAddress: address,
+          assetType: item.jetton ? "jetton" : "native",
+          assetSymbol: item.jetton?.symbol ?? config.symbol,
+          assetName: item.jetton?.name ?? TON_NATIVE_TOKEN.name,
+          contractAddress: item.jetton?.master ?? null,
+          amount: item.jetton
+            ? formatTokenAmount(item.amountNano, item.jetton.decimals)
+            : nanoToTon(item.amountNano),
+          fromAddress: item.counterparty ?? address,
           toAddress: address,
           explorerUrl: item.explorerUrl,
           createdAt,
           updatedAt: createdAt,
         };
       });
+  }
+
+  // Transfers received by the selected account on Ethereum, BNB Chain, Base or
+  // TRON. Incoming only: the wallet records its own sends. Returns [] elsewhere;
+  // throws on a failed read so the caller can keep what it already shows.
+  async getSelectedIncomingTransfers(): Promise<TransactionHistoryItem[]> {
+    const walletState = await this.storage.getWalletState();
+    const chainId = walletState.selectedChainId;
+    if (!hasIncomingHistory(chainId)) return [];
+
+    const account = this.getRequiredSelectedAccount(walletState);
+    const address = isTronChainId(chainId)
+      ? await this.ensureTronAddressForAccount(walletState, account)
+      : account.address;
+    return fetchIncomingTransfers(chainId, address);
   }
 
   // Resolve a Solana address for display: the persisted value if present, else

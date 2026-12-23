@@ -26,6 +26,7 @@ const steps: Step[] = [
   { name: "Endpoint inventory", cmd: "npm run --silent check:endpoints" },
   { name: "Proxy / provider secrets", cmd: "npm run --silent check:proxy" },
   { name: "Swap/bridge reliability", cmd: "npm run --silent check:trade" },
+  { name: "Activity and received transfers", cmd: "npm run --silent check:activity" },
   { name: "Runtime config fallback", cmd: "npm run --silent check:runtime-config" },
   { name: "UI primitives / chain labels", cmd: "npm run --silent check:ui" },
   { name: "Asset budget", cmd: "npm run --silent check:assets" },
