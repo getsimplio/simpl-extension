@@ -1106,6 +1106,48 @@ export const vi: TranslationDictionary = {
     "TRON sử dụng Bandwidth/Energy. Nếu tài nguyên không đủ, TRX có thể bị đốt làm phí mạng.",
   "send.solanaFeeBody":
     "Một lượng nhỏ SOL được trả làm phí mạng và giữ lại dự phòng. Không cần phê duyệt token.",
+  "send.comment": "Ghi chú (memo)",
+  "send.commentOptional": "Không bắt buộc",
+  "send.commentHint":
+    "Sàn giao dịch thường yêu cầu ghi chú. Nếu thiếu, khoản nạp có thể không được ghi nhận.",
+  "send.accountDeposit": "Phí mở tài khoản token",
+  "send.accountDepositBody":
+    "Người nhận chưa từng có {symbol}. Solana thu của bạn một lần để mở tài khoản cho token này.",
+  "send.recipientReceives": "Người nhận được",
+  "send.err.insufficientToken": "Số dư token không đủ.",
+  "send.err.solFee": "Không đủ SOL để trả phí mạng.",
+  "send.err.solAccount":
+    "Không đủ SOL. Người nhận chưa có tài khoản cho token này, mở tài khoản tốn một ít SOL.",
+  "send.err.tokenUnknown":
+    "simpl không xác minh được token này nên không thể gửi.",
+  "send.err.tokenRestricted":
+    "Đơn vị phát hành hạn chế chuyển token này nên không thể gửi từ simpl.",
+  "send.err.frozen":
+    "Đơn vị phát hành token đã đóng băng số dư của bạn.",
+  "send.err.tooManyAccounts":
+    "Số dư của bạn nằm rải rác ở quá nhiều tài khoản token. Hãy gửi số lượng nhỏ hơn.",
+  "send.err.notWallet":
+    "Địa chỉ này không thể nhận token. Hãy nhập địa chỉ ví của người nhận.",
+  "send.err.recipientFrozen":
+    "Đơn vị phát hành token đã đóng băng tài khoản người nhận.",
+  "send.err.recipientMemo":
+    "Người nhận chỉ chấp nhận giao dịch có memo, simpl chưa hỗ trợ trên Solana.",
+  "send.err.self":
+    "Bạn không thể gửi token đến địa chỉ của chính mình.",
+  "send.err.rejected":
+    "Mạng đã từ chối giao dịch. Chưa có gì được gửi.",
+  "send.err.failed":
+    "Giao dịch thất bại trên mạng. Chỉ phí mạng bị trừ.",
+  "send.err.expired":
+    "Giao dịch không được xử lý kịp. Chưa có gì được gửi, bạn có thể thử lại.",
+  "send.err.unconfirmed":
+    "Mất kết nối khi đang gửi. Hãy kiểm tra số dư và lịch sử trước khi thử lại.",
+  "send.err.network": "Mạng hiện không khả dụng. Hãy thử lại sau.",
+  "send.err.tonFee":
+    "Gửi token trên TON cần có 0,06 GRAM trong số dư. Phần không dùng sẽ được hoàn lại.",
+  "send.err.testnet":
+    "Đây là địa chỉ testnet. Hãy nhập địa chỉ mainnet.",
+  "send.err.commentTooLong": "Ghi chú quá dài.",
   "send.total": "Tổng",
   "send.fee": "Phí",
   "send.hash": "Hash",

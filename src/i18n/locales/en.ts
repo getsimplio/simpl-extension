@@ -1116,6 +1116,47 @@ export const en = {
     "TRON uses Bandwidth/Energy. If resources are insufficient, TRX may be burned as the network fee.",
   "send.solanaFeeBody":
     "A small amount of SOL is paid as the network fee and kept in reserve. No token approval is required.",
+  "send.comment": "Comment (memo)",
+  "send.commentOptional": "Optional",
+  "send.commentHint":
+    "Exchanges often require a comment. Without it your deposit may not be credited.",
+  "send.accountDeposit": "Token account deposit",
+  "send.accountDepositBody":
+    "The recipient has never held {symbol}. Solana charges you once to open an account for it.",
+  "send.recipientReceives": "Recipient receives",
+  "send.err.insufficientToken": "Insufficient token balance.",
+  "send.err.solFee": "Not enough SOL to cover the network fee.",
+  "send.err.solAccount":
+    "Not enough SOL. The recipient has no account for this token yet, and opening one costs a little SOL.",
+  "send.err.tokenUnknown":
+    "simpl could not verify this token, so it cannot be sent.",
+  "send.err.tokenRestricted":
+    "The issuer of this token restricts transfers, so it cannot be sent from simpl.",
+  "send.err.frozen": "The token issuer has frozen your balance.",
+  "send.err.tooManyAccounts":
+    "Your balance is spread over too many token accounts. Send a smaller amount.",
+  "send.err.notWallet":
+    "This address cannot receive the token. Enter the recipient's wallet address.",
+  "send.err.recipientFrozen":
+    "The token issuer has frozen the recipient's account.",
+  "send.err.recipientMemo":
+    "The recipient only accepts transfers with a memo, which simpl does not support on Solana.",
+  "send.err.self": "You cannot send tokens to your own address.",
+  "send.err.rejected":
+    "The network rejected the transfer. Nothing was sent.",
+  "send.err.failed":
+    "The transfer failed on the network. Only the network fee was charged.",
+  "send.err.expired":
+    "The transfer did not go through in time. Nothing was sent, you can try again.",
+  "send.err.unconfirmed":
+    "The connection was lost while sending. Check your balance and history before you try again.",
+  "send.err.network":
+    "The network is unavailable right now. Try again later.",
+  "send.err.tonFee":
+    "Sending tokens on TON needs 0.06 GRAM on the balance. The unused part comes back.",
+  "send.err.testnet":
+    "This is a testnet address. Enter a mainnet address.",
+  "send.err.commentTooLong": "The comment is too long.",
   "send.total": "Total",
   "send.fee": "Fee",
   "send.hash": "Hash",

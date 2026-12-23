@@ -401,23 +401,29 @@ export function useActivity(
     // A swap shows up on-chain as a plain transfer under the same signature as
     // our local "Swapped A → B" entry. Keep the richer local swap row (so it
     // doesn't collapse to a bare "Sent SOL"), but adopt the live confirmation
-    // status when the matching on-chain entry is available. Non-swap local
-    // entries are still superseded by their live counterpart as before.
+    // status when the matching on-chain entry is available. The same goes for
+    // token sends: Solana's live feed only knows the SOL that moved (the fee), so
+    // it would turn "Sent 10 USDT" into "Sent 0.002 SOL". Other local entries
+    // are still superseded by their live counterpart.
     const liveById = new Map(liveItems.map((item) => [item.id, item]));
-    const localSwapIds = new Set(
+    const keepsLocalRow = (item: TransactionHistoryItem) =>
+      item.direction === "swap" || item.assetType === "spl";
+    const localRowIds = new Set(
       localItems
-        .filter((item) => item.direction === "swap")
+        .filter(keepsLocalRow)
         .map((item) => item.id),
     );
 
     const merged = [
-      ...liveItems.filter((item) => !localSwapIds.has(item.id)),
+      ...liveItems.filter((item) => !localRowIds.has(item.id)),
       ...localItems
-        .filter((item) => item.direction === "swap" || !liveById.has(item.id))
+        .filter((item) => keepsLocalRow(item) || !liveById.has(item.id))
         .map((item) => {
-          if (item.direction !== "swap") return item;
+          if (!keepsLocalRow(item)) return item;
           const live = liveById.get(item.id);
-          return live && live.status !== item.status
+          // The live feed doesn't report on-chain failures, so a send we know
+          // failed keeps its status.
+          return live && live.status !== item.status && item.status !== "failed"
             ? { ...item, status: live.status }
             : item;
         }),

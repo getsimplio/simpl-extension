@@ -151,6 +151,122 @@ ok(
   unknown.isVerified === false && unknown.symbol.includes("…"),
 );
 
+console.log("=== spl transfer: source selection and mint rules ===");
+const { selectSplSources, associatedAccountSize, assertMintTransferable } = await import(
+  "../src/chains/solana/solana.spl-transfer"
+);
+const { classifySolanaSendError } = await import("../src/chains/solana/solana.broadcast");
+const { Keypair, PublicKey, SendTransactionError } = await import("@solana/web3.js");
+const spl = await import("@solana/spl-token");
+
+type SplAccount = Parameters<typeof selectSplSources>[0][number];
+const key = () => Keypair.generate().publicKey;
+const holding = (address: InstanceType<typeof PublicKey>, amount: bigint, isFrozen = false) =>
+  ({ address, amount, isFrozen }) as SplAccount;
+const codeOf = (fn: () => unknown): string => {
+  try {
+    fn();
+    return "no error";
+  } catch (error) {
+    return (error as { code?: string }).code ?? "uncoded";
+  }
+};
+
+const ata = key();
+const extra = key();
+const big = key();
+const split = selectSplSources(
+  [holding(extra, 3n), holding(big, 7n), holding(ata, 5n)],
+  ata,
+  13n,
+);
+ok(
+  "pays from the associated account first, then the largest",
+  split.map((s) => s.address).join() === [ata, big, extra].join() &&
+    split.map((s) => s.amount).join() === "5,7,1",
+);
+ok(
+  "uses one account when it covers the amount",
+  selectSplSources([holding(big, 7n), holding(ata, 5n)], ata, 5n).length === 1,
+);
+ok(
+  "too little balance → INSUFFICIENT_TOKEN_BALANCE",
+  codeOf(() => selectSplSources([holding(ata, 5n)], ata, 6n)) === "INSUFFICIENT_TOKEN_BALANCE",
+);
+ok(
+  "frozen balance → TOKEN_ACCOUNT_FROZEN",
+  codeOf(() => selectSplSources([holding(ata, 5n, true)], ata, 5n)) === "TOKEN_ACCOUNT_FROZEN",
+);
+ok(
+  "more than 5 source accounts → TOO_MANY_TOKEN_ACCOUNTS",
+  codeOf(() =>
+    selectSplSources(Array.from({ length: 6 }, () => holding(key(), 1n)), ata, 6n),
+  ) === "TOO_MANY_TOKEN_ACCOUNTS",
+);
+
+// A mint carrying the given extensions, as raw TLV data.
+const mintWith = (entries: Array<[number, Buffer]>) =>
+  ({
+    tlvData: Buffer.concat(
+      entries.map(([type, data]) => {
+        const head = Buffer.alloc(4);
+        head.writeUInt16LE(type, 0);
+        head.writeUInt16LE(data.length, 2);
+        return Buffer.concat([head, data]);
+      }),
+    ),
+  }) as unknown as Parameters<typeof assertMintTransferable>[0];
+const { ExtensionType, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } = spl;
+const hookMint = (program: Uint8Array) =>
+  mintWith([[ExtensionType.TransferHook, Buffer.concat([Buffer.alloc(32), Buffer.from(program)])]]);
+
+ok("plain mint is transferable", codeOf(() => assertMintTransferable(mintWith([]))) === "no error");
+ok(
+  "unset transfer hook is allowed",
+  codeOf(() => assertMintTransferable(hookMint(new Uint8Array(32)))) === "no error",
+);
+ok(
+  "active transfer hook is refused",
+  codeOf(() => assertMintTransferable(hookMint(key().toBytes()))) === "TOKEN_NOT_TRANSFERABLE",
+);
+ok(
+  "soulbound mint is refused",
+  codeOf(() =>
+    assertMintTransferable(mintWith([[ExtensionType.NonTransferable, Buffer.alloc(0)]])),
+  ) === "TOKEN_NOT_TRANSFERABLE",
+);
+ok("SPL Token account is 165 bytes", associatedAccountSize(mintWith([]), TOKEN_PROGRAM_ID) === 165);
+// PYUSD's extension set; its live accounts on mainnet are 187 bytes.
+ok(
+  "Token-2022 account size matches live PYUSD accounts",
+  associatedAccountSize(
+    mintWith([3, 12, 1, 4, 16, 14, 18, 19].map((type) => [type, Buffer.alloc(0)])),
+    TOKEN_2022_PROGRAM_ID,
+  ) === 187,
+);
+
+console.log("=== solana broadcast: what counts as a rejection ===");
+const simulationError = (message: string) =>
+  new SendTransactionError({ action: "simulate", signature: "", transactionMessage: message, logs: [] });
+ok(
+  "simulation verdict → rejected",
+  classifySolanaSendError(simulationError("custom program error: 0x1")).kind === "rejected",
+);
+ok(
+  "already processed → accepted",
+  classifySolanaSendError(
+    simulationError("This transaction has already been processed"),
+  ).kind === "accepted",
+);
+ok(
+  "lagging node (blockhash not found) is not a verdict",
+  classifySolanaSendError(simulationError("Blockhash not found")).kind === "refused",
+);
+ok(
+  "timeout may have been delivered",
+  classifySolanaSendError(new Error("The operation was aborted")).kind === "unknown",
+);
+
 console.log("=== solana no-secret-leak ===");
 // The base58 address must never expose the secret key bytes.
 const secretHex = Buffer.from(account0.secretKey).toString("hex");

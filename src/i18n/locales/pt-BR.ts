@@ -1114,6 +1114,48 @@ export const ptBR: TranslationDictionary = {
     "A TRON usa Bandwidth/Energy. Se os recursos forem insuficientes, TRX pode ser queimado como taxa de rede.",
   "send.solanaFeeBody":
     "Uma pequena quantia de SOL é paga como taxa de rede e mantida em reserva. Nenhuma aprovação de token é necessária.",
+  "send.comment": "Comentário (memo)",
+  "send.commentOptional": "Opcional",
+  "send.commentHint":
+    "Corretoras costumam exigir um comentário. Sem ele, seu depósito pode não ser creditado.",
+  "send.accountDeposit": "Abertura da conta do token",
+  "send.accountDepositBody":
+    "O destinatário nunca teve {symbol}. A Solana cobra de você uma única vez para abrir a conta.",
+  "send.recipientReceives": "O destinatário recebe",
+  "send.err.insufficientToken": "Saldo de tokens insuficiente.",
+  "send.err.solFee": "SOL insuficiente para a taxa de rede.",
+  "send.err.solAccount":
+    "SOL insuficiente. O destinatário ainda não tem conta para este token, e abri-la custa um pouco de SOL.",
+  "send.err.tokenUnknown":
+    "A simpl não conseguiu verificar este token, então ele não pode ser enviado.",
+  "send.err.tokenRestricted":
+    "O emissor deste token restringe transferências, então ele não pode ser enviado pela simpl.",
+  "send.err.frozen": "O emissor do token congelou seu saldo.",
+  "send.err.tooManyAccounts":
+    "Seu saldo está dividido em contas de token demais. Envie um valor menor.",
+  "send.err.notWallet":
+    "Este endereço não pode receber o token. Informe o endereço da carteira do destinatário.",
+  "send.err.recipientFrozen":
+    "O emissor do token congelou a conta do destinatário.",
+  "send.err.recipientMemo":
+    "O destinatário só aceita transferências com memo, que a simpl não oferece na Solana.",
+  "send.err.self":
+    "Você não pode enviar tokens para o seu próprio endereço.",
+  "send.err.rejected":
+    "A rede rejeitou a transferência. Nada foi enviado.",
+  "send.err.failed":
+    "A transferência falhou na rede. Só a taxa de rede foi cobrada.",
+  "send.err.expired":
+    "A transferência não foi processada a tempo. Nada foi enviado, você pode tentar de novo.",
+  "send.err.unconfirmed":
+    "A conexão caiu durante o envio. Verifique seu saldo e histórico antes de tentar de novo.",
+  "send.err.network":
+    "A rede está indisponível agora. Tente mais tarde.",
+  "send.err.tonFee":
+    "Para enviar tokens na TON é preciso ter 0,06 GRAM no saldo. A parte não usada volta.",
+  "send.err.testnet":
+    "Este é um endereço de testnet. Informe um endereço da mainnet.",
+  "send.err.commentTooLong": "O comentário é longo demais.",
   "send.total": "Total",
   "send.fee": "Taxa",
   "send.hash": "Hash",

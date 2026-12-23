@@ -16,7 +16,21 @@ export type SolanaErrorCode =
   | "SOLANA_NETWORK_ERROR"
   | "WATCH_ONLY"
   | "SOLANA_UNSUPPORTED_ACCOUNT"
-  | "SPL_SEND_UNSUPPORTED"
+  // ── Token (SPL / Token-2022) transfers ──
+  | "INSUFFICIENT_TOKEN_BALANCE"
+  | "INSUFFICIENT_SOL_FOR_ACCOUNT"
+  | "TOKEN_NOT_FOUND"
+  | "TOKEN_NOT_TRANSFERABLE"
+  | "TOKEN_ACCOUNT_FROZEN"
+  | "TOO_MANY_TOKEN_ACCOUNTS"
+  | "RECIPIENT_NOT_WALLET"
+  | "RECIPIENT_FROZEN"
+  | "RECIPIENT_REQUIRES_MEMO"
+  | "RECIPIENT_IS_SENDER"
+  // ── Delivery outcome: in all three the funds did not move ──
+  | "TRANSFER_REJECTED"
+  | "TRANSACTION_FAILED"
+  | "TRANSACTION_EXPIRED"
   // ── Cross-chain (bridge) source-tx execution codes ──
   // The provider-built Solana transaction expired (stale blockhash) before it
   // could be signed/landed; the caller refreshes the quote once before giving up.
@@ -85,7 +99,26 @@ const DEFAULT_MESSAGES: Record<SolanaErrorCode, string> = {
   WATCH_ONLY: "Watch-only accounts cannot send Solana transactions.",
   SOLANA_UNSUPPORTED_ACCOUNT:
     "This account type does not support Solana. Use a recovery-phrase account.",
-  SPL_SEND_UNSUPPORTED: "Sending SPL tokens is coming soon.",
+  INSUFFICIENT_TOKEN_BALANCE: "Insufficient token balance.",
+  INSUFFICIENT_SOL_FOR_ACCOUNT:
+    "Not enough SOL. The recipient has no account for this token yet, and opening one costs a little SOL.",
+  TOKEN_NOT_FOUND: "This token could not be verified on Solana.",
+  TOKEN_NOT_TRANSFERABLE:
+    "The issuer of this token restricts transfers, so it cannot be sent from simpl.",
+  TOKEN_ACCOUNT_FROZEN: "The token issuer has frozen your balance.",
+  TOO_MANY_TOKEN_ACCOUNTS:
+    "Your balance is spread over too many token accounts. Send a smaller amount.",
+  RECIPIENT_NOT_WALLET:
+    "This address cannot receive the token. Enter the recipient's wallet address.",
+  RECIPIENT_FROZEN: "The token issuer has frozen the recipient's account.",
+  RECIPIENT_REQUIRES_MEMO:
+    "The recipient only accepts transfers with a memo, which simpl does not support on Solana.",
+  RECIPIENT_IS_SENDER: "You cannot send tokens to your own address.",
+  TRANSFER_REJECTED: "The network rejected the transfer. Nothing was sent.",
+  TRANSACTION_FAILED:
+    "The transfer failed on the network. Only the network fee was charged.",
+  TRANSACTION_EXPIRED:
+    "The transfer did not go through in time. Nothing was sent, you can try again.",
   BLOCKHASH_EXPIRED: "This route expired before signing. Refresh and try again.",
   PROVIDER_STALE_TX:
     "This route keeps expiring before it can be signed. Try again in a moment.",

@@ -1668,7 +1668,7 @@ export function HomePage(props: HomePageProps) {
     // App routes a TRON Swap to the cross-chain bridge, never the 0x same-chain
     // flow (which would 400 for TRON).
     const isBridgeSource = isTronChainId(asset.chainId);
-    // TON is receive-only in this MVP: no same-chain swap and no bridge route.
+    // TON has no same-chain swap and no bridge route.
     const isTon = isTonChainId(asset.chainId);
     const swapAvailable =
       !isTestnetAsset &&
@@ -1680,10 +1680,6 @@ export function HomePage(props: HomePageProps) {
       !isTon &&
       !swapAvailable &&
       !isWatchOnlyAccount;
-    // Native TON send is supported; TON Jetton send is not (out of scope), so
-    // hide Send for TON Jettons only. Every other chain keeps Send.
-    const sendAvailable = !isTon || isNative;
-
     // Address label is chain-aware: Solana mints vs EVM/TRON contracts.
     const tokenAddressLabel = isSolanaChainId(asset.chainId)
       ? t("home.mintAddress")
@@ -2158,7 +2154,7 @@ export function HomePage(props: HomePageProps) {
           <div className="asset-details-footer">
             {/* Actions: Send / Receive / Swap */}
             <div className="actions">
-              {!isWatchOnlyAccount && sendAvailable ? (
+              {!isWatchOnlyAccount ? (
                 <button
                   type="button"
                   className="action"
@@ -2440,7 +2436,7 @@ export function HomePage(props: HomePageProps) {
         {!isWatchOnlyAccount && (
           <div className="actions">
             {/* Send sends the chain's native asset (defaultSendAsset) — native
-                TON IS sendable. Swap stays hidden on TON (out of scope). */}
+                TON is sendable. Swap stays hidden on TON. */}
             <button
               className="action"
               type="button"

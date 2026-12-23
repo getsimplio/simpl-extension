@@ -27,6 +27,15 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] Bridge → blocked.
 - [ ] After verifying backup → Send/Swap/Bridge work normally.
 
+## Token sends on Solana and TON (small real transfers)
+- [ ] Solana USDT to a wallet that already holds USDT: review shows the network fee only
+- [ ] Solana USDT to a wallet that never held it: review adds the token account deposit
+- [ ] TON USDT with a comment: the comment is visible to the recipient, unused GRAM returns
+- [ ] TON USDT with less than 0.06 GRAM: review explains what is missing, Send is disabled
+- [ ] Close the popup while "Sending…" is shown: the transfer is in Activity, and its
+      status settles on its own
+- [ ] Activity shows the token and amount (not the SOL fee) after confirmation
+
 ## Watch-only
 - [ ] Watch-only account: Send/Swap/Bridge show a guard, no signing UI.
 - [ ] A dApp `personal_sign` / `eth_sendTransaction` targeting a watch-only
