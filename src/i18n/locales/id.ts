@@ -54,6 +54,9 @@ export const id: TranslationDictionary = {
   "welcome.titleLine3": "Sederhana.",
   "welcome.subtitle":
     "Buat dompet baru, impor yang sudah ada, atau pantau alamat EVM apa pun dalam mode hanya-lihat.",
+  "welcome.dataNote":
+    "Untuk menampilkan saldo dan harga serta melakukan swap, simpl mengirim alamat publik dan jumlah swap Anda ke node blockchain dan server simpl. Dengan membuat atau menambahkan dompet, Anda menyetujui hal ini.",
+  "welcome.privacyPolicy": "Kebijakan privasi",
   "welcome.createWallet": "Buat dompet baru",
   "welcome.importWallet": "Impor dompet",
   "welcome.importWalletSub": "Gunakan frasa pemulihan Anda.",
@@ -76,7 +79,7 @@ export const id: TranslationDictionary = {
   "unlock.useTouchId": "Gunakan {label}",
   "unlock.usePassword": "Gunakan kata sandi",
   "unlock.securityTitle": "Frasa pemulihan tetap berada di perangkat Anda.",
-  "unlock.securityBody": "SIMPLE tidak pernah menyimpan atau mengaksesnya.",
+  "unlock.securityBody": "simpl tidak pernah menyimpan atau mengaksesnya.",
   "unlock.forgotPassword": "Lupa kata sandi · pulihkan dengan frasa",
   "unlock.wrongPassword": "Kata sandi salah. Silakan coba lagi.",
   "unlock.touchIdCancelled":
@@ -622,11 +625,22 @@ export const id: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Rute lintas-chain",
-  "bridge.poweredByLifi":
-    "Rute lintas-chain didukung oleh LI.FI. Ini mungkin memakan waktu lebih lama daripada swap dalam chain yang sama.",
+  "bridge.mayTakeLonger":
+    "Swap ini melintasi jaringan dan bisa memakan beberapa menit.",
+  "bridge.noTonAddress":
+    "Akun ini tidak punya alamat TON. Gunakan akun yang dibuat dari frasa pemulihan.",
+  "bridge.noBitcoinAddress":
+    "Akun ini tidak punya alamat Bitcoin.",
+  "bridge.keepForFees":
+    "Sisakan setidaknya {amount} {symbol} untuk biaya jaringan.",
+  "bridge.sendUncertain":
+    "Kami tidak bisa memastikan apakah transfer terkirim. Periksa saldo dan transaksi terbaru sebelum mencoba lagi.",
+  "bridge.refunded":
+    "Swap tidak berhasil. Penyedia mengembalikan koin Anda, dikurangi biaya jaringan.",
   "bridge.viewSourceTransaction": "Lihat transaksi sumber",
   "bridge.loadingBalance": "Memuat saldo…",
   "bridge.balanceUnavailable": "Saldo tidak tersedia",
+  "bridge.minimumNow": "Jumlah ini terlalu kecil. Minimum saat ini {amount}.",
   "bridge.noRoute": "Tidak ada rute ditemukan untuk pasangan ini. Coba token, chain, atau jumlah lain.",
   "bridge.routeExpired": "Rute ini kedaluwarsa. Dapatkan penawaran baru dan coba lagi.",
   "bridge.approvalRequired": "Persetujuan token diperlukan.",
@@ -813,7 +827,7 @@ export const id: TranslationDictionary = {
   "activity.transactionHistory": "Riwayat transaksi",
   "activity.subtitle": "Riwayat lokal aktivitas dompet.",
   "activity.emptyTitle": "Belum ada aktivitas",
-  "activity.emptyBody": "Transaksi terkirim dan swap Anda akan muncul di sini.",
+  "activity.emptyBody": "Transfer dan swap Anda akan muncul di sini.",
   "activity.clearHistory": "Hapus riwayat lokal",
   "activity.clearConfirmTitle": "Hapus aktivitas?",
   "activity.clearConfirmBody":
@@ -996,6 +1010,27 @@ export const id: TranslationDictionary = {
   "approval.viewAddress": "Lihat alamat dompet Anda",
   "approval.viewBalance": "Lihat saldo akun Anda",
   "approval.connectDesc": "Situs ini meminta akses ke alamat dompet Anda.",
+  "approval.solanaConnectDesc": "Situs ini meminta akses ke alamat dompet Solana Anda.",
+  "approval.solanaFirstUse": "Masukkan kata sandi dompet satu kali agar dompet dapat menghitung alamat Solana Anda.",
+  "approval.viewSolanaAddress": "Lihat alamat Solana Anda",
+  "approval.solanaAskSign": "Meminta Anda menandatangani transaksi, masing-masing di jendela sendiri",
+  "approval.signSolanaTx": "Tanda tangani transaksi Solana",
+  "approval.solanaTxDesc": "{domain} meminta Anda menandatangani transaksi. Periksa apa yang keluar dari dompet Anda.",
+  "approval.solanaChecking": "Memeriksa apa yang dilakukan transaksi ini…",
+  "approval.solanaWillFail": "Jaringan melaporkan bahwa transaksi ini akan gagal. Tolak dan coba lagi di situs.",
+  "approval.solanaUnknown": "Jumlah tidak dapat diperiksa. Transaksi ini dapat memindahkan dana Solana Anda yang mana pun.",
+  "approval.solanaNoChanges": "Saldo Anda tidak berubah.",
+  "approval.solanaOut": "Anda mengirim",
+  "approval.solanaIn": "Anda menerima",
+  "approval.solanaUnknownToken": "Token tidak dikenal",
+  "approval.solanaPrograms": "Program",
+  "approval.solanaEstimate": "Perkiraan jaringan sebelum tanda tangan, termasuk biaya jaringan. Jumlah akhir dapat sedikit berbeda.",
+  "approval.solanaConsent": "Saya memahami risikonya dan ingin menandatangani",
+  "approval.solanaRiskDelegate": "Transaksi ini mengizinkan pihak lain membelanjakan token Anda nanti.",
+  "approval.solanaRiskTokenOwner": "Transaksi ini menyerahkan kendali akun token Anda kepada pihak lain.",
+  "approval.solanaRiskAccountOwner": "Transaksi ini menyerahkan kendali akun Solana Anda kepada program lain.",
+  "approval.solanaRiskStake": "Transaksi ini mengubah siapa yang mengendalikan SOL Anda yang di-stake.",
+  "approval.solanaRiskNeverExpires": "Tanda tangan ini tidak kedaluwarsa. Situs dapat mengirim transaksi kapan saja nanti.",
   "approval.signTronTx": "Tanda tangani transaksi TRON",
   "approval.tronTxDesc": "{domain} meminta tanda tangan transaksi.",
   "approval.transaction": "Transaksi",
@@ -1142,6 +1177,47 @@ export const id: TranslationDictionary = {
     "TRON menggunakan Bandwidth/Energy. Jika sumber daya tidak cukup, TRX dapat dibakar sebagai biaya jaringan.",
   "send.solanaFeeBody":
     "Sejumlah kecil SOL dibayarkan sebagai biaya jaringan dan disimpan sebagai cadangan. Tidak diperlukan persetujuan token.",
+  "send.comment": "Komentar (memo)",
+  "send.commentOptional": "Opsional",
+  "send.commentHint":
+    "Bursa sering mewajibkan komentar. Tanpa itu, deposit Anda mungkin tidak dikreditkan.",
+  "send.accountDeposit": "Pembukaan akun token",
+  "send.accountDepositBody":
+    "Penerima belum pernah memiliki {symbol}. Solana mengenakan biaya satu kali untuk membuka akunnya.",
+  "send.recipientReceives": "Penerima menerima",
+  "send.err.insufficientToken": "Saldo token tidak cukup.",
+  "send.err.solFee": "SOL tidak cukup untuk biaya jaringan.",
+  "send.err.solAccount":
+    "SOL tidak cukup. Penerima belum punya akun untuk token ini, dan membukanya butuh sedikit SOL.",
+  "send.err.tokenUnknown":
+    "simpl tidak dapat memverifikasi token ini, jadi tidak bisa dikirim.",
+  "send.err.tokenRestricted":
+    "Penerbit token ini membatasi transfer, jadi tidak bisa dikirim dari simpl.",
+  "send.err.frozen": "Penerbit token telah membekukan saldo Anda.",
+  "send.err.tooManyAccounts":
+    "Saldo Anda tersebar di terlalu banyak akun token. Kirim jumlah yang lebih kecil.",
+  "send.err.notWallet":
+    "Alamat ini tidak bisa menerima token. Masukkan alamat dompet penerima.",
+  "send.err.recipientFrozen":
+    "Penerbit token telah membekukan akun penerima.",
+  "send.err.recipientMemo":
+    "Penerima hanya menerima transfer dengan memo, yang belum didukung simpl di Solana.",
+  "send.err.self":
+    "Anda tidak bisa mengirim token ke alamat sendiri.",
+  "send.err.rejected":
+    "Jaringan menolak transfer. Tidak ada yang terkirim.",
+  "send.err.failed":
+    "Transfer gagal di jaringan. Hanya biaya jaringan yang dikenakan.",
+  "send.err.expired":
+    "Transfer tidak diproses tepat waktu. Tidak ada yang terkirim, Anda bisa mencoba lagi.",
+  "send.err.unconfirmed":
+    "Koneksi terputus saat mengirim. Periksa saldo dan riwayat sebelum mencoba lagi.",
+  "send.err.network":
+    "Jaringan sedang tidak tersedia. Coba lagi nanti.",
+  "send.err.tonFee":
+    "Mengirim token di TON memerlukan saldo 0,06 GRAM. Sisa yang tidak terpakai akan kembali.",
+  "send.err.testnet": "Ini alamat testnet. Masukkan alamat mainnet.",
+  "send.err.commentTooLong": "Komentar terlalu panjang.",
   "send.total": "Total",
   "send.fee": "Biaya",
   "send.hash": "Hash",

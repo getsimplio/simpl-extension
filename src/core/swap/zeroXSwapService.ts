@@ -7,7 +7,7 @@ export const ZERO_X_NATIVE_TOKEN_ADDRESS =
   "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
 
 const ZERO_X_BASE_URL = "https://api.0x.org";
-const SIMPL_SWAP_PROXY_URL = (import.meta.env.VITE_SIMPL_SWAP_PROXY_URL ?? "")
+const SIMPL_SWAP_PROXY_URL = (import.meta.env?.VITE_SIMPL_SWAP_PROXY_URL ?? "")
   .trim()
   .replace(/\/+$/u, "");
 

@@ -20,13 +20,16 @@ const asPositive = (value: unknown): number | null => {
 export function unwrapBridgePayload(payload: unknown): Record<string, unknown> {
   const body = asRecord(payload);
   if (body.version !== 2 || !body.legacy) return body;
+  return { ...unwrapApiQuote(body.legacy), quoteId: asRecord(body.quote).id };
+}
 
-  const raw = asRecord(body.legacy);
+/** The quote inside the envelope. The cross-network router sends the same one as `lifiQuote`. */
+export function unwrapApiQuote(quote: unknown): Record<string, unknown> {
+  const raw = asRecord(quote);
   const action = asRecord(raw.action);
   const estimate = asRecord(raw.estimate);
   return {
     ...raw,
-    quoteId: asRecord(body.quote).id,
     action: {
       ...action,
       fromToken: action.fromToken ?? raw.fromToken,
@@ -46,6 +49,31 @@ export type BridgeUsd = {
   buy: number | null;
   costs: SwapCosts;
 };
+
+/** Dollar figures of a deposit route, which the router states for whole amounts. */
+export function readDepositUsd(
+  best: Record<string, unknown>,
+  sold: number,
+  received: number,
+): BridgeUsd {
+  const amountOf = (value: unknown) => (typeof value === "number" && value >= 0 ? value : null);
+  const sellUsd = asPositive(best.fromAmountUsd);
+  const buyUsd = asPositive(best.toAmountUsd);
+  const share = (bps: unknown) => {
+    const rate = amountOf(bps);
+    return sellUsd === null || rate === null ? null : (sellUsd * rate) / 10_000;
+  };
+  return {
+    sell: sellUsd !== null && sold > 0 ? sellUsd / sold : null,
+    buy: buyUsd !== null && received > 0 ? buyUsd / received : null,
+    costs: {
+      network: amountOf(best.networkCostUsd),
+      route: null,
+      provider: share(best.providerFeeBps),
+      simpl: share(best.simplFeeBps),
+    },
+  };
+}
 
 /** Dollar figures of an unwrapped quote, as the provider states them. */
 export function readBridgeUsd(raw: Record<string, unknown>): BridgeUsd {

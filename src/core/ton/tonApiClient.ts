@@ -35,7 +35,7 @@ import {
 export type TonAccountDto = {
   state?: string;
   balanceNano?: string | number;
-  seqno?: number;
+  seqno?: number | null;
   isActive?: boolean;
 };
 
@@ -66,11 +66,15 @@ export type TonHistoryDto = {
 };
 
 export type TonJettonDto = {
+  // What the gateway sends today; the shorter names are older aliases.
+  masterAddress?: string;
+  walletAddress?: string | null;
+  balanceRaw?: string;
   master?: string;
   address?: string;
   balance?: string;
   rawBalance?: string;
-  usdPrice?: number;
+  usdPrice?: number | null;
   price?: number;
 };
 

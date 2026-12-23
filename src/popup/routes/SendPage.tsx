@@ -30,7 +30,12 @@ import {
 import { isValidTronAddress } from "../../chains/tron/tron.address";
 import { isValidBitcoinAddress } from "../../chains/bitcoin/bitcoin.address";
 import { isValidSolanaAddress } from "../../chains/solana/solana.address";
+import {
+  getSolanaConfigByChainId,
+  getSolanaTransactionExplorerUrl,
+} from "../../chains/solana/solana.config";
 import { isValidTonAddress } from "../../chains/ton/ton.address";
+import { TON_COMMENT_MAX_BYTES } from "../../chains/ton/ton.jetton-transfer";
 import {
   getTonTransactionExplorerUrl,
   getTonConfigByChainId,
@@ -50,6 +55,8 @@ import { AssetIcon } from "../components/AssetIcon";
 import { NetworkIcon } from "../components/NetworkIcon";
 import { SelectNetworkPage } from "../components/SelectNetworkPage";
 import { SelectSendAssetPage } from "./SelectSendAssetPage";
+import { useSendPreview } from "../useSendPreview";
+import { getSendErrorMessage, isUnconfirmedSend } from "../send-errors";
 
 type SendPageProps = {
   asset: WalletAssetBalance;
@@ -130,6 +137,11 @@ function getExplorerTransactionUrl(chainId: number, hash: string): string | null
   const bitcoinConfig = getBitcoinConfigByChainId(chainId);
   if (bitcoinConfig) {
     return getBitcoinTransactionExplorerUrl(bitcoinConfig, hash);
+  }
+
+  const solanaConfig = getSolanaConfigByChainId(chainId);
+  if (solanaConfig) {
+    return getSolanaTransactionExplorerUrl(solanaConfig, hash);
   }
 
   const tonConfig = getTonConfigByChainId(chainId);
@@ -586,6 +598,8 @@ export function SendPage({
   const [step, setStep] = useState<SendStep>("form");
   const [toAddress, setToAddress] = useState("");
   const [amount, setAmount] = useState("");
+  // TON only: text comment, which exchanges use to credit the deposit.
+  const [comment, setComment] = useState("");
   const [amountMode, setAmountMode] = useState<AmountInputMode>("asset");
   const [valuationCurrency] = useState<SendValuationCurrency>(
     getInitialSendValuationCurrency,
@@ -732,15 +746,16 @@ export function SendPage({
     }
   })();
   // TON has no cheap exact pre-flight fee; we surface the conservative reserve as
-  // an upper-bound ("≤") estimate. Native TON only (Jetton send is out of scope).
+  // an upper-bound ("≤") estimate. Native TON only; jettons get theirs from the
+  // transfer check on the review screen.
   const tonIsNativeSend = isTon && selectedAsset.type === "native";
   const tonFeeReserve = GAS_RESERVES[TON_MAINNET_CHAIN_ID] ?? 0.05;
   const tonEstimatedFeeText = tonIsNativeSend
-    ? `≤ ${trimDecimal(tonFeeReserve.toFixed(9))} TON`
+    ? `≤ ${trimDecimal(tonFeeReserve.toFixed(9))} ${selectedAsset.symbol}`
     : null;
   const tonTotalText =
     tonIsNativeSend && amountIsValid
-      ? `≤ ${trimDecimal((Number(normalizedAmount) + tonFeeReserve).toFixed(9))} TON`
+      ? `≤ ${trimDecimal((Number(normalizedAmount) + tonFeeReserve).toFixed(9))} ${selectedAsset.symbol}`
       : null;
 
   const hasInsufficientBalance =
@@ -780,7 +795,18 @@ export function SendPage({
         ? "TRC-20"
         : selectedAsset.type === "spl"
           ? "SPL"
-          : "ERC-20";
+          : selectedAsset.type === "jetton"
+            ? "Jetton"
+            : "ERC-20";
+
+  const transferCheck = useSendPreview({
+    active: step === "review",
+    asset: selectedAsset,
+    toAddress: toAddress.trim(),
+    amount: normalizedAmount,
+    comment,
+  });
+  const transferChecked = !transferCheck.required || transferCheck.preview !== null;
 
   useEffect(() => {
     let active = true;
@@ -997,6 +1023,7 @@ export function SendPage({
       setAmount("");
       setAmountMode("asset");
       setToAddress("");
+      setComment("");
       setSentTransaction(null);
       setStep("form");
       setToAddressTouched(false);
@@ -1099,22 +1126,14 @@ export function SendPage({
   }
 
   async function sendTransaction() {
-    if (!canContinue || isWatchOnly) return;
+    if (!canContinue || isWatchOnly || !transferChecked) return;
 
     setSending(true);
     setError(null);
 
-    try {
-      const result = await walletService.sendSelectedAsset({
-        asset: selectedAsset,
-        toAddress: toAddress.trim(),
-        amount: normalizedAmount,
-        // Bitcoin only — ignored by EVM/TRON.
-        feeRateSatPerVb: isBitcoin ? bitcoinFeeRate ?? undefined : undefined,
-      });
-
+    const recordTransfer = (hash: string, explorerUrl: string | null) => {
       transactionHistoryService.addTransaction({
-        hash: result.hash,
+        hash,
         chainId: currentChainId,
         chainName: getNetworkLabel(currentChainId),
         direction: "send",
@@ -1126,9 +1145,34 @@ export function SendPage({
         amount: normalizedAmount,
         fromAddress,
         toAddress: toAddress.trim(),
-        explorerUrl: result.explorerUrl,
+        explorerUrl,
         createdAt: new Date().toISOString(),
       });
+    };
+    let submittedHash: string | null = null;
+
+    try {
+      const result = await walletService.sendSelectedAsset({
+        asset: selectedAsset,
+        toAddress: toAddress.trim(),
+        amount: normalizedAmount,
+        // Bitcoin only — ignored by EVM/TRON.
+        feeRateSatPerVb: isBitcoin ? bitcoinFeeRate ?? undefined : undefined,
+        comment: isTon ? comment : undefined,
+        // Solana / TON: record the transfer before it is broadcast, so closing
+        // the popup while it confirms can't hide it and invite a second send.
+        onSubmitted: (hash) => {
+          submittedHash = hash;
+          // A TON message hash has no explorer page of its own; the final link
+          // comes with the result.
+          recordTransfer(
+            hash,
+            isTon ? null : getExplorerTransactionUrl(currentChainId, hash),
+          );
+        },
+      });
+
+      recordTransfer(result.hash, result.explorerUrl);
 
       setSentTransaction({
         hash: result.hash,
@@ -1137,7 +1181,14 @@ export function SendPage({
 
       setStep("success");
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      if (submittedHash && !isUnconfirmedSend(error)) {
+        transactionHistoryService.updateStatus({
+          chainId: currentChainId,
+          hash: submittedHash,
+          status: "failed",
+        });
+      }
+      setError(getSendErrorMessage(error, t));
     } finally {
       setSending(false);
     }
@@ -1383,7 +1434,9 @@ export function SendPage({
                           : "bc1q..."
                         : isSolana
                           ? t("send.solanaRecipientPlaceholder")
-                          : "0x..."
+                          : isTon
+                            ? "UQ..."
+                            : "0x..."
                   }
                   autoComplete="off"
                   spellCheck={false}
@@ -1413,6 +1466,25 @@ export function SendPage({
                 <div className="send-field-error">{toAddressError}</div>
               ) : null}
             </div>
+
+            {isTon ? (
+              <div className="send-field" style={{ display: "grid", gap: 6 }}>
+                <SectionLabel left={t("send.comment")} right={t("send.commentOptional")} />
+                <input
+                  className="input lg"
+                  value={comment}
+                  maxLength={TON_COMMENT_MAX_BYTES}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-label={t("send.comment")}
+                  onChange={(event) => {
+                    setComment(event.target.value);
+                    setError(null);
+                  }}
+                />
+                <div className="send-fiat-estimate">{t("send.commentHint")}</div>
+              </div>
+            ) : null}
 
             {/* Amount */}
             <div className="send-field" style={{ display: "grid", gap: 6 }}>
@@ -1656,6 +1728,33 @@ export function SendPage({
                 {tonTotalText ? (
                   <MetaRow label={t("common.total")} value={tonTotalText} />
                 ) : null}
+                {isTon && comment.trim() ? (
+                  <MetaRow label={t("send.comment")} value={comment.trim()} />
+                ) : null}
+                {transferCheck.required ? (
+                  <MetaRow
+                    label={t("send.networkFee")}
+                    value={
+                      transferCheck.preview
+                        ? `${transferCheck.preview.networkFeeIsMaximum ? "≤ " : ""}${transferCheck.preview.networkFee} ${transferCheck.preview.nativeSymbol}`
+                        : transferCheck.error
+                          ? "—"
+                          : t("common.loading")
+                    }
+                  />
+                ) : null}
+                {transferCheck.preview?.accountDeposit ? (
+                  <MetaRow
+                    label={t("send.accountDeposit")}
+                    value={`${transferCheck.preview.accountDeposit} ${transferCheck.preview.nativeSymbol}`}
+                  />
+                ) : null}
+                {transferCheck.preview?.recipientReceives ? (
+                  <MetaRow
+                    label={t("send.recipientReceives")}
+                    value={`${transferCheck.preview.recipientReceives} ${selectedAsset.symbol}`}
+                  />
+                ) : null}
                 <MetaRow label={t("common.network")} value={networkLabel} />
                 {!isBitcoin ? (
                   <MetaRow label={t("home.assetHeader")} value={selectedAsset.symbol} />
@@ -1686,6 +1785,18 @@ export function SendPage({
               ) : null}
             </section>
 
+            {transferCheck.error ? (
+              <Notice title={t("send.error")} tone="danger">
+                {getSendErrorMessage(transferCheck.error, t)}
+              </Notice>
+            ) : null}
+
+            {transferCheck.preview?.accountDeposit ? (
+              <Notice title={t("send.accountDeposit")} tone="warning">
+                {t("send.accountDepositBody", { symbol: selectedAsset.symbol })}
+              </Notice>
+            ) : null}
+
             <Notice title={t("send.checkCarefullyTitle")} tone="warning">
               {t("send.checkCarefullyBody")}
             </Notice>
@@ -1694,7 +1805,7 @@ export function SendPage({
               className="btn primary lg full"
               type="button"
               onClick={() => void sendTransaction()}
-              disabled={sending}
+              disabled={sending || !transferChecked}
             >
               <SendIcon />
               {sending ? t("send.sending") : t("send.sendTransaction")}

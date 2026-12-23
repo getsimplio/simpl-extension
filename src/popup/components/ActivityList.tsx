@@ -14,6 +14,10 @@ import {
   type TransactionHistoryItem,
 } from "../../core/transactions/transaction-history.service";
 import { reportPendingSwaps } from "../../core/swap/swap-control.service";
+import {
+  listLocalActivity,
+  loadActivity,
+} from "../../core/transactions/activity.service";
 import { reconcilePendingBridgeTransactions } from "../../core/bridge/bridge-history.service";
 import { applyTonNativeRename } from "../../chains/ton/ton.tokens";
 import { t, useTranslation } from "../../i18n";
@@ -148,9 +152,13 @@ function getRowSecondary(item: TransactionHistoryItem): string {
   if (item.direction === "swap") {
     return [net, ts].filter(Boolean).join(" · ");
   }
+  // Some networks don't tell the other side; then both ends are the wallet itself.
+  const otherSideKnown = item.fromAddress !== item.toAddress;
   if (item.direction === "receive") {
     return [
-      t("activity.fromAddress", { address: shortAddress(item.fromAddress) }),
+      otherSideKnown
+        ? t("activity.fromAddress", { address: shortAddress(item.fromAddress) })
+        : "",
       net,
       ts,
     ]
@@ -158,7 +166,9 @@ function getRowSecondary(item: TransactionHistoryItem): string {
       .join(" · ");
   }
   return [
-    t("activity.toAddress", { address: shortAddress(item.toAddress) }),
+    otherSideKnown
+      ? t("activity.toAddress", { address: shortAddress(item.toAddress) })
+      : "",
     net,
     ts,
   ]
@@ -178,7 +188,7 @@ function getRowAmount(item: TransactionHistoryItem): string {
     return `${from} ${sym}`;
   }
   const sign = item.direction === "receive" ? "+" : "-";
-  return `${sign}${item.amount}`;
+  return `${sign}${formatAmount(item.amount)}`;
 }
 
 function getIconVariant(item: TransactionHistoryItem): "send" | "receive" | "swap" | "failed" {
@@ -322,24 +332,7 @@ export function useActivity(
       return;
     }
 
-    const bitcoinAddresses =
-      "bitcoinAddresses" in selectedAccount && selectedAccount.bitcoinAddresses
-        ? Object.values(selectedAccount.bitcoinAddresses).flatMap((pair) => [
-            pair.receive,
-            pair.change,
-          ])
-        : [];
-
-    const accountAddresses = [
-      selectedAccount.address,
-      "tronAddress" in selectedAccount ? selectedAccount.tronAddress : null,
-      "solanaAddress" in selectedAccount ? selectedAccount.solanaAddress : null,
-      "tonAddress" in selectedAccount ? selectedAccount.tonAddress : null,
-      ...bitcoinAddresses,
-    ];
-
-    const currentItems =
-      transactionHistoryService.listByAddresses(accountAddresses);
+    const currentItems = listLocalActivity(selectedAccount);
     setItems(currentItems);
 
     // Sent swaps the API has not confirmed yet (it was unreachable at the time).
@@ -377,60 +370,9 @@ export function useActivity(
       // ignore — reconciliation is best-effort and retried on next refresh.
     }
 
-    const localItems =
-      transactionHistoryService.listByAddresses(accountAddresses);
-
-    // Bitcoin + Solana + TON: merge live on-chain activity with any locally
-    // recorded sends, de-duplicating by id and preferring the live entry (it
-    // carries confirmation status + block time). TON contributes incoming GRAM
-    // receives (outgoing sends are already recorded locally). Each call is for
-    // the currently selected network only and returns [] off-network/on failure.
-    let liveItems: TransactionHistoryItem[] = [];
-    try {
-      const [bitcoin, solana, ton] = await Promise.all([
-        walletService.getSelectedBitcoinActivity().catch(() => []),
-        walletService.getSelectedSolanaActivity().catch(() => []),
-        walletService.getSelectedTonActivity().catch(() => []),
-      ]);
-      liveItems = [...bitcoin, ...solana, ...ton];
-    } catch {
-      liveItems = [];
-    }
-
-    if (liveItems.length === 0) {
-      setItems(localItems);
-      return;
-    }
-
-    // A swap shows up on-chain as a plain transfer under the same signature as
-    // our local "Swapped A → B" entry. Keep the richer local swap row (so it
-    // doesn't collapse to a bare "Sent SOL"), but adopt the live confirmation
-    // status when the matching on-chain entry is available. Non-swap local
-    // entries are still superseded by their live counterpart as before.
-    const liveById = new Map(liveItems.map((item) => [item.id, item]));
-    const localSwapIds = new Set(
-      localItems
-        .filter((item) => item.direction === "swap")
-        .map((item) => item.id),
-    );
-
-    const merged = [
-      ...liveItems.filter((item) => !localSwapIds.has(item.id)),
-      ...localItems
-        .filter((item) => item.direction === "swap" || !liveById.has(item.id))
-        .map((item) => {
-          if (item.direction !== "swap") return item;
-          const live = liveById.get(item.id);
-          return live && live.status !== item.status
-            ? { ...item, status: live.status }
-            : item;
-        }),
-    ].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
-
-    setItems(merged);
+    // Statuses above are saved, so this reads them back and adds what the
+    // selected network reports.
+    setItems(await loadActivity(selectedAccount));
   }
 
   useEffect(() => {

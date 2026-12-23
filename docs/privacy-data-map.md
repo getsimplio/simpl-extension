@@ -23,7 +23,8 @@ RPC nodes and to data/market/swap APIs required to operate the wallet.
 | Swap check and result | EVM address, unsigned swap transaction, quote id, transaction hash | Check a swap before signing; show promised vs received amounts | Sent to the Simpl API; the check itself is not stored, sent swaps are | Unconfirmed reports stay on the device up to 7 days; on-chain data is public & permanent | Reset / clear data | Required for functionality |
 | Connected sites & dApp approvals | Local storage | Remember which origins you approved | **No** (local only) | Until revoked | Connected Sites page → revoke | Not transmitted |
 | Token / market prices & charts | Fetched from the Simpl API gateway (`api.getsimpl.io`); CoinGecko is an upstream source **behind** the gateway, not contacted directly | Show fiat values & charts | Request sends **token contract address + chainId + range** (public identifiers), **not** your wallet address | Not retained by the wallet beyond cache | n/a | Required for functionality |
-| Swap quotes | 0x API (directly or via the Simpl/Cloudflare proxy) | Same-chain swaps | Sends token pair, amount, and your address as taker | Per provider policy | n/a | Required for functionality |
+| Swap quotes | 0x, LI.FI, KyberSwap and Velora via the Simpl API | Same-chain swaps | Sends token pair, amount, and your address as taker | Per provider policy | n/a | Required for functionality |
+| Solana transactions a site asks to sign | Not stored | Show what would leave and enter the wallet before signing | The **unsigned** transaction and the accounts in it go to a Solana RPC node for simulation | Not retained by the wallet | Reject the request | Required for functionality |
 | Bridge quotes | LI.FI via Simpl API proxy | Cross-chain bridging | Sends route params incl. your address | Per provider policy | n/a | Required for functionality |
 | Theme / language / UI prefs | Local storage + `localStorage` mirror | Persist preferences | **No** | Until changed | Settings | Not transmitted |
 
@@ -34,7 +35,6 @@ RPC nodes and to data/market/swap APIs required to operate the wallet.
   the queried address and the client IP — inherent to any wallet.
 - `api.getsimpl.io` — first-party gateway for market data, TON RPC, Solana
   portfolio, and the swap/bridge proxy.
-- `api.0x.org` — swap quotes fallback when the Simpl swap proxy is not configured.
 - WalletConnect / Reown relay + verify/explorer APIs — only when the user
   initiates a WalletConnect session.
 - IPFS / Arweave gateways — Solana off-chain token metadata only.

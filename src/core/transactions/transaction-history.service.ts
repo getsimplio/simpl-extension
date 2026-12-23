@@ -55,6 +55,10 @@ export type TransactionHistoryItem = {
   // wrap). Stored alongside the main bridge tx so both are inspectable; the
   // bridge tx (hash) remains the primary record.
   bridgeSetupTxHash?: string;
+  // Deposit swaps only: the provider's one-time address (progress is looked up by
+  // it, not by the tx hash) and its quote id, for a dispute.
+  bridgeDepositAddress?: string;
+  bridgeQuoteReceiptId?: string;
   // Granular bridge status, kept SEPARATE from the single overall `status` badge
   // so source-chain confirmation is never confused with cross-chain completion:
   //   bridgeSourceTxStatus — the SOURCE tx landed: submitted | confirmed | failed

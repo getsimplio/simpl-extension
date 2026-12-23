@@ -27,6 +27,15 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] Bridge → blocked.
 - [ ] After verifying backup → Send/Swap/Bridge work normally.
 
+## Token sends on Solana and TON (small real transfers)
+- [ ] Solana USDT to a wallet that already holds USDT: review shows the network fee only
+- [ ] Solana USDT to a wallet that never held it: review adds the token account deposit
+- [ ] TON USDT with a comment: the comment is visible to the recipient, unused GRAM returns
+- [ ] TON USDT with less than 0.06 GRAM: review explains what is missing, Send is disabled
+- [ ] Close the popup while "Sending…" is shown: the transfer is in Activity, and its
+      status settles on its own
+- [ ] Activity shows the token and amount (not the SOL fee) after confirmation
+
 ## Watch-only
 - [ ] Watch-only account: Send/Swap/Bridge show a guard, no signing UI.
 - [ ] A dApp `personal_sign` / `eth_sendTransaction` targeting a watch-only
@@ -76,6 +85,16 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] Light + dark mode legible; popup 360×600 has no layout jumps / horizontal scroll
 - [ ] Side panel opens and renders
 - [ ] Offline / chunk-load failure on a lazy route → error boundary + Retry (no blank popup)
+
+## Solana websites
+- [ ] On a real Solana site, "SIMPL" is in the wallet list. Connecting opens a window;
+      closing it connects nothing.
+- [ ] A site that was not connected cannot open a signing window.
+- [ ] Swap a small amount: the window shows what leaves and what arrives, and the numbers
+      match the site. Reject signs nothing; Sign asks for the password.
+- [ ] Offline, the window says that the amounts could not be checked and asks for explicit
+      consent.
+- [ ] Disconnect the site in Connected sites: it has to ask again.
 
 ## Production build
 - [ ] `npm run build` → load `dist/` unpacked → no console errors; the

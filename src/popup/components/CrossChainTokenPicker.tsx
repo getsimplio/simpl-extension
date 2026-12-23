@@ -24,8 +24,14 @@ import {
   LIFI_SOLANA_CHAIN_ID,
   LIFI_TRON_CHAIN_ID,
   LIFI_TRON_NATIVE_ADDRESS,
+  bridgeChainType,
   type BridgeToken,
 } from "../../core/bridge/lifi-bridge.service";
+import { getRouterOnlyTokens } from "../../core/bridge/cross-route.service";
+import {
+  BITCOIN_MAINNET_CHAIN_ID,
+  TON_MAINNET_CHAIN_ID,
+} from "../../core/networks/chain-registry";
 import { getCatalogTokensForChains } from "../../core/tokens/token-catalog.service";
 import { TRON_TOKENS } from "../../chains/tron/tron.tokens";
 import { configAssetSeeds } from "../../core/config/config-asset-seeds";
@@ -71,7 +77,16 @@ const PRODUCTION_CHAINS: { id: number; name: string }[] = [
   { id: LIFI_TRON_CHAIN_ID, name: "TRON" },
 ];
 
-const CHAIN_NAME = new Map(PRODUCTION_CHAINS.map((c) => [c.id, c.name]));
+// Served by the cross router only. Shown when the router really lists tokens for
+// them, so a network without a provider is never a dead choice.
+const ROUTER_CHAINS: { id: number; name: string }[] = [
+  { id: BITCOIN_MAINNET_CHAIN_ID, name: "Bitcoin" },
+  { id: TON_MAINNET_CHAIN_ID, name: "TON" },
+];
+
+const CHAIN_NAME = new Map(
+  [...PRODUCTION_CHAINS, ...ROUTER_CHAINS].map((c) => [c.id, c.name]),
+);
 const DISPLAY_CAP = 60;
 
 const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/u;
@@ -80,10 +95,10 @@ const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/u;
 const TRON_ADDRESS_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/u;
 const SOLANA_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/u;
 
-// EVM = not Solana AND not TRON. A TRON base58 address must never be treated as
+// A TRON base58 address must never be treated as
 // an EVM 0x address, and vice-versa.
 function isEvmChain(chainId: number): boolean {
-  return chainId !== LIFI_SOLANA_CHAIN_ID && chainId !== LIFI_TRON_CHAIN_ID;
+  return bridgeChainType(chainId) === "EVM";
 }
 
 // TRON tokens from the local registry (TRX native + USDT TRC-20), as picker rows.
@@ -144,7 +159,29 @@ export function CrossChainTokenPicker({
 }: CrossChainTokenPickerProps) {
   const { t } = useTranslation();
   const [catalog, setCatalog] = useState<PickerToken[]>([]);
+  const [routerTokens, setRouterTokens] = useState<PickerToken[]>([]);
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void getRouterOnlyTokens(side).then((tokens) => {
+      if (active) setRouterTokens(tokens.map(toPickerToken));
+    });
+    return () => {
+      active = false;
+    };
+  }, [side]);
+  const chains = useMemo(
+    () => [
+      ...PRODUCTION_CHAINS,
+      ...ROUTER_CHAINS.filter((c) =>
+        routerTokens.some(
+          (token) => token.chainId === c.id && (isTokenAllowed?.(token) ?? true),
+        ),
+      ),
+    ],
+    [routerTokens, isTokenAllowed],
+  );
 
   // Stage 3b: the admin catalog is itself a token source — swap/bridge-enabled
   // config assets are seeded into the catalog so an admin-enabled token shows
@@ -167,11 +204,14 @@ export function CrossChainTokenPicker({
     [runtimeConfig],
   );
   const fullCatalog = useMemo(() => {
-    if (configSeedTokens.length === 0) return catalog;
+    // Router networks go first: they are short lists, and the row cap below would
+    // otherwise hide them behind thousands of EVM and Solana tokens.
+    const base = routerTokens.length > 0 ? [...routerTokens, ...catalog] : catalog;
+    if (configSeedTokens.length === 0) return base;
     const seen = new Set(
-      catalog.map((t) => `${t.chainId}:${t.address.toLowerCase()}`),
+      base.map((t) => `${t.chainId}:${t.address.toLowerCase()}`),
     );
-    const out = [...catalog];
+    const out = [...base];
     for (const t of configSeedTokens) {
       const key = `${t.chainId}:${t.address.toLowerCase()}`;
       if (!seen.has(key)) {
@@ -180,7 +220,7 @@ export function CrossChainTokenPicker({
       }
     }
     return out;
-  }, [catalog, configSeedTokens]);
+  }, [catalog, routerTokens, configSeedTokens]);
   // "all" | "current" | a specific chain id. Filtering logic below is unchanged —
   // only its UI changed from a scrolling chip row to a compact dropdown selector.
   const [filter, setFilter] = useState<"all" | "current" | number>("all");
@@ -301,11 +341,18 @@ export function CrossChainTokenPicker({
       if (!(isTokenAllowed?.(t) ?? true)) continue;
       seen.add(key);
       out.push(t);
-      if (out.length >= DISPLAY_CAP) break;
     }
-    return out;
+    // Rank before capping: thousands of Ethereum tokens would otherwise push the
+    // coin that was typed, on another network, out of the visible list.
+    const listed = new Set(
+      configSeedTokens.map((t) => `${t.chainId}:${t.address.toLowerCase()}`),
+    );
+    const rank = (t: PickerToken) =>
+      (qLower && t.symbol.toLowerCase() === qLower ? 0 : 2) +
+      (listed.has(`${t.chainId}:${t.address.toLowerCase()}`) ? 0 : 1);
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, DISPLAY_CAP);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fullCatalog, yourAssets, filter, q, currentChainId, isTokenAllowed]);
+  }, [fullCatalog, configSeedTokens, yourAssets, filter, q, currentChainId, isTokenAllowed]);
 
   const title =
     side === "from"
@@ -315,7 +362,7 @@ export function CrossChainTokenPicker({
   const filterOptions: { key: "all" | "current" | number; label: string }[] = [
     { key: "all", label: t("swap.networkAll") },
     { key: "current", label: t("swap.networkCurrentFull") },
-    ...PRODUCTION_CHAINS.map((c) => ({ key: c.id, label: c.name })),
+    ...chains.map((c) => ({ key: c.id, label: c.name })),
   ];
   // The selector button's current value label.
   const filterLabel =

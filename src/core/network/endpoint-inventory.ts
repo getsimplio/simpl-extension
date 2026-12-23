@@ -45,7 +45,7 @@ export const ENDPOINT_INVENTORY: readonly EndpointPolicy[] = [
     category: "simpl-api",
     origin: "api.getsimpl.io",
     purpose:
-      "First-party gateway: prices/charts, TON RPC (/v1/ton), Solana portfolio, LI.FI bridge proxy, swap proxy, provider health, runtime config (/v1/config/runtime), union token catalog (/v1/tokens/catalog). Upstream API keys live server-side.",
+      "First-party gateway: prices/charts, TON RPC (/v1/ton), received transfers (/v1/evm/history, /v1/tron/history), Solana portfolio, LI.FI bridge proxy, swap proxy, provider health, runtime config (/v1/config/runtime), union token catalog (/v1/tokens/catalog). Upstream API keys live server-side.",
     environment: "all",
     permissionRequired: true,
     mustUseProxy: false,
@@ -60,13 +60,13 @@ export const ENDPOINT_INVENTORY: readonly EndpointPolicy[] = [
     purpose:
       "0x EVM swap quotes. Production MUST go through the Simpl swap proxy; direct calls (with a client-side 0x-api-key) are a DEV-only fallback.",
     environment: "development",
-    permissionRequired: true,
+    permissionRequired: false,
     mustUseProxy: true,
     allowsUserData: true,
     allowsAddressData: true,
     allowsRawTxData: false,
     notes:
-      "Retained in host_permissions only for the dev direct fallback; production is enforced onto api.getsimpl.io in zeroXSwapService.",
+      "Not in host_permissions: production is enforced onto api.getsimpl.io in zeroXSwapService. For the dev fallback, add the host to a local manifest or set VITE_SIMPL_SWAP_PROXY_URL.",
   },
   // ── EVM RPC (public) ───────────────────────────────────────────────────────
   ...(

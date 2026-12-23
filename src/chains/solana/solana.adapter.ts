@@ -14,7 +14,7 @@ import {
   type SolanaChainConfig,
 } from "./solana.config";
 import { isValidSolanaAddress } from "./solana.address";
-import { solToLamports, formatTokenAmount } from "./solana.format";
+import { solToLamports, parseTokenAmount, formatTokenAmount } from "./solana.format";
 import { solanaErrorFor } from "./solana.errors";
 import { getSolBalanceLamports } from "./solana.balance";
 import { resolveTokenMetadata } from "./solana.tokens";
@@ -24,6 +24,8 @@ import {
   loadSolanaActivity,
   sendSolTransaction,
 } from "./solana.transactions";
+import { sendSplTransfer } from "./solana.spl-transfer";
+import type { OnSubmitted } from "./solana.broadcast";
 import type { SolanaActivityItem } from "./solana.types";
 import type { WalletAssetBalance } from "../../core/tokens/token-balance.service";
 import type { TransactionHistoryStatus } from "../../core/transactions/transaction-history.service";
@@ -248,38 +250,48 @@ export type SendSolanaInput = {
   recipient: string;
   // Signing material for the sender — supplied by the wallet service only.
   fromSecretKey: Uint8Array;
+  // Called with the signature just before broadcast (see solana.broadcast.ts).
+  onSubmitted?: OnSubmitted;
 };
 
-// Send a Solana asset. Native SOL is fully implemented; SPL token transfers are
-// intentionally gated behind a clean coded error (a half-working ATA-creating
-// transfer is worse than an explicit "coming soon"). SPL balances still display.
+// Send a Solana asset: native SOL or any SPL / Token-2022 token.
 export async function sendSolanaAsset(
   input: SendSolanaInput,
 ): Promise<SolanaAdapterSendResult> {
-  const { config, asset, amount, recipient, fromSecretKey } = input;
+  const { config, asset, amount, recipient, fromSecretKey, onSubmitted } = input;
 
   if (!isValidSolanaAddress(recipient)) {
     throw solanaErrorFor("INVALID_SOLANA_ADDRESS");
   }
 
-  if (asset.type !== "native") {
-    // SPL send is not yet wired — see solana.errors SPL_SEND_UNSUPPORTED.
-    throw solanaErrorFor("SPL_SEND_UNSUPPORTED");
+  let signature: string;
+  if (asset.type === "native") {
+    ({ signature } = await sendSolTransaction({
+      fromSecretKey,
+      toAddress: recipient,
+      amountLamports: solToLamports(amount),
+      config,
+      onSubmitted,
+    }));
+  } else {
+    if (asset.type !== "spl" || !asset.contractAddress) {
+      throw solanaErrorFor("TOKEN_NOT_FOUND");
+    }
+    ({ signature } = await sendSplTransfer({
+      config,
+      fromSecretKey,
+      mintAddress: asset.contractAddress,
+      recipient,
+      amount: parseTokenAmount(amount, asset.decimals),
+      expectedDecimals: asset.decimals,
+      onSubmitted,
+    }));
   }
-
-  const amountLamports = solToLamports(amount);
-
-  const { signature } = await sendSolTransaction({
-    fromSecretKey,
-    toAddress: recipient,
-    amountLamports,
-    config,
-  });
 
   return {
     hash: signature,
     chainId: config.chainId,
-    assetSymbol: config.symbol,
+    assetSymbol: asset.type === "native" ? config.symbol : asset.symbol,
     amount,
     toAddress: recipient,
     explorerUrl: getSolanaTransactionExplorerUrl(config, signature),
@@ -298,6 +310,7 @@ export async function getSolanaActivityStatus(
 export async function getSolanaActivity(
   config: SolanaChainConfig,
   address: string,
+  customMints: string[] = [],
 ): Promise<SolanaActivityItem[]> {
-  return loadSolanaActivity(config, address);
+  return loadSolanaActivity(config, address, customMints);
 }

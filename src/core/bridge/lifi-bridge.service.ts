@@ -18,7 +18,11 @@
 // source (Solana / TRON / any EVM chain without a configured RPC) is treated as
 // quote-preview only — this module never fabricates signing support.
 
-import { getChainById } from "../networks/chain-registry";
+import {
+  BITCOIN_MAINNET_CHAIN_ID,
+  TON_MAINNET_CHAIN_ID,
+  getChainById,
+} from "../networks/chain-registry";
 import { assertKnownSwapContracts } from "../swap/swap-targets";
 import { readBridgeUsd, unwrapBridgePayload, type BridgeUsd } from "./bridge-payload";
 import { normalizeApiErrorBody } from "../api/api-error";
@@ -37,15 +41,17 @@ import {
 // Resolve the gateway base URL exactly like the market-data client: prefer the
 // explicit Simpl API var, fall back to the swap-proxy var, then production.
 function resolveApiBaseUrl(): string {
+  // `import.meta.env` is undefined when the check scripts run this under tsx.
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
   const candidate =
-    (import.meta.env.VITE_SIMPL_API_URL as string | undefined) ??
-    (import.meta.env.VITE_SIMPL_SWAP_PROXY_URL as string | undefined) ??
+    env?.VITE_SIMPL_API_URL ??
+    env?.VITE_SIMPL_SWAP_PROXY_URL ??
     "https://api.getsimpl.io";
   const trimmed = (candidate ?? "").trim().replace(/\/+$/u, "");
   return trimmed || "https://api.getsimpl.io";
 }
 
-const API_BASE_URL = resolveApiBaseUrl();
+export const API_BASE_URL = resolveApiBaseUrl();
 
 // ── Monetization — BACKEND-AUTHORITATIVE ────────────────────────────────────
 //
@@ -260,16 +266,22 @@ if (isBridgeDebugEnabled()) {
   );
 }
 
+// Shape only — the chain adapters own real address validation.
+const BITCOIN_ADDRESS_FORM = /^bc1[ac-hj-np-z02-9]{11,87}$/iu;
+const TON_ADDRESS_FORM = /^(?:[EU]Q[\w-]{46}|-?\d:[0-9a-fA-F]{64})$/u;
+
 // Classify an address by type WITHOUT exposing the address itself — so callers
 // can log "fromAddress type" safely. TRON is checked BEFORE Solana: a TRON base58
 // address (T… + 33 base58 chars) is also valid base58 of Solana's length, so the
 // order matters.
 export function classifyAddressType(
   address: string | null | undefined,
-): "evm" | "solana" | "tron" | "none" | "unknown" {
+): "evm" | "solana" | "tron" | "bitcoin" | "ton" | "none" | "unknown" {
   if (!address) return "none";
   if (/^0x[0-9a-fA-F]{40}$/u.test(address)) return "evm";
   if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/u.test(address)) return "tron";
+  if (BITCOIN_ADDRESS_FORM.test(address)) return "bitcoin";
+  if (TON_ADDRESS_FORM.test(address)) return "ton";
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/u.test(address)) return "solana";
   return "unknown";
 }
@@ -299,6 +311,13 @@ export function isValidAddressForChain(
   const family = bridgeChainType(chainId);
   if (family === "EVM") return /^0x[0-9a-fA-F]{40}$/u.test(address);
   if (family === "TVM") return /^T[1-9A-HJ-NP-Za-km-z]{33}$/u.test(address);
+  if (family === "UTXO") {
+    return (
+      BITCOIN_ADDRESS_FORM.test(address) ||
+      /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/u.test(address)
+    );
+  }
+  if (family === "TON") return TON_ADDRESS_FORM.test(address);
   return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/u.test(address); // SVM
 }
 
@@ -326,13 +345,15 @@ function tronFromAddressFormLabel(
   return "non-tron";
 }
 
-// VM family for the supported production chain set. Solana (SVM) and TRON (TVM)
-// are the non-EVM source/destinations the bridge offers; everything else is EVM.
-// UTXO / other VMs are not offered, so they fall through to "EVM" and are gated
-// out of execution by isSignableSourceChain instead.
-export function bridgeChainType(chainId: number): "EVM" | "SVM" | "TVM" {
+// VM family for the supported production chain set. Bitcoin and TON are served by
+// the cross router only (cross-route.service.ts), never by LI.FI as a source.
+export type BridgeChainFamily = "EVM" | "SVM" | "TVM" | "UTXO" | "TON";
+
+export function bridgeChainType(chainId: number): BridgeChainFamily {
   if (chainId === LIFI_SOLANA_CHAIN_ID) return "SVM";
   if (chainId === LIFI_TRON_CHAIN_ID) return "TVM";
+  if (chainId === BITCOIN_MAINNET_CHAIN_ID) return "UTXO";
+  if (chainId === TON_MAINNET_CHAIN_ID) return "TON";
   return "EVM";
 }
 
@@ -360,7 +381,7 @@ export class BridgeHttpError extends Error {
   }
 }
 
-async function fetchJson<T>(
+export async function fetchJson<T>(
   url: string,
   init: RequestInit & { timeoutMs?: number } = {},
 ): Promise<T> {
@@ -632,8 +653,8 @@ export type BridgeQuote = {
   transactionRequest: BridgeTransactionRequest | null;
   // Transaction format the route's source step needs: "evm" (EVM tx request),
   // "solana" (serialized SVM transaction), "tron" (TVM raw_data_hex), or "other"
-  // (unsupported VM).
-  txFormat: "evm" | "solana" | "tron" | "other";
+  // (unsupported VM). "deposit" is a plain transfer to `deposit.address`.
+  txFormat: "evm" | "solana" | "tron" | "deposit" | "other";
   // Canonical, standard-base64 serialized Solana transaction — present ONLY when
   // txFormat is "solana" AND a provider payload was extracted and successfully
   // deserialized (the single source of truth for Solana executability). Never a
@@ -671,8 +692,23 @@ export type BridgeQuote = {
   // Short, human-readable, display-safe reason behind executionStatus.
   executionReason: string;
   // Source / destination chain family, for branching and diagnostics.
-  sourceChainType: "EVM" | "SVM" | "TVM";
-  destinationChainType: "EVM" | "SVM" | "TVM";
+  sourceChainType: BridgeChainFamily;
+  destinationChainType: BridgeChainFamily;
+  // Set when the route starts with an ordinary transfer to a one-time address
+  // instead of a contract call. Absent on LI.FI routes.
+  deposit?: BridgeDeposit | null;
+  // Which router provider to ask again for the final quote. Absent when the quote
+  // came from the LI.FI endpoint directly.
+  routeProvider?: "lifi" | "near-intents";
+};
+
+export type BridgeDeposit = {
+  // Null while comparing prices; the address is reserved right before sending.
+  address: string | null;
+  amountBaseUnits: string;
+  expiresAt: string | null;
+  // The provider's signed promise, kept with the history row for disputes.
+  receiptId: string | null;
 };
 
 type RawGasCost = {
@@ -709,7 +745,7 @@ type RawTxRequest = {
   from?: string;
 };
 
-type RawBridgeQuote = {
+export type RawBridgeQuote = {
   // The API's own id of this quote (see bridge-payload.ts).
   quoteId?: unknown;
   // Simpl proxy may stamp this to flag a non-executable preview.
@@ -1006,6 +1042,20 @@ function resolveApprovalAddress(raw: RawBridgeQuote): string | null {
     if (typeof addr === "string" && addr) return addr;
   }
   return null;
+}
+
+// Reads a LI.FI route. Throws SwapBlockedError when it would call or approve an
+// unknown contract.
+export function readLifiQuote(raw: RawBridgeQuote): BridgeQuote {
+  const quote = normalizeQuote(raw);
+  if (quote.executable && quote.transactionRequest) {
+    assertKnownSwapContracts(
+      quote.transactionRequest.chainId,
+      quote.transactionRequest.to,
+      quote.approvalAddress,
+    );
+  }
+  return quote;
 }
 
 function normalizeQuote(raw: RawBridgeQuote): BridgeQuote {
@@ -1361,7 +1411,7 @@ function safeErrorBody(err: BridgeHttpError): Record<string, unknown> {
 // message; order matters (most specific first). The TRON-as-EVM gateway rejection
 // ("chain <id> is EVM, expected an EVM (0x) address") means TRON isn't supported
 // by the proxy yet — a stable "not available yet", never a retry loop.
-function classifyQuoteError(
+export function classifyQuoteError(
   err: BridgeHttpError,
   params: BridgeQuoteParams,
 ): NoBridgeRouteError | BridgeQuoteError {
@@ -1576,14 +1626,7 @@ export async function getBridgeQuote(
     throw new NoBridgeRouteError();
   }
 
-  const quote = normalizeQuote(raw);
-  if (quote.executable && quote.transactionRequest) {
-    assertKnownSwapContracts(
-      quote.transactionRequest.chainId,
-      quote.transactionRequest.to,
-      quote.approvalAddress,
-    );
-  }
+  const quote = readLifiQuote(raw);
 
   bridgeDebugLog("quote:result", {
     fromChain: quote.fromChainId,
@@ -1748,6 +1791,8 @@ export type BridgePrepareParams = BridgeQuoteParams & {
   // basis points (default 1%). Either an increase or a decrease beyond this is
   // surfaced — we never silently change the user-visible To amount.
   toleranceBps?: number;
+  // Where the final quote comes from. Default: the LI.FI endpoint.
+  getQuote?: (params: BridgeQuoteParams) => Promise<BridgeQuote>;
 };
 
 export type BridgePrepareResult =
@@ -1792,12 +1837,13 @@ export async function prepareBridgeTransaction(
     previousToAmountBaseUnits,
     previousToAmountMinBaseUnits,
     toleranceBps = 100,
+    getQuote = getBridgeQuote,
     ...quoteParams
   } = params;
 
   let quote: BridgeQuote;
   try {
-    quote = await getBridgeQuote(quoteParams);
+    quote = await getQuote(quoteParams);
   } catch (error) {
     if (error instanceof NoBridgeRouteError) {
       return { ok: false, code: "noRoute", message: "No route found for this pair." };

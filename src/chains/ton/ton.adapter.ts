@@ -5,21 +5,21 @@
 // shape the rest of the wallet already speaks, so HomePage's asset list, asset
 // detail, total balance and the Receive screen work largely unchanged.
 //
-// Scope: read-only native balance + trusted Jettons + receive, plus NATIVE TON
-// send. Jetton send is intentionally out of scope (refused with a coded error).
+// Scope: native balance, trusted Jettons, receive, and sending both.
 
 import { type TonChainConfig } from "./ton.config";
-import { tonToNano } from "./ton.format";
+import { parseTonTokenAmount, tonToNano } from "./ton.format";
 import { getTonBalance, getTonBalanceNano } from "./ton.balance";
 import { getTonJettonBalances } from "./ton.jettons";
 import { loadTonActivity } from "./ton.history";
 import {
+  sendJetton,
   sendNativeTon,
   getTonTransactionStatus,
   waitForTonTransaction,
 } from "./ton.transactions";
 import { tonErrorFor } from "./ton.errors";
-import { TON_NATIVE_TOKEN } from "./ton.tokens";
+import { TON_NATIVE_TOKEN, resolveTrustedJetton } from "./ton.tokens";
 import type { TonActivityItem, TonJettonBalance } from "./ton.types";
 import type { KeyPair } from "@ton/crypto";
 import type { WalletAssetBalance } from "../../core/tokens/token-balance.service";
@@ -142,36 +142,42 @@ export type SendTonInput = {
   fromAddress: string;
   // Signing material — supplied by the wallet service only.
   keyPair: KeyPair;
+  // Text comment for the recipient (exchange deposits need one).
+  comment?: string;
+  // Called with the message hash just before broadcast.
+  onSubmitted?: (hash: string) => void;
 };
 
-// Send a TON asset. NATIVE Toncoin is fully implemented; Jetton transfers are
-// intentionally refused with a clean coded error (Jetton send is out of scope
-// this PR). Amount parsing (tonToNano) validates the amount and decimals; the
-// transfer body handles balance/fee/seqno/build/sign/broadcast.
+// Send a TON asset: native Toncoin or a trusted Jetton. Amount parsing validates
+// the amount and decimals; ton.transactions.ts does the balance / fee / seqno
+// checks, builds, signs and broadcasts.
 export async function sendTonAsset(
   input: SendTonInput,
 ): Promise<TonAdapterSendResult> {
-  const { config, asset, amount, recipient, fromAddress, keyPair } = input;
+  const { config, asset, amount, recipient, ...shared } = input;
+  const base = { config, toAddress: recipient, ...shared };
 
-  if (asset.type !== "native") {
-    // Jetton send is not wired — see ton.tokens.ts TON_SEND_UNSUPPORTED.
-    throw tonErrorFor("TON_SEND_UNSUPPORTED");
+  let result: { hash: string; explorerUrl: string | null };
+  if (asset.type === "native") {
+    result = await sendNativeTon({ ...base, amountNano: tonToNano(amount) });
+  } else {
+    const jetton = asset.contractAddress
+      ? resolveTrustedJetton(asset.contractAddress)
+      : null;
+    if (asset.type !== "jetton" || !jetton) {
+      throw tonErrorFor("TON_SEND_UNSUPPORTED");
+    }
+    result = await sendJetton({
+      ...base,
+      jetton,
+      amount: parseTonTokenAmount(amount, jetton.decimals),
+    });
   }
-
-  const amountNano = tonToNano(amount);
-
-  const result = await sendNativeTon({
-    config,
-    keyPair,
-    fromAddress,
-    toAddress: recipient,
-    amountNano,
-  });
 
   return {
     hash: result.hash,
     chainId: config.chainId,
-    assetSymbol: config.symbol,
+    assetSymbol: asset.type === "native" ? config.symbol : asset.symbol,
     amount,
     toAddress: recipient,
     explorerUrl: result.explorerUrl,

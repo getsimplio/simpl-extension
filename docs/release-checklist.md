@@ -27,6 +27,8 @@ Runs, fail-fast, in order:
 | Privacy | `npm run check:privacy` | No raw WC payload storage, no hard-enabled debug flags, no secret logging |
 | Manifest | `npm run check:manifest` | No `<all_urls>` host_permissions, no unshipped `nativeMessaging`, docs present |
 | dApp permissions | `npm run check:dapp` | `simpl_switchAccount`/`switchChain` approval-gated; sensitive methods guarded; revoke works |
+| Solana adapter | `npm run check:solana` | address derivation, signing |
+| Solana approval preview | `npm run check:solana-preview` | amounts and warnings in the signing window |
 | Security smoke | `npm run check:security` | Password policy / auto-lock / biometric capability |
 | Production build | `npm run build` | Clean `tsc` + `vite build` |
 
@@ -66,6 +68,9 @@ Load the unpacked production build from `dist/` in `chrome://extensions`.
 - [ ] Account switch request (`simpl_switchAccount`) → approval; no silent switch
 - [ ] Revoke the site in Connected Sites → dApp can no longer sign/send until it
       reconnects (and reconnect requires approval again)
+
+### Solana websites
+- [ ] The "Solana websites" section of `docs/manual-qa.md`
 
 ### Connected Sites & permissions
 - [ ] Existing (pre-upgrade) sites show with **no permissions**; first

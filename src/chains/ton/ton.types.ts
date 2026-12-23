@@ -4,6 +4,8 @@
 // amounts are always integer base units (nanoton) as bigint; the UI only ever
 // sees formatted decimal strings.
 
+import type { TrustedJetton } from "./ton.tokens";
+
 // A TON account's contract-deployment state, as normalized by the Simpl API
 // TON proxy:
 // - "nonexist" → address has never been touched on-chain (no balance, no code)
@@ -42,7 +44,12 @@ export type DerivedTonAccount = {
 export type TonActivityItem = {
   hash: string;
   direction: "incoming" | "outgoing" | "self";
+  // Base units of the transferred asset: nano for Gram, or `jetton.decimals`.
   amountNano: bigint;
+  // The trusted jetton that moved, or null for native Gram.
+  jetton: TrustedJetton | null;
+  // The other side in wallet (UQ…) form, or null when the gateway omits it.
+  counterparty: string | null;
   status: "confirmed" | "failed" | "submitted";
   // Unix seconds, or null when the gateway omits a timestamp.
   timestamp: number | null;
@@ -63,4 +70,6 @@ export type TonJettonBalance = {
   rawBalance: bigint;
   formatted: string;
   usdPrice: number | null;
+  // The holder's jetton wallet as reported by the gateway (cross-check only).
+  walletAddress: string | null;
 };

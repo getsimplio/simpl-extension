@@ -54,6 +54,9 @@ export const uk: TranslationDictionary = {
   "welcome.titleLine3": "Просто.",
   "welcome.subtitle":
     "Створіть новий гаманець, імпортуйте наявний або відстежуйте будь-яку EVM-адресу в режимі перегляду.",
+  "welcome.dataNote":
+    "Щоб показувати баланси й ціни та виконувати обміни, simpl надсилає ваші публічні адреси та суми обмінів вузлам блокчейнів і серверам simpl. Створюючи або додаючи гаманець, ви погоджуєтеся з цим.",
+  "welcome.privacyPolicy": "Політика конфіденційності",
   "welcome.createWallet": "Створити гаманець",
   "welcome.importWallet": "Імпортувати гаманець",
   "welcome.importWalletSub": "За допомогою фрази відновлення.",
@@ -76,7 +79,7 @@ export const uk: TranslationDictionary = {
   "unlock.useTouchId": "Використати {label}",
   "unlock.usePassword": "Використати пароль",
   "unlock.securityTitle": "Фраза відновлення залишається на вашому пристрої.",
-  "unlock.securityBody": "SIMPLE ніколи її не зберігає і не має до неї доступу.",
+  "unlock.securityBody": "simpl ніколи її не зберігає і не має до неї доступу.",
   "unlock.forgotPassword": "Забули пароль · відновити за фразою",
   "unlock.wrongPassword": "Неправильний пароль. Спробуйте ще раз.",
   "unlock.touchIdCancelled":
@@ -624,11 +627,22 @@ export const uk: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Міжмережевий маршрут",
-  "bridge.poweredByLifi":
-    "Міжмережевий маршрут на базі LI.FI. Це може зайняти більше часу, ніж обмін в одній мережі.",
+  "bridge.mayTakeLonger":
+    "Обмін іде між мережами й може тривати кілька хвилин.",
+  "bridge.noTonAddress":
+    "Цей акаунт не має адреси TON. Використайте акаунт із фрази відновлення.",
+  "bridge.noBitcoinAddress":
+    "Цей акаунт не має адреси Bitcoin.",
+  "bridge.keepForFees":
+    "Залиште щонайменше {amount} {symbol} на комісію мережі.",
+  "bridge.sendUncertain":
+    "Не вдалося перевірити, чи надіслано переказ. Перш ніж пробувати знову, перевірте баланс і останні транзакції.",
+  "bridge.refunded":
+    "Обмін не відбувся. Провайдер повернув монети за вирахуванням комісії мережі.",
   "bridge.viewSourceTransaction": "Переглянути вихідну транзакцію",
   "bridge.loadingBalance": "Завантаження балансу…",
   "bridge.balanceUnavailable": "Баланс недоступний",
+  "bridge.minimumNow": "Замала сума. Зараз мінімум {amount}.",
   "bridge.noRoute": "Маршрут для цієї пари не знайдено. Спробуйте інший токен, мережу або суму.",
   "bridge.routeExpired": "Цей маршрут застарів. Отримайте нове котирування та спробуйте ще раз.",
   "bridge.approvalRequired": "Потрібен дозвіл на токен.",
@@ -815,7 +829,7 @@ export const uk: TranslationDictionary = {
   "activity.transactionHistory": "Історія транзакцій",
   "activity.subtitle": "Локальна історія активності гаманця.",
   "activity.emptyTitle": "Поки що немає активності",
-  "activity.emptyBody": "Тут з'являться ваші надіслані транзакції та обміни.",
+  "activity.emptyBody": "Тут з'являться ваші перекази та обміни.",
   "activity.clearHistory": "Очистити локальну історію",
   "activity.clearConfirmTitle": "Очистити активність?",
   "activity.clearConfirmBody":
@@ -998,6 +1012,27 @@ export const uk: TranslationDictionary = {
   "approval.viewAddress": "Переглянути адресу вашого гаманця",
   "approval.viewBalance": "Переглянути баланс вашого акаунта",
   "approval.connectDesc": "Цей сайт запитує доступ до адреси вашого гаманця.",
+  "approval.solanaConnectDesc": "Цей сайт запитує доступ до адреси вашого гаманця Solana.",
+  "approval.solanaFirstUse": "Введіть пароль гаманця один раз, щоб гаманець обчислив вашу адресу Solana.",
+  "approval.viewSolanaAddress": "Переглядати вашу адресу Solana",
+  "approval.solanaAskSign": "Просити підписати транзакції, кожну в окремому вікні",
+  "approval.signSolanaTx": "Підписати транзакцію Solana",
+  "approval.solanaTxDesc": "{domain} просить підписати транзакцію. Перевірте, що піде з гаманця.",
+  "approval.solanaChecking": "Перевіряємо, що зробить ця транзакція…",
+  "approval.solanaWillFail": "Мережа повідомляє, що транзакція не пройде. Відхиліть її та повторіть на сайті.",
+  "approval.solanaUnknown": "Не вдалося перевірити суми. Ця транзакція може торкнутися будь-яких ваших коштів у Solana.",
+  "approval.solanaNoChanges": "Ваш баланс не зміниться.",
+  "approval.solanaOut": "Ви віддаєте",
+  "approval.solanaIn": "Ви отримуєте",
+  "approval.solanaUnknownToken": "Невідомий токен",
+  "approval.solanaPrograms": "Програми",
+  "approval.solanaEstimate": "Попередній розрахунок мережі з урахуванням її комісії. Підсумкові суми можуть трохи відрізнятися.",
+  "approval.solanaConsent": "Я розумію ризик і хочу підписати",
+  "approval.solanaRiskDelegate": "Транзакція дозволяє комусь іншому витрачати ваші токени пізніше.",
+  "approval.solanaRiskTokenOwner": "Транзакція передає керування вашим рахунком токенів комусь іншому.",
+  "approval.solanaRiskAccountOwner": "Транзакція передає керування вашим акаунтом Solana іншій програмі.",
+  "approval.solanaRiskStake": "Транзакція змінює того, хто керує вашими SOL у стейкінгу.",
+  "approval.solanaRiskNeverExpires": "Підпис не має терміну дії. Сайт зможе надіслати транзакцію будь-коли пізніше.",
   "approval.signTronTx": "Підписати транзакцію TRON",
   "approval.tronTxDesc": "{domain} запитує підпис транзакції.",
   "approval.transaction": "Транзакція",
@@ -1144,6 +1179,45 @@ export const uk: TranslationDictionary = {
     "TRON використовує Bandwidth/Energy. Якщо ресурсів недостатньо, TRX може бути спалено як комісію мережі.",
   "send.solanaFeeBody":
     "Невелика кількість SOL сплачується як комісія мережі та зберігається в резерві. Підтвердження токена не потрібне.",
+  "send.comment": "Коментар (memo)",
+  "send.commentOptional": "Необовʼязково",
+  "send.commentHint":
+    "Біржі часто вимагають коментар. Без нього переказ можуть не зарахувати.",
+  "send.accountDeposit": "Відкриття рахунку токена",
+  "send.accountDepositBody":
+    "Отримувач ще не мав {symbol}. Solana один раз спише з вас SOL за відкриття рахунку для цього токена.",
+  "send.recipientReceives": "Отримувач отримає",
+  "send.err.insufficientToken": "Недостатньо токенів на балансі.",
+  "send.err.solFee": "Не вистачає SOL на комісію мережі.",
+  "send.err.solAccount":
+    "Не вистачає SOL. В отримувача ще немає рахунку для цього токена, за його відкриття потрібно трохи SOL.",
+  "send.err.tokenUnknown":
+    "Не вдалося перевірити цей токен, тому надіслати його не можна.",
+  "send.err.tokenRestricted":
+    "Емітент обмежив перекази цього токена, надіслати його із simpl не можна.",
+  "send.err.frozen": "Емітент токена заморозив ваш баланс.",
+  "send.err.tooManyAccounts":
+    "Баланс розподілено на забагато рахунків токена. Надішліть меншу суму.",
+  "send.err.notWallet":
+    "Ця адреса не може прийняти токен. Вкажіть адресу гаманця отримувача.",
+  "send.err.recipientFrozen": "Емітент токена заморозив рахунок отримувача.",
+  "send.err.recipientMemo":
+    "Отримувач приймає лише перекази з memo, а simpl їх у Solana не підтримує.",
+  "send.err.self": "Не можна надіслати токени на власну адресу.",
+  "send.err.rejected":
+    "Мережа відхилила переказ. Нічого не надіслано.",
+  "send.err.failed":
+    "Переказ не виконано в мережі. Списано лише комісію.",
+  "send.err.expired":
+    "Переказ не пройшов вчасно. Нічого не надіслано, можна повторити.",
+  "send.err.unconfirmed":
+    "Під час надсилання зник звʼязок. Перш ніж повторювати, перевірте баланс та історію.",
+  "send.err.network": "Мережа зараз недоступна. Спробуйте пізніше.",
+  "send.err.tonFee":
+    "Для надсилання токенів у TON на балансі потрібно 0,06 GRAM. Невикористана частина повернеться.",
+  "send.err.testnet":
+    "Це адреса тестової мережі. Вкажіть адресу основної мережі.",
+  "send.err.commentTooLong": "Коментар задовгий.",
   "send.total": "Усього",
   "send.fee": "Комісія",
   "send.hash": "Хеш",

@@ -42,7 +42,7 @@ import {
   deriveTonAccountFromMnemonic,
   deriveTonKeyPairFromMnemonic,
 } from "../../chains/ton/ton.derivation";
-import { nanoToTon } from "../../chains/ton/ton.format";
+import { nanoToTon, parseTonTokenAmount } from "../../chains/ton/ton.format";
 import {
   getTonNativeBalanceNano,
   getTonPortfolio,
@@ -51,11 +51,14 @@ import {
   getTonActivityStatus,
   waitForTonActivity,
 } from "../../chains/ton/ton.adapter";
-import { TON_NATIVE_TOKEN } from "../../chains/ton/ton.tokens";
+import { TON_NATIVE_TOKEN, resolveTrustedJetton } from "../../chains/ton/ton.tokens";
+import { JETTON_FEE_RESERVE_NANO } from "../../chains/ton/ton.jetton-transfer";
+import { prepareJettonTransfer, sendJetton } from "../../chains/ton/ton.transactions";
 import type { KeyPair } from "@ton/crypto";
 import {
   getRequiredSolanaConfigByChainId,
   getSolanaAddressExplorerUrl,
+  getSolanaTransactionExplorerUrl,
   SOLANA_MAINNET,
   type SolanaChainConfig,
 } from "../../chains/solana/solana.config";
@@ -65,7 +68,16 @@ import {
   executeSolanaBridgeTransaction,
   executeWsolSetupTransaction,
 } from "../../chains/solana/solana.bridge";
-import { lamportsToSol } from "../../chains/solana/solana.format";
+import {
+  prepareSplTransfer,
+  sendSplTransfer,
+} from "../../chains/solana/solana.spl-transfer";
+import {
+  formatTokenAmount,
+  lamportsToSol,
+  parseTokenAmount,
+} from "../../chains/solana/solana.format";
+import { resolveTokenMetadata } from "../../chains/solana/solana.tokens";
 import {
   getSolanaActivity,
   getSolanaActivityStatus,
@@ -95,6 +107,11 @@ import { getBitcoinFeeQuotes } from "../../chains/bitcoin/bitcoin.fees";
 import { satsToBtc } from "../../chains/bitcoin/bitcoin.format";
 import type { BitcoinSigningKey } from "../../chains/bitcoin/bitcoin.transactions";
 import type { BitcoinAccountAddresses } from "../accounts/account.types";
+import { customTokenService } from "../tokens/custom-token.service";
+import {
+  fetchIncomingTransfers,
+  hasIncomingHistory,
+} from "../transactions/incoming-transfers.service";
 import type { TransactionHistoryItem } from "../transactions/transaction-history.service";
 import {
   deriveTronAccount,
@@ -197,8 +214,11 @@ import type {
   RevealSeedPhraseResult,
   SelectAccountInput,
   SelectAccountResult,
+  SendPreview,
   SendSelectedAssetInput,
   SendSelectedAssetResult,
+  SendTokenOnChainInput,
+  SendTokenOnChainResult,
   UnlockWalletInput,
   UnlockWalletResult,
   WalletBootstrapResult,
@@ -1137,6 +1157,115 @@ export class WalletService {
       toAddress: input.toAddress,
       amount: input.amount,
       chainId: walletState.selectedChainId,
+    });
+  }
+
+  // Check a Solana token / TON jetton transfer and work out its costs without
+  // signing anything. Throws the same coded errors as the send itself. Returns
+  // null for assets whose fee the send form already shows on its own.
+  async previewSelectedSend(input: {
+    asset: WalletAssetBalance;
+    toAddress: string;
+    amount: string;
+    comment?: string;
+  }): Promise<SendPreview | null> {
+    const { asset } = input;
+    if (asset.type !== "spl" && asset.type !== "jetton") return null;
+
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+
+    if (asset.type === "spl" && isSolanaChainId(walletState.selectedChainId)) {
+      const plan = await prepareSplTransfer({
+        config: getRequiredSolanaConfigByChainId(walletState.selectedChainId),
+        ownerAddress: await this.ensureSolanaAddressForAccount(walletState, account),
+        mintAddress: asset.contractAddress ?? "",
+        recipient: input.toAddress,
+        amount: parseTokenAmount(input.amount, asset.decimals),
+        expectedDecimals: asset.decimals,
+      });
+      const sent = parseTokenAmount(input.amount, asset.decimals);
+      return {
+        networkFee: lamportsToSol(plan.networkFeeLamports),
+        networkFeeIsMaximum: false,
+        nativeSymbol: "SOL",
+        accountDeposit:
+          plan.accountRentLamports > 0n ? lamportsToSol(plan.accountRentLamports) : null,
+        recipientReceives:
+          plan.recipientReceives < sent
+            ? formatTokenAmount(plan.recipientReceives, asset.decimals)
+            : null,
+      };
+    }
+
+    const jetton = asset.contractAddress
+      ? resolveTrustedJetton(asset.contractAddress)
+      : null;
+    if (asset.type !== "jetton" || !jetton) return null;
+    await prepareJettonTransfer({
+      config: getRequiredTonConfigByChainId(walletState.selectedChainId),
+      fromAddress: await this.ensureTonAddressForAccount(walletState, account),
+      toAddress: input.toAddress,
+      jetton,
+      amount: parseTonTokenAmount(input.amount, jetton.decimals),
+      comment: input.comment,
+    });
+    return {
+      networkFee: nanoToTon(JETTON_FEE_RESERVE_NANO),
+      networkFeeIsMaximum: true,
+      nativeSymbol: TON_NATIVE_TOKEN.symbol,
+      accountDeposit: null,
+      recipientReceives: null,
+    };
+  }
+
+  // Send a token on a given chain, independent of the selected network. For
+  // flows that already hold a recipient and an exact amount (e.g. paying a swap
+  // provider's deposit address). The caller is responsible for user approval.
+  async sendTokenOnChain(
+    input: SendTokenOnChainInput,
+  ): Promise<SendTokenOnChainResult> {
+    const { chainId, tokenAddress, recipient, amount, comment, onSubmitted } = input;
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+
+    if (account.type === "watch") {
+      throw new Error("Watch-only wallet cannot send transactions.");
+    }
+
+    if (isSolanaChainId(chainId)) {
+      const config = getRequiredSolanaConfigByChainId(chainId);
+      const payload = await this.getDecryptedPayloadForSensitiveOperation(input.password);
+      const material = this.deriveSolanaMaterialForAccount(account, payload);
+      const { signature } = await sendSplTransfer({
+        config,
+        fromSecretKey: material.secretKey,
+        mintAddress: tokenAddress,
+        recipient,
+        amount,
+        onSubmitted,
+      });
+      return {
+        hash: signature,
+        explorerUrl: getSolanaTransactionExplorerUrl(config, signature),
+      };
+    }
+
+    const jetton = isTonChainId(chainId) ? resolveTrustedJetton(tokenAddress) : null;
+    if (!jetton) {
+      throw new Error("This token cannot be sent on this network.");
+    }
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(input.password);
+    const material = this.deriveTonMaterialForAccount(account, payload);
+    return sendJetton({
+      config: getRequiredTonConfigByChainId(chainId),
+      keyPair: material.keyPair,
+      fromAddress: material.address,
+      toAddress: recipient,
+      jetton,
+      amount,
+      comment,
+      onSubmitted,
     });
   }
 
@@ -2394,7 +2523,7 @@ export class WalletService {
 
   // Orchestrate a Solana send: derive signing material, then hand off to the
   // adapter which validates, balance-checks, builds + signs the transfer and
-  // broadcasts. SPL token sends are gated in the adapter with a coded error.
+  // broadcasts. Covers native SOL and SPL tokens.
   private async sendSelectedSolanaAsset(
     walletState: WalletState,
     account: WalletAccount,
@@ -2415,6 +2544,7 @@ export class WalletService {
       amount: input.amount,
       recipient: input.toAddress,
       fromSecretKey: material.secretKey,
+      onSubmitted: input.onSubmitted,
     });
   }
 
@@ -2537,10 +2667,9 @@ export class WalletService {
     );
   }
 
-  // Orchestrate a native TON send: derive signing material + the sender address,
+  // Orchestrate a TON send (native or jetton): derive signing material + the sender address,
   // then hand off to the adapter which does the balance/fee/seqno checks, builds
-  // + signs the transfer and broadcasts it. Jetton sends are refused in the
-  // adapter with a coded error (out of scope this PR).
+  // + signs the transfer and broadcasts it.
   private async sendSelectedTonAsset(
     walletState: WalletState,
     account: WalletAccount,
@@ -2560,6 +2689,8 @@ export class WalletService {
       recipient: input.toAddress,
       fromAddress: material.address,
       keyPair: material.keyPair,
+      comment: input.comment,
+      onSubmitted: input.onSubmitted,
     });
   }
 
@@ -2840,6 +2971,154 @@ export class WalletService {
     return { txId, address };
   }
 
+  // Bitcoin addresses of the selected account (receive + change), for the Swap
+  // screen: balance, refund address and incoming coins. Public data only.
+  async getSelectedBitcoinAddresses(): Promise<BitcoinAccountAddresses> {
+    const walletState = await this.storage.getWalletState();
+    return this.ensureBitcoinAddressesForAccount(
+      walletState,
+      this.getRequiredSelectedAccount(walletState),
+      BITCOIN_MAINNET,
+    );
+  }
+
+  // TON address of the selected account. Throws for accounts that have none
+  // (private-key imports, watch-only).
+  async getSelectedTonWalletAddress(): Promise<string> {
+    const walletState = await this.storage.getWalletState();
+    return this.ensureTonAddressForAccount(
+      walletState,
+      this.getRequiredSelectedAccount(walletState),
+    );
+  }
+
+  // Start a swap that is paid by a plain transfer to the provider's one-time
+  // address (Bitcoin, TON, TRON, native SOL; EVM deposits go through
+  // sendPreparedTransactionForChain). Uses the same send code as the Send screen,
+  // on an explicit network: the selected one need not match. Callers MUST have
+  // checked the address and the amount against the confirmed quote.
+  async sendSelectedSwapDeposit(input: {
+    chainId: number;
+    token: {
+      address: string | null; // null: the network's own coin
+      symbol: string;
+      name: string;
+      decimals: number;
+    };
+    amount: string;
+    amountBaseUnits: string;
+    depositAddress: string;
+    password?: string;
+    /** Called with the hash right before the broadcast (Solana and TON). */
+    onSubmitted?: SendSelectedAssetInput["onSubmitted"];
+  }): Promise<{ hash: string; explorerUrl: string | null; fromAddress: string }> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+
+    if (account.type === "watch") {
+      throw new Error("Watch-only wallet cannot send transactions.");
+    }
+
+    const { chainId, token } = input;
+    const isTron = isTronChainId(chainId);
+    if (token.address !== null && !isTron) {
+      const isTon = isTonChainId(chainId);
+      if (!isTon && !isSolanaChainId(chainId)) {
+        throw new Error("Swapping this token is not supported yet.");
+      }
+      const fromAddress = isTon
+        ? await this.ensureTonAddressForAccount(walletState, account, input.password)
+        : await this.ensureSolanaAddressForAccount(walletState, account, input.password);
+      const sent = await this.sendTokenOnChain({
+        chainId,
+        tokenAddress: token.address,
+        recipient: input.depositAddress,
+        amount: BigInt(input.amountBaseUnits),
+        password: input.password,
+        onSubmitted: input.onSubmitted,
+      });
+      return { ...sent, fromAddress };
+    }
+    const send: SendSelectedAssetInput = {
+      asset: {
+        id: `${token.address ? "trc20" : "native"}:${chainId}:${token.address ?? ""}`,
+        type: token.address ? "trc20" : "native",
+        chainId,
+        chainName: "",
+        name: token.name,
+        symbol: token.symbol,
+        decimals: token.decimals,
+        contractAddress: token.address,
+        balanceRaw: "0",
+        formatted: "0",
+        updatedAt: new Date().toISOString(),
+        isTransferable: true,
+        visible: true,
+      },
+      toAddress: input.depositAddress,
+      amount: input.amount,
+      password: input.password,
+      onSubmitted: input.onSubmitted,
+    };
+
+    if (isTron) {
+      const fromAddress = await this.ensureTronAddressForAccount(
+        walletState,
+        account,
+        input.password,
+      );
+      const result = await sendTronAsset({
+        asset: send.asset,
+        privateKey: await this.getTronPrivateKeyForAccount(account, input.password),
+        fromAddress,
+        toAddress: send.toAddress,
+        amount: send.amount,
+      });
+      return { ...result, fromAddress };
+    }
+
+    // The senders below only read the network from this copy; it is never saved.
+    const onChain: WalletState = { ...walletState, selectedChainId: chainId };
+
+    if (chainId === BITCOIN_MAINNET.chainId) {
+      const addresses = await this.ensureBitcoinAddressesForAccount(
+        walletState,
+        account,
+        BITCOIN_MAINNET,
+        input.password,
+      );
+      // A slow deposit can miss the provider's deadline, so pay the fast rate.
+      const fees = await getBitcoinFeeQuotes(BITCOIN_MAINNET);
+      const result = await this.sendSelectedBitcoinAsset(onChain, account, {
+        ...send,
+        feeRateSatPerVb: fees.fast.satPerVb,
+      });
+      return { ...result, fromAddress: addresses.receive };
+    }
+
+    if (chainId === TON_MAINNET.chainId) {
+      const fromAddress = await this.ensureTonAddressForAccount(
+        walletState,
+        account,
+        input.password,
+      );
+      const result = await this.sendSelectedTonAsset(onChain, account, send);
+      return { ...result, fromAddress };
+    }
+
+    if (chainId === SOLANA_MAINNET.chainId) {
+      const fromAddress = await this.ensureSolanaAddressForAccount(
+        walletState,
+        account,
+        input.password,
+      );
+      const result = await this.sendSelectedSolanaAsset(onChain, account, send);
+      return { ...result, fromAddress };
+    }
+
+    throw new Error("Swapping from this network is not supported yet.");
+  }
+
   private async persistSolanaAddress(
     walletState: WalletState,
     accountId: WalletAccountId,
@@ -2903,9 +3182,25 @@ export class WalletService {
       return [];
     }
 
-    const activity = await getSolanaActivity(config, address);
+    const customTokens = customTokenService.getTokensByChainId(config.chainId);
+    const activity = await getSolanaActivity(
+      config,
+      address,
+      customTokens.map((token) => token.address),
+    );
 
-    return activity.map((item) => {
+    return activity.flatMap((item) => {
+      // Unknown mints are mostly spam airdrops, and the wallet does not list
+      // them either: show known tokens and those the user added.
+      const mint = item.token?.mint ?? null;
+      const known = mint ? resolveTokenMetadata(mint) : null;
+      const token = known?.isVerified
+        ? known
+        : customTokens.find((entry) => entry.address === mint);
+      if (mint && !token) return [];
+
+      const incoming = item.direction === "incoming";
+      const counterparty = item.counterparty ?? address;
       const createdAt = item.blockTime
         ? new Date(item.blockTime * 1000).toISOString()
         : new Date().toISOString();
@@ -2915,17 +3210,17 @@ export class WalletService {
         hash: item.signature,
         chainId: config.chainId,
         chainName: config.name,
-        direction: item.direction === "incoming" ? "receive" : "send",
-        status: item.confirmed ? "confirmed" : "submitted",
-        assetType: "native",
-        assetSymbol: config.symbol,
-        assetName: config.name,
-        contractAddress: null,
-        amount: lamportsToSol(item.amountLamports),
-        // Both endpoints are the wallet's own address for filtering purposes;
-        // the row renders by direction + amount, not address.
-        fromAddress: address,
-        toAddress: address,
+        direction: incoming ? ("receive" as const) : ("send" as const),
+        status: item.confirmed ? ("confirmed" as const) : ("submitted" as const),
+        assetType: mint ? "spl" : "native",
+        assetSymbol: token?.symbol ?? config.symbol,
+        assetName: token?.name ?? config.name,
+        contractAddress: mint,
+        amount: item.token
+          ? formatTokenAmount(item.amountRaw, item.token.decimals)
+          : lamportsToSol(item.amountRaw),
+        fromAddress: incoming ? counterparty : address,
+        toAddress: incoming ? address : counterparty,
         explorerUrl: item.explorerUrl,
         createdAt,
         updatedAt: createdAt,
@@ -2934,9 +3229,9 @@ export class WalletService {
   }
 
   // Live TON activity for the selected account, mapped onto the wallet's shared
-  // history-item shape so the Activity screen renders incoming GRAM transfers
+  // history-item shape so the Activity screen renders incoming transfers
   // like EVM/TRON/BTC/Solana entries. Returns [] for non-TON chains, when the
-  // TON address isn't resolvable from the cache (locked / not yet derived), or
+  // TON address can't be resolved (locked, or an account without TON), or
   // on any gateway failure — the caller still shows locally recorded sends.
   //
   // INCOMING-ONLY: outgoing sends are already recorded locally (keyed by the
@@ -2950,8 +3245,13 @@ export class WalletService {
     }
 
     const config = getRequiredTonConfigByChainId(walletState.selectedChainId);
-    const address = this.getSelectedTonAddress(walletState);
-    if (!address) {
+    const account = this.getRequiredSelectedAccount(walletState);
+    // Derived here when this is the first look at TON: waiting for the balance
+    // load to store the address would leave the first history empty.
+    let address: string;
+    try {
+      address = await this.ensureTonAddressForAccount(walletState, account);
+    } catch {
       return [];
     }
 
@@ -2976,20 +3276,35 @@ export class WalletService {
           chainName: config.name,
           direction: "receive" as const,
           status: item.status,
-          assetType: "native",
-          assetSymbol: config.symbol,
-          assetName: TON_NATIVE_TOKEN.name,
-          contractAddress: null,
-          amount: nanoToTon(item.amountNano),
-          // Both endpoints are the wallet's own address for filtering purposes;
-          // the row renders by direction + amount, not address.
-          fromAddress: address,
+          assetType: item.jetton ? "jetton" : "native",
+          assetSymbol: item.jetton?.symbol ?? config.symbol,
+          assetName: item.jetton?.name ?? TON_NATIVE_TOKEN.name,
+          contractAddress: item.jetton?.master ?? null,
+          amount: item.jetton
+            ? formatTokenAmount(item.amountNano, item.jetton.decimals)
+            : nanoToTon(item.amountNano),
+          fromAddress: item.counterparty ?? address,
           toAddress: address,
           explorerUrl: item.explorerUrl,
           createdAt,
           updatedAt: createdAt,
         };
       });
+  }
+
+  // Transfers received by the selected account on Ethereum, BNB Chain, Base or
+  // TRON. Incoming only: the wallet records its own sends. Returns [] elsewhere;
+  // throws on a failed read so the caller can keep what it already shows.
+  async getSelectedIncomingTransfers(): Promise<TransactionHistoryItem[]> {
+    const walletState = await this.storage.getWalletState();
+    const chainId = walletState.selectedChainId;
+    if (!hasIncomingHistory(chainId)) return [];
+
+    const account = this.getRequiredSelectedAccount(walletState);
+    const address = isTronChainId(chainId)
+      ? await this.ensureTronAddressForAccount(walletState, account)
+      : account.address;
+    return fetchIncomingTransfers(chainId, address);
   }
 
   // Resolve a Solana address for display: the persisted value if present, else
@@ -3097,6 +3412,58 @@ export class WalletService {
       transaction as unknown as UnsignedTronTransaction,
       privateKey,
     );
+  }
+
+  // The selected account's Solana address, public only. null when the account has
+  // no Solana key; `base58: null` when it has one but the address was never
+  // derived, which takes the password (see deriveSelectedSolanaAddress).
+  async getSelectedSolanaAccountInfo(): Promise<{ base58: string | null } | null> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    if (account.type !== "mnemonic" && account.type !== "importedMnemonic") return null;
+    return { base58: account.solanaAddress ?? null };
+  }
+
+  // Derive and remember the selected account's Solana address.
+  async deriveSelectedSolanaAddress(password?: string): Promise<string> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    return this.ensureSolanaAddressForAccount(walletState, account, password);
+  }
+
+  // Sign a site-supplied Solana transaction (base64) and return it signed, never
+  // broadcast. The wallet's active network does not have to be Solana.
+  // `expectedAddress` is the account shown in the approval window: if the user
+  // switched accounts meanwhile, the signature is refused.
+  async signSolanaDappTransaction(input: {
+    transactionBase64: string;
+    expectedAddress: string;
+    password?: string;
+  }): Promise<{ signedTransaction: string }> {
+    const walletState = await this.storage.getWalletState();
+    const selectedAccount = this.getRequiredSelectedAccount(walletState);
+
+    if (selectedAccount.type === "watch") {
+      throw new Error("Watch-only wallet cannot sign transactions.");
+    }
+
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(
+      input.password,
+    );
+    const material = this.deriveSolanaMaterialForAccount(
+      selectedAccount,
+      payload,
+    );
+    if (material.address !== input.expectedAddress) {
+      throw new Error("The active account changed. Reject this request and try again.");
+    }
+
+    return {
+      signedTransaction: signSolanaSwapTransaction({
+        transactionBase64: input.transactionBase64,
+        fromSecretKey: material.secretKey,
+      }),
+    };
   }
 
   // Sign a dApp-supplied message (tron_signMessage) with the selected account's

@@ -18,8 +18,8 @@ import {
   transactionHistoryService,
   type TransactionHistoryItem,
 } from "../transactions/transaction-history.service";
+import { getRouteStatus } from "./cross-route.service";
 import {
-  getBridgeStatus,
   LIFI_SOLANA_CHAIN_ID,
   LIFI_TRON_CHAIN_ID,
 } from "./lifi-bridge.service";
@@ -120,13 +120,17 @@ export async function reconcilePendingBridgeTransactions(
       const shouldPollProvider =
         bridgeStatus !== "completed" &&
         bridgeStatus !== "failed" &&
-        (!isNonEvmSourceBridge(item) || sourceTxStatus === "confirmed");
+        // The deposit address is unique to this swap, so its status needs no wait.
+        (item.bridgeDepositAddress != null ||
+          !isNonEvmSourceBridge(item) ||
+          sourceTxStatus === "confirmed");
       if (shouldPollProvider) {
         try {
-          const res = await getBridgeStatus({
+          const res = await getRouteStatus({
             txHash: item.hash,
             fromChainId: item.bridgeFromChainId ?? item.chainId,
             toChainId: item.bridgeToChainId ?? item.chainId,
+            depositAddress: item.bridgeDepositAddress ?? null,
           });
           bridgeStatus =
             res.status === "DONE"

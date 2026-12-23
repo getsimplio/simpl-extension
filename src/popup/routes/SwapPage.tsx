@@ -50,7 +50,6 @@ import { hiddenAssetService } from "../../core/tokens/hidden-asset.service";
 import {
   getNetworkDisplayName,
   isSolanaChainId,
-  isTronChainId,
 } from "../../core/networks/chain-registry";
 import { AssetIcon } from "../components/AssetIcon";
 import { SelectNetworkPage } from "../components/SelectNetworkPage";
@@ -63,6 +62,7 @@ import {
 import { SolanaSwapPage } from "./SolanaSwapPage";
 import { BridgePage } from "./BridgePage";
 import { LIFI_NATIVE_ADDRESS } from "../../core/bridge/lifi-bridge.service";
+import { nativeSwapToken, usesCrossSwapScreen } from "../../core/bridge/cross-quote";
 import {
   isSwapAssetAllowed,
   toConfigChainId,
@@ -1523,7 +1523,7 @@ export function SwapPage({
     // a 0x price request in those cases; the bridge/Jupiter flows handle pricing.
     if (
       isCrossChain ||
-      isTronChainId(selectedChainId) ||
+      usesCrossSwapScreen(selectedChainId) ||
       isSolanaChainId(selectedChainId)
     ) {
       setPriceStatus("idle");
@@ -2720,9 +2720,13 @@ if (selectedAccount && fromToken && toToken) {
   // Hand off to the LI.FI-backed cross-chain panel (still titled "Swap"). When
   // the user collapses the pair back to one chain, we return here to the
   // same-chain flow so 0x / Jupiter always own same-chain routing.
-  if (isCrossChain) {
+  // TRON, Bitcoin and TON have no 0x / Jupiter flow at all, so their swaps open on
+  // this panel even before a second network is picked.
+  const crossOnly = usesCrossSwapScreen(selectedChainId);
+  if (isCrossChain || crossOnly) {
     return (
       <BridgePage
+        key={crossOnly ? selectedChainId : undefined}
         selectedAccount={selectedAccount}
         walletState={walletState}
         onNavigateHome={onNavigateHome}
@@ -2736,7 +2740,9 @@ if (selectedAccount && fromToken && toToken) {
         // contract address. Amount is carried over verbatim.
         initialAmount={fromInputValue}
         initialFromToken={
-          fromToken
+          crossOnly
+            ? nativeSwapToken(selectedChainId)
+            : fromToken
             ? {
                 chainId: selectedChainId,
                 address:
@@ -2767,6 +2773,10 @@ if (selectedAccount && fromToken && toToken) {
         onSameChainSelected={(chainId) => void handleCrossChainCollapse(chainId)}
         onBridgeCompleted={onSwapCompleted}
         onBack={() => {
+          if (crossOnly) {
+            onBack();
+            return;
+          }
           setPendingToToken(null);
           setDestChainId(selectedChainId);
         }}

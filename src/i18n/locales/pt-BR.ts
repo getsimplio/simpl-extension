@@ -52,6 +52,9 @@ export const ptBR: TranslationDictionary = {
   "welcome.titleLine3": "Simples.",
   "welcome.subtitle":
     "Crie uma nova carteira, importe uma existente ou acompanhe qualquer endereço EVM no modo somente leitura.",
+  "welcome.dataNote":
+    "Para mostrar saldos e preços e fazer trocas, o simpl envia seus endereços públicos e os valores das trocas a nós de blockchain e a servidores do simpl. Ao criar ou adicionar uma carteira, você concorda com isso.",
+  "welcome.privacyPolicy": "Política de privacidade",
   "welcome.createWallet": "Criar carteira",
   "welcome.importWallet": "Importar carteira",
   "welcome.importWalletSub": "Com sua frase de recuperação.",
@@ -74,7 +77,7 @@ export const ptBR: TranslationDictionary = {
   "unlock.useTouchId": "Usar {label}",
   "unlock.usePassword": "Usar senha",
   "unlock.securityTitle": "Sua frase de recuperação permanece no seu dispositivo.",
-  "unlock.securityBody": "A SIMPLE nunca a armazena nem a acessa.",
+  "unlock.securityBody": "A simpl nunca a armazena nem a acessa.",
   "unlock.forgotPassword": "Esqueci a senha · restaurar com a frase",
   "unlock.wrongPassword": "Senha incorreta. Tente novamente.",
   "unlock.touchIdCancelled":
@@ -631,11 +634,22 @@ export const ptBR: TranslationDictionary = {
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Rota entre redes",
-  "bridge.poweredByLifi":
-    "Rota entre redes fornecida por LI.FI. Isso pode demorar mais que uma troca na mesma rede.",
+  "bridge.mayTakeLonger":
+    "A troca passa entre redes e pode levar alguns minutos.",
+  "bridge.noTonAddress":
+    "Esta conta não tem endereço TON. Use uma conta criada com uma frase de recuperação.",
+  "bridge.noBitcoinAddress":
+    "Esta conta não tem endereço Bitcoin.",
+  "bridge.keepForFees":
+    "Deixe pelo menos {amount} {symbol} para a taxa de rede.",
+  "bridge.sendUncertain":
+    "Não foi possível confirmar se a transferência foi enviada. Confira seu saldo e as transações recentes antes de tentar de novo.",
+  "bridge.refunded":
+    "A troca não foi concluída. O provedor devolveu suas moedas, menos a taxa de rede.",
   "bridge.viewSourceTransaction": "Ver transação de origem",
   "bridge.loadingBalance": "Carregando saldo…",
   "bridge.balanceUnavailable": "Saldo indisponível",
+  "bridge.minimumNow": "O valor é muito baixo. O mínimo agora é {amount}.",
   "bridge.noRoute": "Nenhuma rota encontrada para este par. Tente outro token, rede ou valor.",
   "bridge.routeExpired": "Esta rota expirou. Obtenha uma nova cotação e tente novamente.",
   "bridge.approvalRequired": "Aprovação do token necessária.",
@@ -822,7 +836,7 @@ export const ptBR: TranslationDictionary = {
   "activity.transactionHistory": "Histórico de transações",
   "activity.subtitle": "Histórico local da atividade da carteira.",
   "activity.emptyTitle": "Nenhuma atividade ainda",
-  "activity.emptyBody": "Suas transações enviadas e trocas aparecerão aqui.",
+  "activity.emptyBody": "Suas transferências e trocas aparecerão aqui.",
   "activity.clearHistory": "Limpar histórico local",
   "activity.clearConfirmTitle": "Limpar atividade?",
   "activity.clearConfirmBody":
@@ -1005,6 +1019,27 @@ export const ptBR: TranslationDictionary = {
   "approval.viewAddress": "Ver o endereço da sua carteira",
   "approval.viewBalance": "Ver o saldo da sua conta",
   "approval.connectDesc": "Este site está solicitando acesso ao endereço da sua carteira.",
+  "approval.solanaConnectDesc": "Este site está solicitando acesso ao endereço da sua carteira Solana.",
+  "approval.solanaFirstUse": "Digite a senha da carteira uma vez para que ela calcule seu endereço Solana.",
+  "approval.viewSolanaAddress": "Ver seu endereço Solana",
+  "approval.solanaAskSign": "Pedir que você assine transações, cada uma em sua própria janela",
+  "approval.signSolanaTx": "Assinar transação Solana",
+  "approval.solanaTxDesc": "{domain} pede que você assine uma transação. Confira o que sai da sua carteira.",
+  "approval.solanaChecking": "Verificando o que esta transação faz…",
+  "approval.solanaWillFail": "A rede informa que esta transação vai falhar. Rejeite e tente de novo no site.",
+  "approval.solanaUnknown": "Não foi possível verificar os valores. Esta transação pode mover qualquer um dos seus fundos na Solana.",
+  "approval.solanaNoChanges": "Seus saldos não mudam.",
+  "approval.solanaOut": "Você envia",
+  "approval.solanaIn": "Você recebe",
+  "approval.solanaUnknownToken": "Token desconhecido",
+  "approval.solanaPrograms": "Programas",
+  "approval.solanaEstimate": "Estimativa da rede antes da assinatura, com a taxa de rede incluída. Os valores finais podem variar um pouco.",
+  "approval.solanaConsent": "Entendo o risco e quero assinar",
+  "approval.solanaRiskDelegate": "Esta transação permite que outra pessoa gaste seus tokens depois.",
+  "approval.solanaRiskTokenOwner": "Esta transação entrega o controle da sua conta de tokens a outra pessoa.",
+  "approval.solanaRiskAccountOwner": "Esta transação entrega o controle da sua conta Solana a outro programa.",
+  "approval.solanaRiskStake": "Esta transação muda quem controla seus SOL em staking.",
+  "approval.solanaRiskNeverExpires": "Esta assinatura não expira. O site pode enviar a transação a qualquer momento depois.",
   "approval.signTronTx": "Assinar transação TRON",
   "approval.tronTxDesc": "{domain} está solicitando uma assinatura de transação.",
   "approval.transaction": "Transação",
@@ -1151,6 +1186,48 @@ export const ptBR: TranslationDictionary = {
     "A TRON usa Bandwidth/Energy. Se os recursos forem insuficientes, TRX pode ser queimado como taxa de rede.",
   "send.solanaFeeBody":
     "Uma pequena quantia de SOL é paga como taxa de rede e mantida em reserva. Nenhuma aprovação de token é necessária.",
+  "send.comment": "Comentário (memo)",
+  "send.commentOptional": "Opcional",
+  "send.commentHint":
+    "Corretoras costumam exigir um comentário. Sem ele, seu depósito pode não ser creditado.",
+  "send.accountDeposit": "Abertura da conta do token",
+  "send.accountDepositBody":
+    "O destinatário nunca teve {symbol}. A Solana cobra de você uma única vez para abrir a conta.",
+  "send.recipientReceives": "O destinatário recebe",
+  "send.err.insufficientToken": "Saldo de tokens insuficiente.",
+  "send.err.solFee": "SOL insuficiente para a taxa de rede.",
+  "send.err.solAccount":
+    "SOL insuficiente. O destinatário ainda não tem conta para este token, e abri-la custa um pouco de SOL.",
+  "send.err.tokenUnknown":
+    "A simpl não conseguiu verificar este token, então ele não pode ser enviado.",
+  "send.err.tokenRestricted":
+    "O emissor deste token restringe transferências, então ele não pode ser enviado pela simpl.",
+  "send.err.frozen": "O emissor do token congelou seu saldo.",
+  "send.err.tooManyAccounts":
+    "Seu saldo está dividido em contas de token demais. Envie um valor menor.",
+  "send.err.notWallet":
+    "Este endereço não pode receber o token. Informe o endereço da carteira do destinatário.",
+  "send.err.recipientFrozen":
+    "O emissor do token congelou a conta do destinatário.",
+  "send.err.recipientMemo":
+    "O destinatário só aceita transferências com memo, que a simpl não oferece na Solana.",
+  "send.err.self":
+    "Você não pode enviar tokens para o seu próprio endereço.",
+  "send.err.rejected":
+    "A rede rejeitou a transferência. Nada foi enviado.",
+  "send.err.failed":
+    "A transferência falhou na rede. Só a taxa de rede foi cobrada.",
+  "send.err.expired":
+    "A transferência não foi processada a tempo. Nada foi enviado, você pode tentar de novo.",
+  "send.err.unconfirmed":
+    "A conexão caiu durante o envio. Verifique seu saldo e histórico antes de tentar de novo.",
+  "send.err.network":
+    "A rede está indisponível agora. Tente mais tarde.",
+  "send.err.tonFee":
+    "Para enviar tokens na TON é preciso ter 0,06 GRAM no saldo. A parte não usada volta.",
+  "send.err.testnet":
+    "Este é um endereço de testnet. Informe um endereço da mainnet.",
+  "send.err.commentTooLong": "O comentário é longo demais.",
   "send.total": "Total",
   "send.fee": "Taxa",
   "send.hash": "Hash",

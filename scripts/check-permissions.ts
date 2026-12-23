@@ -24,6 +24,9 @@ import {
   markPermissionRevoked,
   touchConnectedSitePermission,
   appendAuditEvent,
+  grantInjectedNamespace,
+  hasSolanaPermission,
+  isSolanaOnlyPermission,
   AUDIT_LOG_MAX,
   type ConnectedSitePermission,
 } from "../src/core/permissions/connected-site-permissions";
@@ -200,6 +203,37 @@ check(`audit log capped at ${AUDIT_LOG_MAX}`, log.length === AUDIT_LOG_MAX);
 check("newest event first", log[0].origin === `https://s${AUDIT_LOG_MAX + 49}.xyz`);
 
 console.log("");
+// ── one grant per namespace on an injected site ─────────────────────────────
+console.log("\nInjected namespaces:");
+const SITE = "https://sol.example";
+const solGrant = {
+  origin: SITE,
+  accounts: [{ accountId: "s", address: "SoLAddr", type: "solana" as const }],
+  chains: [{ namespace: "solana" as const, chainId: "1" }],
+  methods: ["solana_accounts", "solana_signTransaction"],
+};
+const evmGrant = {
+  origin: SITE,
+  accounts: [{ accountId: "e", address: "0xabc", type: "evm" as const }],
+  chains: [{ namespace: "eip155" as const, chainId: "1" }],
+  methods: ["eth_accounts", "personal_sign"],
+};
+const solOnly = findByOrigin(grantInjectedNamespace([], "solana", solGrant, NOW), SITE)!;
+check("a Solana-only site is recognised as such", isSolanaOnlyPermission(solOnly));
+check("a Solana-only site gets no EVM method", !hasMethodPermission(solOnly, "personal_sign"));
+const both = findByOrigin(grantInjectedNamespace([solOnly], "eip155", evmGrant, NOW), SITE)!;
+check("an EVM grant keeps the Solana one",
+  hasSolanaPermission(both, "solana_signTransaction", "SoLAddr") && hasMethodPermission(both, "personal_sign"));
+check("a site with both is not Solana-only", !isSolanaOnlyPermission(both));
+check("the Solana address must match exactly", !hasSolanaPermission(both, "solana_accounts", "soladdr"));
+const evmOnly = findByOrigin(grantInjectedNamespace([], "eip155", evmGrant, NOW), SITE)!;
+check("an EVM connection gives no Solana access",
+  !hasSolanaPermission(evmOnly, "solana_signTransaction", "SoLAddr"));
+const afterRevoke = findByOrigin(
+  grantInjectedNamespace([{ ...both, revokedAt: NOW }], "eip155", evmGrant, NOW), SITE)!;
+check("a new grant does not revive revoked Solana access",
+  !hasSolanaPermission(afterRevoke, "solana_accounts", "SoLAddr"));
+
 if (failures > 0) {
   console.log(`PERMISSION CHECK FAILED — ${failures} failing check(s)`);
   process.exit(1);

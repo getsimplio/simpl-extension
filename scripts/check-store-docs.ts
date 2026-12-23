@@ -45,7 +45,6 @@ const FORBIDDEN_NETWORKS = [
 ];
 const listingDocs = [
   "docs/store-listing.md",
-  "docs/chrome-store-listing.md",
   "docs/store-listing.ru.md",
   "README.md",
   "readme.md",
