@@ -140,7 +140,8 @@ tx or message body. Local-only; never transmitted.
 
 `simpl_*` methods are gated on the same connect permission as `eth_*` and never
 silently mutate wallet-global state: `simpl_getAccounts` requires an active
-permission; `simpl_switchAccount` / `simpl_switchChain` require an explicit
+permission and gives the Bitcoin change address to `https://app.getsimpl.io` only
+(for its transaction history); `simpl_switchAccount` / `simpl_switchChain` require an explicit
 approval popup. There is no origin allowlist that bypasses approval.
 
 ## Enforced by

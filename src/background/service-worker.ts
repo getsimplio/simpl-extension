@@ -939,11 +939,30 @@ type SimplDashboardAccount = {
     evm?: string;
     tron?: string;
     btc?: string;
+    btcChange?: string;
     btcTestnet?: string;
     solana?: string;
     ton?: string;
   };
 };
+
+// The dashboard shows Bitcoin history, and there the wallet's own change must not
+// look like money sent. Other sites have no use for that address, so they never
+// get it.
+const DASHBOARD_ORIGIN = "https://app.getsimpl.io";
+
+function withBitcoinChange(
+  meta: SimplDashboardAccount,
+  account: WalletAccount,
+): SimplDashboardAccount {
+  const change =
+    "bitcoinAddresses" in account
+      ? account.bitcoinAddresses?.[BITCOIN_MAINNET_CHAIN_ID]?.change
+      : undefined;
+  return change && change !== meta.addresses.btc
+    ? { ...meta, addresses: { ...meta.addresses, btcChange: change } }
+    : meta;
+}
 
 function toSafeAccountMeta(
   account: WalletAccount,
@@ -1427,9 +1446,10 @@ async function handleDappRequest(
           sendResponse({ ok: true, result: [] });
           return;
         }
-        const result = bootstrap.walletState.accounts.map((a) =>
-          toSafeAccountMeta(a, bootstrap.walletState.selectedAccountId),
-        );
+        const result = bootstrap.walletState.accounts.map((a) => {
+          const meta = toSafeAccountMeta(a, bootstrap.walletState.selectedAccountId);
+          return origin === DASHBOARD_ORIGIN ? withBitcoinChange(meta, a) : meta;
+        });
         sendResponse({ ok: true, result });
         return;
       }
