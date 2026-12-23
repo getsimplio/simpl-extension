@@ -101,6 +101,12 @@ check(
   "simpl_getAccounts is connection-guarded",
   /getDappConnectionForOrigin/.test(caseSlice("simpl_getAccounts")),
 );
+check(
+  "the Bitcoin change address goes to the dashboard only",
+  /origin === DASHBOARD_ORIGIN \? withBitcoinChange/.test(caseSlice("simpl_getAccounts")) &&
+    (sw.match(/btcChange/g) ?? []).length === 2 &&
+    (sw.match(/withBitcoinChange/g) ?? []).length === 2,
+);
 
 // ── permission scoping (account / chain / method) ───────────────────────────
 console.log("\nPermission scoping:");
