@@ -54,6 +54,10 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] High price impact (≥5%) requires ack; ≥15% blocked
 - [ ] Insufficient balance / insufficient native gas → clear blocking error, no send
 - [ ] Token needing approval → approval step shown before swap
+- [ ] Review runs the swap before signing: "goes through" shows the measured amount; a swap that
+      would fail offers only a new price; no answer → warning, Check again / Sign anyway
+- [ ] A token that keeps a part of transfers needs the checkbox before it can be signed
+- [ ] After an EVM swap, the transaction page shows expected vs received, the difference and the costs
 - [ ] Provider unavailable / no route → normalized message + retry, not a raw error
 - [ ] Same-network EVM swap names the winning provider and how many were compared; approval is for the exact amount
 - [ ] Bridge (LI.FI): source chain / destination chain / est. time / source status /

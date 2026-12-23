@@ -132,6 +132,8 @@ export type ZeroXSwapPrice = {
   simplFeeBps?: number;
   // How many providers were compared for this price (router quotes only).
   comparedProviders?: number;
+  // The API's id of this quote; a sent swap is reported with it.
+  quoteId?: string;
 };
 
 export type ZeroXSwapQuoteTransaction = {

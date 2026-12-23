@@ -38,7 +38,11 @@ import {
   type SimplTradeWarning,
 } from "../src/core/trade/quote-response";
 import { parseRoutedSwap, toRouterSlippageBps, unwrapZeroXPayload } from "../src/core/swap/routed-quote";
-import { assertSafeSwap, isTrustedSwapTarget, NATIVE_SENTINEL, SwapBlockedError } from "../src/core/swap/swap-targets";
+import { keptByToken, parseSwapCheck } from "../src/core/swap/swap-check";
+import { dealDifference, isDealOpen, parseDeal } from "../src/core/swap/swap-deals";
+import { formatUsd, shortAmount, shortUnits, totalCosts, unitsToDecimal } from "../src/core/swap/swap-amounts";
+import { readBridgeUsd, unwrapBridgePayload } from "../src/core/bridge/bridge-payload";
+import { assertKnownSwapContracts, assertSafeSwap, isTrustedSwapTarget, NATIVE_SENTINEL, SwapBlockedError } from "../src/core/swap/swap-targets";
 
 let failures = 0;
 function check(name: string, passed: boolean, detail?: string): void {
@@ -274,6 +278,8 @@ check("a body without amounts is refused", throwsWith(() => parseRoutedSwap({ ..
 check("slippage stays within what the router accepts", toRouterSlippageBps(1500) === 1000 && toRouterSlippageBps(50) === 50);
 const unwrapped = unwrapZeroXPayload({ version: 2, quote: { fees: { simplFeeBps: 45 } }, legacy: { buyAmount: "5", sellAmount: "9" } });
 check("0x v2 envelope is unwrapped", unwrapped.buyAmount === "5" && unwrapped.sellAmount === "9" && unwrapped.simplFeeBps === 45);
+check("the quote id is kept for reporting the swap",
+  routed.quoteId === "q" && unwrapZeroXPayload({ version: 2, quote: { id: "z" }, legacy: {} }).quoteId === "z");
 check("plain 0x body passes through", unwrapZeroXPayload({ buyAmount: "5" }).buyAmount === "5");
 
 console.log("\nSwap contract allowlist:");
@@ -289,6 +295,93 @@ check("native sale may attach exactly the sold amount",
 check("native sale may not attach more", blocked({ ...native, transaction: { ...safe.transaction, value: "101" } }));
 check("a malformed value is blocked", blocked({ transaction: { ...safe.transaction, value: "1.5" } }));
 check("an unlisted network has no trusted contracts", !isTrustedSwapTarget(10, VELORA));
+
+check("only known contracts for a swap between networks",
+  !throwsWith(() => assertKnownSwapContracts(8453, VELORA, null)) &&
+  throwsWith(() => assertKnownSwapContracts(8453, TAKER, null), SwapBlockedError) &&
+  throwsWith(() => assertKnownSwapContracts(8453, VELORA, TAKER), SwapBlockedError));
+
+// ── Check before signing ─────────────────────────────────────────────────────
+console.log("\nCheck before signing:");
+const passed = parseSwapCheck({ status: "passes", sold: "100", received: "95", gasUsed: "1" });
+check("a passing answer carries what leaves and what arrives",
+  passed.status === "passes" && passed.sold === 100n && passed.received === 95n);
+const crossPassed = parseSwapCheck({ status: "passes", sold: "100", received: null });
+check("another network: what arrives is not known", crossPassed.status === "passes" && crossPassed.received === null);
+const failedCheck = parseSwapCheck({ status: "fails", reason: "price_moved" });
+check("a failing answer carries its reason", failedCheck.status === "fails" && failedCheck.reason === "price_moved");
+const oddReason = parseSwapCheck({ status: "fails", reason: "something new" });
+check("an unknown reason still counts as failing", oddReason.status === "fails" && oddReason.reason === "reverted");
+check("anything unclear is 'could not be checked', never a pass",
+  [null, "ok", {}, { status: "passes" }, { status: "passes", sold: "-1" }, { status: "ok", sold: "1" }]
+    .every((answer) => parseSwapCheck(answer).status === "unknown"));
+check("a token that keeps a part is noticed", keptByToken(passed, 100n, 99n) === 5);
+check("a normal price move above the minimum is not", keptByToken(passed, 100n, 95n) === 0);
+check("no minimum, no answer or another network: nothing to compare",
+  keptByToken(passed, 100n, null) === 0 && keptByToken(null, 100n, 99n) === 0 && keptByToken(crossPassed, 100n, 99n) === 0);
+
+console.log("\nSwap figures:");
+check("base units become exact decimals",
+  unitsToDecimal(1500000n, 6) === "1.5" && unitsToDecimal(1n, 18) === "0.000000000000000001" && unitsToDecimal(7n, 0) === "7");
+check("amounts are cut, never rounded up", shortAmount("0.22799") === "0.2279" && shortAmount("4097.41239") === "4,097.4123");
+check("small amounts keep their digits", shortUnits(12345n, 9) === "0.00001234");
+check("dollars", formatUsd(0.004) === "< $0.01" && formatUsd(1234.5) === "$1,234.50" && formatUsd(0) === "$0.00");
+check("a total is not shown when a part is unknown",
+  totalCosts({ network: null, route: null, provider: null, simpl: 1 }) === null &&
+  totalCosts({ network: 1, route: null, provider: 2, simpl: 1 }) === 4);
+
+// ── Swap card in the history ─────────────────────────────────────────────────
+console.log("\nSwap card:");
+const HASH = `0x${"a".repeat(64)}`;
+const rawDeal = {
+  status: "done", provider: "lifi", feeBps: 20, costs: { network: 0.02, route: null, provider: 0.1, simpl: 0.24 },
+  sell: { chainId: 8453, token: USDC, symbol: "USDC", decimals: 6, quotedAmount: "120000000", actualAmount: "120000000", txHash: HASH },
+  buy: { chainId: 56, token: null, symbol: "BNB", decimals: 18, quotedAmount: "1000", minAmount: "990" },
+  received: { amount: "1003", symbol: "BNB", decimals: 18, chainId: 56, txHash: HASH },
+  networkFee: "5", sentAt: "2026-12-23T10:00:00.000Z", finishedAt: "2026-12-23T10:00:48.000Z",
+};
+const deal = parseDeal(rawDeal);
+check("promised and received are read",
+  deal?.buy.quoted === 1000n && deal.received?.amount === 1003n && deal.finishedAt! - deal.sentAt === 48_000);
+check("the difference is received minus promised", deal !== null && dealDifference(deal) === 3n);
+const refunded = parseDeal({ ...rawDeal, status: "refunded", received: { ...rawDeal.received, symbol: "USDC", decimals: 6 } });
+check("a returned token is not compared with the promise", refunded !== null && dealDifference(refunded) === null);
+const running = parseDeal({ ...rawDeal, status: "moving", received: null, finishedAt: null });
+check("a running swap has no result yet", running !== null && isDealOpen(running.status) && running.received === null);
+check("broken entries are skipped",
+  [null, {}, { ...rawDeal, status: "new" }, { ...rawDeal, sell: { ...rawDeal.sell, txHash: "0x1" } }, { ...rawDeal, buy: {} }]
+    .every((entry) => parseDeal(entry) === null));
+
+// ── Quote between networks (format=v2 envelope) ──────────────────────────────
+console.log("\nQuote between networks:");
+// Field layout as api.getsimpl.io answers it.
+const bridgeRaw = unwrapBridgePayload({
+  version: 2,
+  quote: { id: "b1" },
+  legacy: {
+    action: { fromChainId: 8453, toChainId: 56 },
+    estimate: { fromAmount: "20000", toAmount: "66930", toAmountMin: "66595", executionDuration: 40 },
+    fromToken: { symbol: "USDC", decimals: 6, priceUSD: "1" },
+    toToken: { symbol: "BNB", decimals: 18, priceUSD: "447.9" },
+    feeCosts: [
+      { amount: "150", amountUSD: "0.30", feeSplit: { lifiFee: "50", integratorFee: "100" } },
+      { amount: "2", amountUSD: "0.05" },
+    ],
+    gasCosts: [{ amount: "13", amountUSD: "0.02" }],
+    transactionRequest: { to: VELORA, data: "0x" },
+  },
+}) as { quoteId?: string; action: { fromToken?: { decimals?: number } }; estimate: { toAmount?: string; feeCosts?: unknown[] }; transactionRequest?: unknown };
+check("the envelope is opened",
+  bridgeRaw.quoteId === "b1" && bridgeRaw.estimate.toAmount === "66930" && Boolean(bridgeRaw.transactionRequest));
+check("tokens and costs are found at the top level",
+  bridgeRaw.action.fromToken?.decimals === 6 && bridgeRaw.estimate.feeCosts?.length === 2);
+const bridgeUsd = readBridgeUsd(bridgeRaw);
+const near = (value: number | null, expected: number) => value !== null && Math.abs(value - expected) < 1e-9;
+check("the fee is split between simpl, the provider and the route",
+  near(bridgeUsd.costs.simpl, 0.2) && near(bridgeUsd.costs.provider, 0.1) && near(bridgeUsd.costs.route, 0.05) && near(bridgeUsd.costs.network, 0.02));
+check("prices are read", bridgeUsd.sell === 1 && bridgeUsd.buy === 447.9);
+const plain = { estimate: { toAmount: "5" }, transactionRequest: {} };
+check("a plain LI.FI answer passes through", unwrapBridgePayload(plain) === plain);
 
 console.log("");
 if (failures > 0) {

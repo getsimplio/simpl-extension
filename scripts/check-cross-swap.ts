@@ -99,7 +99,7 @@ function convert(
     mode,
     now: NOW,
     bridgeChainType: family,
-    normalizeLifiQuote: (raw) =>
+    readLifiQuote: (raw) =>
       ({ fromChainId: 0, toChainId: 0, toTokenDecimals: 18, toolName: "SunSwap", raw }) as unknown as BridgeQuote,
   });
 }
@@ -190,6 +190,33 @@ const lifi = convert(
   usdtToBtc,
 );
 check("a LI.FI route keeps our network ids and BTC decimals", lifi.toChainId === BTC && lifi.toTokenDecimals === 8 && lifi.routeProvider === "lifi");
+
+console.log("\nDollar figures:");
+let lifiRaw: Record<string, unknown> = {};
+toBridgeQuote(
+  { ...answer(usdtToBtc, ""), best: { provider: "lifi", lifiQuote: { action: {}, estimate: {}, fromToken: { symbol: "USDT", decimals: 6 }, gasCosts: [{ amountUSD: "0.1" }] } } },
+  { params: usdtToBtc, mode: "firm", now: NOW, bridgeChainType: family, readLifiQuote: (raw) => {
+    lifiRaw = raw as Record<string, unknown>;
+    return {} as BridgeQuote;
+  } },
+);
+check(
+  "a LI.FI route is read with the tokens and costs the API puts on top",
+  JSON.stringify([(lifiRaw.action as { fromToken?: unknown }).fromToken, (lifiRaw.estimate as { gasCosts?: unknown }).gasCosts]) ===
+    JSON.stringify([{ symbol: "USDT", decimals: 6 }, [{ amountUSD: "0.1" }]]),
+);
+const priced = answer(btcToEth, BTC_DEPOSIT);
+const withUsd = convert(
+  { ...priced, best: { ...priced.best, fromAmountUsd: 100, toAmountUsd: 99, networkCostUsd: 0.5, simplFeeBps: 20, providerFeeBps: 1 } },
+  btcToEth,
+);
+check(
+  "a deposit route states its price and costs",
+  withUsd.usd.sell !== null && Math.abs(withUsd.usd.sell - 100_000) < 1e-6 &&
+    Math.abs((withUsd.usd.costs.simpl ?? 0) - 0.2) < 1e-9 && Math.abs((withUsd.usd.costs.provider ?? 0) - 0.01) < 1e-9 && withUsd.usd.costs.network === 0.5,
+);
+const noUsd = convert(answer(btcToEth, BTC_DEPOSIT), btcToEth);
+check("without them nothing is invented", noUsd.usd.sell === null && noUsd.usd.costs.network === null && noUsd.usd.costs.simpl === null);
 
 console.log("\nTRON network fee:");
 const sun = (n: number) => BigInt(Math.round(n * 1e6));

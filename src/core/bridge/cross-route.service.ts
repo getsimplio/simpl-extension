@@ -10,6 +10,7 @@
 // and swaps inside TRON. While the router is not deployed, or fails, pairs that
 // LI.FI serves fall back to its own endpoint, so nothing that worked stops.
 
+import { SwapBlockedError } from "../swap/swap-targets";
 import {
   BITCOIN_MAINNET_CHAIN_ID,
   TON_MAINNET_CHAIN_ID,
@@ -28,7 +29,7 @@ import {
   getBridgeQuote,
   getBridgeStatus,
   getBridgeTokens,
-  normalizeQuote,
+  readLifiQuote,
   type BridgeChain,
   type BridgeQuote,
   type BridgeQuoteParams,
@@ -244,7 +245,7 @@ export async function getRouteQuote(
       mode: options.mode,
       now: Date.now(),
       bridgeChainType,
-      normalizeLifiQuote: normalizeQuote,
+      readLifiQuote,
     });
   } catch (error) {
     bridgeDebugLog("cross:quote-error", {
@@ -252,6 +253,7 @@ export async function getRouteQuote(
       toChain: params.toChainId,
       kind: error instanceof Error ? error.name : "unknown",
     });
+    if (error instanceof SwapBlockedError) throw error;
     if (isRouterUnavailable(error)) {
       // A firm request keeps its provider: a different route is a different deal.
       if (lifiCanServe(params) && provider !== "near-intents") {

@@ -46,6 +46,20 @@ export class SwapBlockedError extends Error {
   }
 }
 
+/** Throws SwapBlockedError unless both the call and the approval go to known swap contracts. */
+export function assertKnownSwapContracts(
+  chainId: number,
+  to: string,
+  spender: string | null,
+): void {
+  if (!isTrustedSwapTarget(chainId, to)) {
+    throw new SwapBlockedError("The swap targets an unrecognised contract.");
+  }
+  if (spender !== null && !isTrustedSwapTarget(chainId, spender)) {
+    throw new SwapBlockedError("The approval targets an unrecognised contract.");
+  }
+}
+
 function parseQuantity(value: string | undefined): bigint | null {
   if (!value) return 0n;
   return /^(0x[0-9a-fA-F]+|[0-9]+)$/.test(value) ? BigInt(value) : null;
@@ -68,12 +82,7 @@ export function assertSafeSwap(input: {
   if (!transaction?.to || !transaction.data) {
     throw new Error("The swap quote has no transaction.");
   }
-  if (!isTrustedSwapTarget(chainId, transaction.to)) {
-    throw new SwapBlockedError("The swap targets an unrecognised contract.");
-  }
-  if (spender !== null && !isTrustedSwapTarget(chainId, spender)) {
-    throw new SwapBlockedError("The approval targets an unrecognised contract.");
-  }
+  assertKnownSwapContracts(chainId, transaction.to, spender);
 
   const value = parseQuantity(transaction.value);
   const sell = parseQuantity(input.sellAmount);

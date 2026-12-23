@@ -13,6 +13,7 @@ import {
   transactionHistoryService,
   type TransactionHistoryItem,
 } from "../../core/transactions/transaction-history.service";
+import { reportPendingSwaps } from "../../core/swap/swap-control.service";
 import {
   listLocalActivity,
   loadActivity,
@@ -333,6 +334,9 @@ export function useActivity(
 
     const currentItems = listLocalActivity(selectedAccount);
     setItems(currentItems);
+
+    // Sent swaps the API has not confirmed yet (it was unreachable at the time).
+    void reportPendingSwaps(selectedAccount.address);
 
     const submittedItems = currentItems.filter(
       (item) =>

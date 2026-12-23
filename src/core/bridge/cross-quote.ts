@@ -8,6 +8,8 @@
 // else in it must repeat our own request (amount, sender, recipient, networks);
 // an answer that differs in any of them is refused, never shown.
 
+import { unitsToDecimal } from "../swap/swap-amounts";
+import { readDepositUsd, unwrapApiQuote } from "./bridge-payload";
 import {
   BITCOIN_MAINNET_CHAIN_ID,
   SOLANA_MAINNET_CHAIN_ID,
@@ -160,6 +162,11 @@ export type CrossQuoteResponse = {
     toAmount?: unknown;
     toAmountMin?: unknown;
     etaSeconds?: unknown;
+    fromAmountUsd?: unknown;
+    toAmountUsd?: unknown;
+    networkCostUsd?: unknown;
+    simplFeeBps?: unknown;
+    providerFeeBps?: unknown;
     execution?: {
       kind?: unknown;
       address?: unknown;
@@ -187,7 +194,7 @@ export type CrossQuoteContext = {
   mode: "price" | "firm";
   now: number;
   bridgeChainType: (chainId: number) => BridgeChainFamily;
-  normalizeLifiQuote: (raw: RawBridgeQuote) => BridgeQuote;
+  readLifiQuote: (raw: RawBridgeQuote) => BridgeQuote;
 };
 
 export function toBridgeQuote(
@@ -228,7 +235,7 @@ export function toBridgeQuote(
     if (!best.lifiQuote || typeof best.lifiQuote !== "object") {
       throw new CrossQuoteMismatchError("route");
     }
-    const quote = ctx.normalizeLifiQuote(best.lifiQuote as RawBridgeQuote);
+    const quote = ctx.readLifiQuote(unwrapApiQuote(best.lifiQuote) as RawBridgeQuote);
     return {
       ...quote,
       // LI.FI numbers some networks differently; the screen keeps its own ids.
@@ -364,6 +371,13 @@ export function toBridgeQuote(
     sourceChainType: source,
     destinationChainType: destination,
     routeProvider: "near-intents",
+    // The router keeps no deal record for these yet.
+    quoteId: null,
+    usd: readDepositUsd(
+      best,
+      Number(unitsToDecimal(BigInt(params.fromAmountBaseUnits), fromDecimals)),
+      Number(unitsToDecimal(BigInt(toAmount), toDecimals)),
+    ),
     deposit: {
       address: depositAddress,
       amountBaseUnits: params.fromAmountBaseUnits,

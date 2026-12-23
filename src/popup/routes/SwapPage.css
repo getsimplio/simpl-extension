@@ -1766,38 +1766,8 @@ html[data-simple-surface="fullscreen"] .swap-settings-modal {
   font-size: 16px !important;
 }
 
-/* Compact pay / receive summary card */
-.swap-review-summary {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg-surface);
-  padding: 2px 16px;
-}
-
-.swap-review-summary__row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 0;
-}
-
-.swap-review-summary__label {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.swap-review-summary__amount {
-  font-size: 23px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
-  color: var(--ink-1);
-  word-break: break-word;
-}
-
-.swap-review-summary__divider {
-  height: 1px;
-  background: var(--line);
+.swap-review-again {
+  margin-top: 8px;
 }
 
 /* Compact quote details inside the review page */

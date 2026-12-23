@@ -40,6 +40,16 @@ import {
   type BridgeQuote,
 } from "../../core/bridge/lifi-bridge.service";
 import {
+  checkSwap,
+  nativeCoinOf,
+  reportSentSwap,
+} from "../../core/swap/swap-control.service";
+import type { SwapToCheck } from "../../core/swap/swap-check";
+import { SwapBlockedError } from "../../core/swap/swap-targets";
+import { formatUsd, shortUnits, totalCosts, toUnits, usdOf } from "../../core/swap/swap-amounts";
+import { useSwapCheck } from "../hooks/useSwapCheck";
+import { AssetChanges, SwapCheckVerdict } from "../components/SwapOutcome";
+import {
   getRouteQuote,
   getRouteStatus,
   getSwapChains,
@@ -301,6 +311,9 @@ function formatDuration(seconds: number | null): string | null {
 function friendlyError(error: unknown): string {
   if (error instanceof NoBridgeRouteError) {
     return t("bridge.noRoute");
+  }
+  if (error instanceof SwapBlockedError) {
+    return t("swap.blockedContract");
   }
   // Classified, non-retryable quote failures carry a curated, display-safe
   // message ("This TRON route is not available yet.", "Amount is too small…").
@@ -1773,6 +1786,27 @@ export function BridgePage({
     return q?.approvalAddress ?? q?.transactionRequest?.to ?? null;
   }
 
+  // The EVM part of the route, exactly as it would be signed. Null for routes
+  // that start on Solana or TRON: those can't be run this way.
+  function toCheckable(q: BridgeQuote | null, approvalNeeded: boolean): SwapToCheck | null {
+    if (!q?.executable || q.txFormat !== "evm" || !q.transactionRequest) return null;
+    if (!evmAddress || !fromToken || !toToken) return null;
+    return {
+      chainId: fromChainId,
+      toChainId,
+      from: evmAddress,
+      sellToken: fromToken.address,
+      buyToken: toToken.address,
+      sellAmount: q.fromAmountBaseUnits,
+      spender: approvalNeeded ? resolveEvmSpender(q) : null,
+      tx: {
+        to: q.transactionRequest.to,
+        data: q.transactionRequest.data,
+        value: q.transactionRequest.value,
+      },
+    };
+  }
+
   // Poll a broadcast TRON approve tx to confirmation, then refresh the live
   // TRC-20 allowance via the TRON contract (never a 0x/EVM endpoint). Bounded
   // (~90s) with a per-read timeout so a stuck TronGrid request can NEVER freeze
@@ -2304,6 +2338,21 @@ export function BridgePage({
       void reportDeposit(active.deposit.address, exec.resultHash);
     }
 
+    if (active.txFormat === "evm") {
+      reportSentSwap({
+        owner: exec.historyFromAddress,
+        quoteId: active.quoteId,
+        hash: exec.resultHash,
+        display: {
+          sellSymbol: fromDisplaySymbol ?? fromToken.symbol,
+          sellDecimals: active.fromTokenDecimals,
+          buySymbol: toToken.symbol,
+          buyDecimals: active.toTokenDecimals,
+          costs: active.usd.costs,
+        },
+      });
+    }
+
     bridgeDebugLog("page:submitted", {
       fromChain: fromChainId,
       toChain: toChainId,
@@ -2677,6 +2726,14 @@ export function BridgePage({
       }
     }
 
+    // The route was rebuilt a moment ago, so what was checked on screen is not
+    // what is about to be signed: run this one too. The review shows the reason.
+    const finalSwap = toCheckable(prepared, false);
+    if (finalSwap && (await checkSwap(finalSwap)).status === "fails") {
+      setSubmitStatus("idle");
+      return;
+    }
+
     // d–h: sign → simulate → broadcast → watch (the wallet-service Solana
     // pipeline does freshness/sign/simulate/broadcast; EVM goes through the send
     // service). On a stale Solana blockhash we auto-refresh the quote ONCE and
@@ -2912,6 +2969,17 @@ export function BridgePage({
     }
   }, [quote, fromToken, toToken]);
 
+  // ── Before signing: run the first network's part without sending it ──
+  const isSettled =
+    submitStatus === "idle" || submitStatus === "error";
+  const { check: swapCheck, checkAgain: checkSwapAgain } = useSwapCheck(
+    step === "review" &&
+      isSettled &&
+      (approvalState === "needed" || approvalState === "notNeeded" || approvalState === "approved")
+      ? toCheckable(quote, approvalState === "needed")
+      : null,
+  );
+
   // ── Success screen ──
   if (step === "success") {
     // Safe, opt-in render diagnostics (simpl.debug.bridge). Address-free and
@@ -3024,6 +3092,16 @@ export function BridgePage({
 
   const previewOnly = Boolean(quote) && !quote?.executable;
 
+  const isChecked = toCheckable(quote, false) !== null;
+  const swapWouldFail = isChecked && swapCheck?.status === "fails";
+  const checkPending = isChecked && swapCheck === null;
+  const couldNotCheck = isChecked && swapCheck?.status === "unknown";
+  const sellUnits = toUnits(quote?.fromAmountBaseUnits);
+  const buyUnits = toUnits(quote?.toAmountBaseUnits);
+  const minUnits = toUnits(quote?.toAmountMinBaseUnits);
+  const allFees = quote ? totalCosts(quote.usd.costs) : null;
+  const usdNote = (value: number | null) => (value === null ? undefined : `≈ ${formatUsd(value)}`);
+
   const isBusy =
     submitStatus === "preparingAccount" ||
     submitStatus === "preparing" ||
@@ -3055,136 +3133,138 @@ export function BridgePage({
 
         {/* From — same structure as the same-chain Swap card so the layout
             never jumps when switching same-chain ↔ cross-chain. */}
-        <div className="swap-pair-card">
-          <div className="swap-half swap-half--from">
-            <div className="swap-half-top">
-              <span className="swap-half-label">{t("swap.from")}</span>
-              <div className="swap-half-selectors">
-                <button
-                  className="swap-token-pill"
-                  type="button"
-                  onClick={() => {
-                    if (step !== "form") return;
-                    setTokenPicker("from");
-                  }}
-                  disabled={step !== "form"}
-                >
-                  {fromToken ? (
-                    <TokenWithChainBadge
-                      symbol={fromDisplaySymbol}
-                      tokenLogoUrl={fromIsSolNative ? null : fromToken.logoUrl}
-                      tokenAddress={
-                        fromIsSolNative || fromToken.isNative ? null : fromToken.address
-                      }
-                      chainId={fromChainId}
-                      chainName={fromChain?.name ?? getNetworkLabel(fromChainId)}
-                      chainLogoUrl={fromChain?.logoUrl}
-                      size={24}
-                    />
-                  ) : (
-                    <span className="swap-token-pill__icon">?</span>
-                  )}
-                  <span className="swap-token-pill__sym">
-                    {fromDisplaySymbol ?? t("swap.select")}
-                  </span>
-                  <span className="swap-token-pill__chevron">▾</span>
-                </button>
+        {step === "form" ? (
+          <div className="swap-pair-card">
+            <div className="swap-half swap-half--from">
+              <div className="swap-half-top">
+                <span className="swap-half-label">{t("swap.from")}</span>
+                <div className="swap-half-selectors">
+                  <button
+                    className="swap-token-pill"
+                    type="button"
+                    onClick={() => {
+                      if (step !== "form") return;
+                      setTokenPicker("from");
+                    }}
+                    disabled={step !== "form"}
+                  >
+                    {fromToken ? (
+                      <TokenWithChainBadge
+                        symbol={fromDisplaySymbol}
+                        tokenLogoUrl={fromIsSolNative ? null : fromToken.logoUrl}
+                        tokenAddress={
+                          fromIsSolNative || fromToken.isNative ? null : fromToken.address
+                        }
+                        chainId={fromChainId}
+                        chainName={fromChain?.name ?? getNetworkLabel(fromChainId)}
+                        chainLogoUrl={fromChain?.logoUrl}
+                        size={24}
+                      />
+                    ) : (
+                      <span className="swap-token-pill__icon">?</span>
+                    )}
+                    <span className="swap-token-pill__sym">
+                      {fromDisplaySymbol ?? t("swap.select")}
+                    </span>
+                    <span className="swap-token-pill__chevron">▾</span>
+                  </button>
+                </div>
               </div>
-            </div>
-            <input
-              className="swap-amount-input"
-              inputMode="decimal"
-              placeholder="0"
-              value={amount}
-              disabled={step !== "form"}
-              onChange={(e) => {
-                setAmount(e.target.value);
-                resetQuote();
-              }}
-            />
-            <div className="swap-half-bottom">
-              <span>{fromDisplayName ?? "—"}</span>
-              <span className="swap-half-bottom__right">
-                <span className="swap-half-bottom__bal">
-                  {balanceLabel(fromBalance, fromDisplaySymbol)}
+              <input
+                className="swap-amount-input"
+                inputMode="decimal"
+                placeholder="0"
+                value={amount}
+                disabled={step !== "form"}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  resetQuote();
+                }}
+              />
+              <div className="swap-half-bottom">
+                <span>{fromDisplayName ?? "—"}</span>
+                <span className="swap-half-bottom__right">
+                  <span className="swap-half-bottom__bal">
+                    {balanceLabel(fromBalance, fromDisplaySymbol)}
+                  </span>
+                  {step === "form" &&
+                  (fromBalance.status === "error" ||
+                    (fromChainId === LIFI_TRON_CHAIN_ID &&
+                      fromBalance.status === "unavailable" &&
+                      Boolean(fromToken))) ? (
+                    <button
+                      className="swap-max-pill swap-percent-chip"
+                      type="button"
+                      onClick={handleRetryBalance}
+                    >
+                      {t("common.retry")}
+                    </button>
+                  ) : null}
+                  {step === "form" && fromBalancePositive ? (
+                    <button
+                      className="swap-max-pill swap-percent-chip"
+                      type="button"
+                      onClick={handleMax}
+                    >
+                      {t("common.max")}
+                    </button>
+                  ) : null}
                 </span>
-                {step === "form" &&
-                (fromBalance.status === "error" ||
-                  (fromChainId === LIFI_TRON_CHAIN_ID &&
-                    fromBalance.status === "unavailable" &&
-                    Boolean(fromToken))) ? (
-                  <button
-                    className="swap-max-pill swap-percent-chip"
-                    type="button"
-                    onClick={handleRetryBalance}
-                  >
-                    {t("common.retry")}
-                  </button>
-                ) : null}
-                {step === "form" && fromBalancePositive ? (
-                  <button
-                    className="swap-max-pill swap-percent-chip"
-                    type="button"
-                    onClick={handleMax}
-                  >
-                    {t("common.max")}
-                  </button>
-                ) : null}
-              </span>
-            </div>
-          </div>
-
-          <div className="swap-divider" />
-
-          {/* To */}
-          <div className="swap-half swap-half--to">
-            <div className="swap-half-top">
-              <span className="swap-half-label">{t("swap.to")}</span>
-              <div className="swap-half-selectors">
-                <button
-                  className="swap-token-pill"
-                  type="button"
-                  onClick={() => {
-                    if (step !== "form") return;
-                    setTokenPicker("to");
-                  }}
-                  disabled={step !== "form"}
-                >
-                  {toToken ? (
-                    <TokenWithChainBadge
-                      symbol={toToken.symbol}
-                      tokenLogoUrl={toToken.logoUrl}
-                      tokenAddress={toToken.isNative ? null : toToken.address}
-                      chainId={toChainId}
-                      chainName={toChain?.name ?? getNetworkLabel(toChainId)}
-                      chainLogoUrl={toChain?.logoUrl}
-                      size={24}
-                    />
-                  ) : (
-                    <span className="swap-token-pill__icon">?</span>
-                  )}
-                  <span className="swap-token-pill__sym">
-                    {toToken?.symbol ?? t("swap.select")}
-                  </span>
-                  <span className="swap-token-pill__chevron">▾</span>
-                </button>
               </div>
             </div>
-            <div
-              className="swap-estimated-display swap-estimated-display--muted"
-              role="status"
-              aria-live="polite"
-            >
-              {estReceive}
-            </div>
-            <div className="swap-half-bottom">
-              <span>{toToken?.name ?? "—"}</span>
-              <span className="swap-half-bottom__bal">
-                {balanceLabel(toBalance, toToken?.symbol)}
-              </span>
+
+            <div className="swap-divider" />
+
+            {/* To */}
+            <div className="swap-half swap-half--to">
+              <div className="swap-half-top">
+                <span className="swap-half-label">{t("swap.to")}</span>
+                <div className="swap-half-selectors">
+                  <button
+                    className="swap-token-pill"
+                    type="button"
+                    onClick={() => {
+                      if (step !== "form") return;
+                      setTokenPicker("to");
+                    }}
+                    disabled={step !== "form"}
+                  >
+                    {toToken ? (
+                      <TokenWithChainBadge
+                        symbol={toToken.symbol}
+                        tokenLogoUrl={toToken.logoUrl}
+                        tokenAddress={toToken.isNative ? null : toToken.address}
+                        chainId={toChainId}
+                        chainName={toChain?.name ?? getNetworkLabel(toChainId)}
+                        chainLogoUrl={toChain?.logoUrl}
+                        size={24}
+                      />
+                    ) : (
+                      <span className="swap-token-pill__icon">?</span>
+                    )}
+                    <span className="swap-token-pill__sym">
+                      {toToken?.symbol ?? t("swap.select")}
+                    </span>
+                    <span className="swap-token-pill__chevron">▾</span>
+                  </button>
+                </div>
+              </div>
+              <div
+                className="swap-estimated-display swap-estimated-display--muted"
+                role="status"
+                aria-live="polite"
+              >
+                {estReceive}
+              </div>
+              <div className="swap-half-bottom">
+                <span>{toToken?.name ?? "—"}</span>
+                <span className="swap-half-bottom__bal">
+                  {balanceLabel(toBalance, toToken?.symbol)}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
 
         {fromChainId !== toChainId ? (
           <SwapRouteNotice>{t("bridge.mayTakeLonger")}</SwapRouteNotice>
@@ -3235,35 +3315,73 @@ export function BridgePage({
 
         {/* Review summary */}
         {step === "review" && quote ? (
+          <>
+          {fromToken && toToken && sellUnits !== null ? (
+            <AssetChanges
+              label={t("swap.check.changes")}
+              changes={[
+                {
+                  symbol: fromDisplaySymbol ?? fromToken.symbol,
+                  tokenAddress: fromToken.isNative || fromIsSolNative ? null : fromToken.address,
+                  tokenLogoUrl: fromToken.logoUrl,
+                  chainId: fromChainId,
+                  chainName: fromChain?.name ?? getNetworkLabel(fromChainId),
+                  chainLogoUrl: fromChain?.logoUrl,
+                  amount: `−${shortUnits(sellUnits, quote.fromTokenDecimals)}`,
+                  note: usdNote(usdOf(sellUnits, quote.fromTokenDecimals, quote.usd.sell)),
+                },
+                {
+                  symbol: toToken.symbol,
+                  tokenAddress: toToken.isNative ? null : toToken.address,
+                  tokenLogoUrl: toToken.logoUrl,
+                  chainId: toChainId,
+                  chainName: toChain?.name ?? getNetworkLabel(toChainId),
+                  chainLogoUrl: toChain?.logoUrl,
+                  amount: buyUnits === null ? "—" : `≈ +${shortUnits(buyUnits, quote.toTokenDecimals)}`,
+                  incoming: true,
+                  note:
+                    buyUnits === null
+                      ? undefined
+                      : usdNote(usdOf(buyUnits, quote.toTokenDecimals, quote.usd.buy)),
+                },
+              ]}
+            />
+          ) : null}
+          {isChecked && fromToken && toToken ? (
+            <SwapCheckVerdict
+              check={swapCheck}
+              sellSymbol={fromToken.symbol}
+              buySymbol={toToken.symbol}
+              coinSymbol={nativeCoinOf(fromChainId).symbol}
+              chainName={fromChain?.name ?? getNetworkLabel(fromChainId)}
+              toChainName={toChain?.name ?? getNetworkLabel(toChainId)}
+              minimum={minUnits === null ? null : shortUnits(minUnits, quote.toTokenDecimals)}
+              keptPercent={0}
+              acknowledged={false}
+              onAcknowledge={() => undefined}
+            />
+          ) : null}
           <div className="swap-quote-card">
-            <div className="swap-quote-row">
-              <span>{t("swap.from")}</span>
-              <strong>
-                {amount} {fromDisplaySymbol} · {fromChain?.name}
-              </strong>
-            </div>
-            <div className="swap-quote-row">
-              <span>{t("activity.toEstimate")}</span>
-              <strong>
-                {estReceive} {toToken?.symbol} · {toChain?.name}
-              </strong>
-            </div>
-            {quote.toAmountMinBaseUnits ? (
+            {minUnits !== null ? (
               <div className="swap-quote-row">
-                <span>{t("swap.minimumReceived")}</span>
+                <span>{t("swap.check.atLeast")}</span>
                 <strong>
-                  {formatBaseUnits(
-                    quote.toAmountMinBaseUnits,
-                    quote.toTokenDecimals,
-                  )}{" "}
-                  {toToken?.symbol}
+                  {shortUnits(minUnits, quote.toTokenDecimals)} {toToken?.symbol}
                 </strong>
               </div>
             ) : null}
-            <div className="swap-quote-row">
-              <span>{t("bridge.routeType")}</span>
-              <strong>{routeModeLabel}</strong>
-            </div>
+            {allFees !== null ? (
+              <div className="swap-quote-row">
+                <span>{t("swap.check.allFees")}</span>
+                <strong>≈ {formatUsd(allFees)}</strong>
+              </div>
+            ) : null}
+            {approvalState === "needed" && isChecked ? (
+              <div className="swap-quote-row">
+                <span>{t("swap.check.access", { symbol: fromToken?.symbol ?? "" })}</span>
+                <strong>{t("swap.check.accessOnce", { amount })}</strong>
+              </div>
+            ) : null}
             <div className="swap-quote-row swap-quote-row--route">
               <span>{t("activity.provider")}</span>
               <strong>
@@ -3314,17 +3432,18 @@ export function BridgePage({
                 <strong>{formatDuration(quote.estimatedDurationSeconds)}</strong>
               </div>
             ) : null}
-            <div className="swap-quote-row">
-              <span>{t("bridge.status")}</span>
-              <strong>
-                {quote.executionStatus === "executable"
-                  ? t("bridge.execSupported")
-                  : quote.executionStatus === "quoteOnly"
+            {quote.executionStatus !== "executable" ? (
+              <div className="swap-quote-row">
+                <span>{t("bridge.status")}</span>
+                <strong>
+                  {quote.executionStatus === "quoteOnly"
                     ? t("bridge.quoteOnly")
                     : t("bridge.unsupportedRoute")}
-              </strong>
-            </div>
+                </strong>
+              </div>
+            ) : null}
           </div>
+          </>
         ) : null}
 
         {/* Preview-only (non-executable) notice — clean disabled state, never a
@@ -3434,6 +3553,15 @@ export function BridgePage({
             <button className="btn primary lg full" type="button" disabled>
               {t("bridge.execComingSoon")}
             </button>
+          ) : swapWouldFail && isSettled ? (
+            <button
+              className="btn primary lg full"
+              type="button"
+              disabled={reviewLoading}
+              onClick={() => void handleRetryAfterError().then(checkSwapAgain)}
+            >
+              {reviewLoading ? t("bridge.refreshingRoute") : t("swap.check.newPrice")}
+            </button>
           ) : approvalState === "needed" ||
             approvalState === "approving" ||
             approvalState === "submitted" ? (
@@ -3441,6 +3569,7 @@ export function BridgePage({
               className="btn primary lg full"
               type="button"
               disabled={
+                checkPending ||
                 approvalState === "approving" ||
                 approvalState === "submitted" ||
                 approvalFeeBlocked
@@ -3459,7 +3588,12 @@ export function BridgePage({
             <button
               className="btn primary lg full"
               type="button"
-              disabled={isBusy || approvalState === "checking" || reviewLoading}
+              disabled={
+                isBusy ||
+                approvalState === "checking" ||
+                reviewLoading ||
+                (checkPending && submitStatus !== "error")
+              }
               onClick={
                 submitStatus === "error" ? handleRetryAfterError : handleConfirm
               }
@@ -3480,9 +3614,20 @@ export function BridgePage({
                             ? t("bridge.getFreshQuote")
                             : approvalState === "checking"
                               ? t("bridge.checkingAllowance")
-                              : t("swap.confirmSwap")}
+                              : couldNotCheck
+                                ? t("swap.check.signAnyway")
+                                : t("swap.confirmSwap")}
             </button>
           )}
+          {step === "review" && couldNotCheck && isSettled ? (
+            <button
+              className="btn secondary lg full swap-review-again"
+              type="button"
+              onClick={checkSwapAgain}
+            >
+              {t("swap.check.again")}
+            </button>
+          ) : null}
         </div>
       </div>
 

@@ -525,9 +525,6 @@ export const tr: TranslationDictionary = {
   "swap.simplFee": "simpl ücreti",
   "swap.minimumReceived": "Minimum alınan",
   "swap.maxSlippage": "Maks. kayma",
-  "swap.approval": "Onay",
-  "swap.approvalRequired": "Gerekli",
-  "swap.approvalNotNeeded": "Gerekli değil",
   "swap.approvalConfirmed": "Onay teyit edildi",
   "swap.txHash": "İşlem hash'i",
   "swap.signature": "İmza",
@@ -566,6 +563,70 @@ export const tr: TranslationDictionary = {
     "Herkes herhangi bir ad veya sembolle token oluşturabilir. Yalnızca bu varlığa güveniyorsanız içe aktarın.",
   "swap.importAndSelect": "İçe aktar ve seç",
   "swap.backToSearch": "Aramaya dön",
+
+  // ── Swap check before signing, and the swap card in the history ───────────
+  "swap.check.changes": "Cüzdanınızda ne değişir",
+  "swap.check.running": "Takas kontrol ediliyor",
+  "swap.check.runningBody": "Hiçbir şey göndermeden {chain} üzerinde çalıştırıyoruz.",
+  "swap.check.passes": "Takas gerçekleşir",
+  "swap.check.passesBody": "Hiçbir şey göndermeden ağın şu anki durumunda çalıştırdık.",
+  "swap.check.leaves": "Kontrol edildi: {chain} ağından çıkar",
+  "swap.check.leavesBody":
+    "İlk kısmı hiçbir şey göndermeden çalıştırdık. {chain} ağına ne kadar geleceği yalnızca tahmin edilebilir.",
+  "swap.check.fails": "Bu takas şu anda başarısız olur",
+  "swap.check.priceMoved": "Fiyat, {amount} {symbol} olan alt sınırınızın altına düştü.",
+  "swap.check.priceMovedNoMin": "Fiyat çok fazla değişti.",
+  "swap.check.lowBalance": "{chain} üzerinde bu takas ve ücreti için yeterli {symbol} yok.",
+  "swap.check.lowBalanceOrCoin":
+    "{chain} üzerinde bu takas için yeterli {symbol} veya {coin} yok.",
+  "swap.check.approvalReset":
+    "{symbol} için bu sözleşmede eski bir izin var ve üzerine yenisi kabul edilmiyor. Önce eski izni kaldırın.",
+  "swap.check.approvalFailed": "{symbol} bu takas için gereken izni kabul etmedi.",
+  "swap.check.reverted": "Takas sözleşmesi reddetti. Yeni bir fiyat başka bir rota kullanabilir.",
+  "swap.check.nothingSent": "Hiçbir şey gönderilmedi, ücret harcanmadı.",
+  "swap.check.unknown": "Bu takası kontrol edemedik",
+  "swap.check.unknownBody":
+    "Kontrol yanıt alamadı. Takas yine de gerçekleşebilir ama söz veremeyiz.",
+  "swap.check.kept": "Fiyatın gösterdiğinden %{percent} daha az alırsınız",
+  "swap.check.keptBody":
+    "{symbol} her transferin bir kısmını tutar. Satarken de aynısı olabilir.",
+  "swap.check.keptAgree": "Anlıyorum, yine de bu tokeni istiyorum",
+  "swap.check.newPrice": "Yeni fiyat al",
+  "swap.check.again": "Tekrar kontrol et",
+  "swap.check.signAnyway": "Yine de imzala",
+  "swap.check.atLeast": "En az alacağınız",
+  "swap.check.allFees": "Tüm ücretler",
+  "swap.check.access": "{symbol} erişimi",
+  "swap.check.accessOnce": "{amount}, yalnızca bu takas",
+  "swap.check.account": "Hesap",
+  "activity.deal.changes": "Cüzdanınızda ne değişti",
+  "activity.deal.expected": "Beklenen",
+  "activity.deal.difference": "Fark",
+  "activity.deal.doneIn": "{time} içinde tamamlandı",
+  "activity.deal.notSent": "Gönderilmedi",
+  "activity.deal.routeCost": "Ağlar arası taşıma",
+  "activity.deal.providerFee": "{provider} ücreti",
+  "activity.deal.sentTx": "Gönderim",
+  "activity.deal.receivedTx": "Alım",
+  "activity.deal.copySupport": "Destek için kopyala",
+  "activity.deal.refunding": "Geri dönüyor",
+  "activity.deal.refundingBody":
+    "Takas {chain} üzerinde tamamlanamadı. Para cüzdanınıza dönüyor, imzalanacak bir şey yok.",
+  "activity.deal.refunded": "İade edildi",
+  "activity.deal.refundedBody":
+    "Takas {chain} üzerinde tamamlanamadı, bu yüzden para cüzdanınıza döndü. Başta alınan ücretler iade edilmez.",
+  "activity.deal.partial": "Başka bir token geldi",
+  "activity.deal.partialBody":
+    "Fiyat yolda değişti, bu yüzden {symbol} yerine başka bir token aldınız. Onu yeniden takas edebilirsiniz.",
+  "activity.deal.unknown": "Nasıl sonuçlandığını henüz bilmiyoruz",
+  "activity.deal.unknownBody":
+    "Henüz yanıt yok. Lütfen takası tekrarlamayın: iki kez ödeyebilirsiniz.",
+  "activity.deal.failed": "Takas başarısız oldu",
+  "activity.deal.failedBody":
+    "{chain} reddetti, {symbol} cüzdanınızda kaldı. Yalnızca ağ ücreti harcandı.",
+  "activity.deal.crossFailed": "Takas tamamlanmadı",
+  "activity.deal.crossFailedBody":
+    "Destek için kopyala düğmesini kullanın: parayı bulmak için gereken işlem orada.",
 
   // ── Bridge (additions, common) ───────────────────────────────────────────
   "bridge.crossChainRoute": "Zincirler arası rota",
@@ -1205,11 +1266,9 @@ export const tr: TranslationDictionary = {
   "bridge.statusSubmitted": "Zincirler arası swap gönderildi",
   "bridge.youSent": "Gönderdiğiniz",
   "bridge.youReceived": "Aldığınız",
-  "bridge.routeType": "Rota türü",
   "bridge.gasEstimate": "Gas tahmini",
   "bridge.estTime": "Tahmini süre",
   "bridge.status": "Durum",
-  "bridge.execSupported": "Yürütme destekleniyor",
   "bridge.quoteOnly": "Yalnızca teklif",
   "bridge.unsupportedRoute": "Desteklenmeyen rota",
   "bridge.amountTooSmall": "Tutar çok küçük",
