@@ -9,19 +9,14 @@ import type { WalletAssetBalance } from "../../core/tokens/token-balance.service
 import {
   getZeroXAllowanceSpender,
   getZeroXRouteLabel,
-  getZeroXSwapPrice,
-  getZeroXSwapQuote,
   hasZeroXAllowanceIssue,
   hasZeroXBalanceIssue,
   ZERO_X_NATIVE_TOKEN_ADDRESS,
   type ZeroXSwapPrice,
   type ZeroXSwapQuote,
 } from "../../core/swap/zeroXSwapService";
-import {
-  getPancakeV2SwapPrice,
-  getPancakeV2SwapQuote,
-  isPancakeV2SupportedChain,
-} from "../../core/swap/pancakeV2SwapService";
+import { getSwapPrice, getSwapQuote } from "../../core/swap/swap-quote.service";
+import { SwapBlockedError } from "../../core/swap/swap-targets";
 import { transactionHistoryService } from "../../core/transactions/transaction-history.service";
 import { walletService } from "../../core/wallet/wallet.service";
 import { useTranslation, t } from "../../i18n";
@@ -310,77 +305,6 @@ function getInitialSlippageBps(): number {
 }
 
 
-type SwapPriceRequest = {
-  chainId: number;
-  sellToken: string;
-  buyToken: string;
-  sellAmount: string;
-  // Set (non-zero) for buy/exact-out mode — "receive this much". The PancakeV2
-  // fallback is exact-in only, so buy-mode requests never fall back to it.
-  buyAmount?: string;
-  taker: string;
-};
-
-type SwapQuoteRequest = SwapPriceRequest & {
-  slippageBps?: number;
-  // No swapFee* fields: fees are backend-authoritative (injected server-side by
-  // getsimpl-api). The extension never sends a fee bps / recipient / token.
-};
-
-async function getSwapPriceWithFallback(
-  params: SwapPriceRequest,
-): Promise<ZeroXSwapPrice> {
-  try {
-    return await getZeroXSwapPrice(params);
-  } catch (zeroXError) {
-    // Buy/exact-out mode has no PancakeV2 equivalent (getAmountsOut is
-    // exact-in only), so surface the 0x error directly.
-    if (
-      !isPancakeV2SupportedChain(params.chainId) ||
-      (params.buyAmount && params.buyAmount !== "0")
-    ) {
-      throw zeroXError;
-    }
-
-    try {
-      return await getPancakeV2SwapPrice(params);
-    } catch (pancakeError) {
-      throw new Error(
-        `${normalizeSwapError(zeroXError, "quote")} PancakeSwap V2 fallback also failed: ${normalizeSwapError(
-          pancakeError,
-          "quote",
-        )}`,
-      );
-    }
-  }
-}
-
-async function getSwapQuoteWithFallback(
-  params: SwapQuoteRequest,
-): Promise<ZeroXSwapQuote> {
-  try {
-    return await getZeroXSwapQuote(params);
-  } catch (zeroXError) {
-    if (
-      !isPancakeV2SupportedChain(params.chainId) ||
-      (params.buyAmount && params.buyAmount !== "0")
-    ) {
-      throw zeroXError;
-    }
-
-    try {
-      return await getPancakeV2SwapQuote(params);
-    } catch (pancakeError) {
-      throw new Error(
-        `${normalizeSwapError(zeroXError, "quote")} PancakeSwap V2 fallback also failed: ${normalizeSwapError(
-          pancakeError,
-          "quote",
-        )}`,
-      );
-    }
-  }
-}
-
 function formatSlippageBps(value: number): string {
   return `${(value / 100).toLocaleString("en-US", {
     maximumFractionDigits: 2,
@@ -633,7 +557,8 @@ function formatSimpleFeeAmount(
   const fee = price?.fees?.integratorFee;
 
   if (!fee || !fee.amount || !fee.token) {
-    return "—";
+    // The router reports its fee as a rate, already included in the price.
+    return price?.simplFeeBps === undefined ? "—" : formatSlippageBps(price.simplFeeBps);
   }
 
   const decimals = getFeeTokenDecimals(fee.token, fromToken, toToken);
@@ -822,6 +747,10 @@ function getSubmittedSwapStatusIcon(status: SubmittedSwapStatus): string {
 type SwapErrorContext = "quote" | "approval" | "submit" | "receipt" | "unknown";
 
 function normalizeSwapError(error: unknown, context: SwapErrorContext): string {
+  if (error instanceof SwapBlockedError) {
+    return t("swap.blockedContract");
+  }
+
   const rawMessage =
     error instanceof Error ? error.message : typeof error === "string" ? error : String(error);
 
@@ -883,7 +812,7 @@ function normalizeSwapError(error: unknown, context: SwapErrorContext): string {
     message.includes("liquidity") ||
     message.includes("swap api")
   ) {
-    return "0x quote failed. Try changing the amount, token pair, network, or slippage.";
+    return t("swap.quoteFailed");
   }
 
   if (context === "approval") {
@@ -1598,11 +1527,12 @@ export function SwapPage({
     setPriceStatus("loading");
 
     const timeoutId = window.setTimeout(() => {
-      void getSwapPriceWithFallback({
+      void getSwapPrice({
         chainId: selectedChainId,
         sellToken: fromToken.address,
         buyToken: toToken.address,
         ...amountFields,
+        buyDecimals: toToken.decimals,
         taker: selectedAccount.address,
       })
         .then((nextPrice) => {
@@ -1890,11 +1820,11 @@ export function SwapPage({
 
   const quoteNotice = useMemo(() => {
     if (priceStatus === "idle") {
-      return "Enter an amount to fetch a live 0x quote.";
+      return t("swap.enterAmount");
     }
 
     if (priceStatus === "loading") {
-      return "Fetching the best available route from 0x...";
+      return t("swap.findingRoute");
     }
 
     if (priceStatus === "error") {
@@ -2208,13 +2138,18 @@ export function SwapPage({
     setReviewStatus("loading");
     setQuote(null);
     setQuoteError(null);
+    // An approval given for an earlier quote may be for another provider's contract.
+    setApprovalStatus("idle");
+    setApprovalError(null);
+    setApprovalTxHash(null);
 
     try {
-      const nextQuote = await getSwapQuoteWithFallback({
+      const nextQuote = await getSwapQuote({
         chainId: selectedChainId,
         sellToken: fromToken.address,
         buyToken: toToken.address,
         ...amountFields,
+        buyDecimals: toToken.decimals,
         taker: selectedAccount.address,
         slippageBps,
       });
@@ -2247,7 +2182,7 @@ export function SwapPage({
 
     if (!spender) {
       setApprovalStatus("error");
-      setApprovalError("Approval spender is missing in 0x quote.");
+      setApprovalError(t("swap.approvalFailed"));
       return;
     }
 
@@ -2284,25 +2219,36 @@ export function SwapPage({
         sellAmount: approvalAmount,
       };
 
-      const refreshedQuote = await getSwapQuoteWithFallback({
-        chainId: selectedChainId,
-        sellToken: fromToken.address,
-        buyToken: toToken.address,
-        ...refreshedAmountFields,
-        taker: selectedAccount?.address ?? "",
-        slippageBps,
-      });
+      // The approval is confirmed, so the approved quote can be sent. Prefer a
+      // fresh price, unless another provider won it: that one would need its own
+      // approval.
+      let nextQuote: ZeroXSwapQuote = {
+        ...quote,
+        issues: { ...quote.issues, allowance: null },
+      };
 
-      setQuote(refreshedQuote);
+      try {
+        const refreshedQuote = await getSwapQuote({
+          chainId: selectedChainId,
+          sellToken: fromToken.address,
+          buyToken: toToken.address,
+          ...refreshedAmountFields,
+          buyDecimals: toToken.decimals,
+          taker: selectedAccount?.address ?? "",
+          slippageBps,
+        });
 
-      if (hasZeroXAllowanceIssue(refreshedQuote)) {
-        setApprovalStatus("error");
-        setApprovalError(
-          "Approval was submitted, but allowance is still not available. Try reviewing the swap again.",
-        );
-        return;
+        if (
+          !hasZeroXAllowanceIssue(refreshedQuote) ||
+          getZeroXAllowanceSpender(refreshedQuote)?.toLowerCase() === spender.toLowerCase()
+        ) {
+          nextQuote = refreshedQuote;
+        }
+      } catch {
+        // Keep the approved quote. It is dry-run again before it is sent.
       }
 
+      setQuote(nextQuote);
       setApprovalStatus("approved");
     } catch (error) {
       setApprovalStatus("error");
@@ -3007,7 +2953,14 @@ if (selectedAccount && fromToken && toToken) {
             <div className="swap-quote-row swap-quote-row--route">
               <span>{t("swap.route")}</span>
               <strong title={priceStatus === "ready" ? getZeroXRouteLabel(price) : undefined}>
-                {priceStatus === "ready" ? getZeroXRouteLabel(price) : "—"}
+                {priceStatus !== "ready"
+                  ? "—"
+                  : price?.comparedProviders && price.comparedProviders > 1
+                    ? t("swap.bestOf", {
+                        provider: getZeroXRouteLabel(price),
+                        count: price.comparedProviders,
+                      })
+                    : getZeroXRouteLabel(price)}
               </strong>
             </div>
             <div className="swap-quote-row">

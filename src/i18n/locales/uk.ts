@@ -227,7 +227,7 @@ export const uk: TranslationDictionary = {
   "swap.swapping": "Обмін…",
 
   "swap.settings.title": "Налаштування обміну",
-  "swap.settings.subtitle": "Захист ціни для котирувань 0x",
+  "swap.settings.subtitle": "Захист ціни для котирувань",
   "swap.settings.maxSlippage": "Макс. проковзування",
   "swap.settings.current": "Поточне: {value}",
   "swap.settings.customSlippage": "Власне значення",
@@ -552,6 +552,8 @@ export const uk: TranslationDictionary = {
   "swap.watchOnlyCannotSwap": "Акаунти лише для перегляду не можуть здійснювати обмін.",
   "swap.noLiquidity": "Немає доступної ліквідності для цієї пари.",
   "swap.quoteFailed": "Не вдалося отримати котирування. Спробуйте іншу суму чи пару.",
+  "swap.bestOf": "{provider}, найкраща з {count}",
+  "swap.blockedContract": "Обмін заблоковано: він веде на контракт, якого SIMPL не знає.",
   "swap.approvalFailed": "Не вдалося надати дозвіл на токен. Спробуйте надати дозвіл ще раз.",
   "swap.swapFailed": "Не вдалося виконати обмін. Перевірте гаманець і спробуйте ще раз.",
   "swap.couldNotLoadTokens": "Не вдалося завантажити токени. {error}",

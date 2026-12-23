@@ -37,6 +37,8 @@ import {
   TradeQuoteParseError,
   type SimplTradeWarning,
 } from "../src/core/trade/quote-response";
+import { parseRoutedSwap, toRouterSlippageBps, unwrapZeroXPayload } from "../src/core/swap/routed-quote";
+import { assertSafeSwap, isTrustedSwapTarget, NATIVE_SENTINEL, SwapBlockedError } from "../src/core/swap/swap-targets";
 
 let failures = 0;
 function check(name: string, passed: boolean, detail?: string): void {
@@ -88,10 +90,10 @@ console.log("\nFee enforcement matrix:");
 check("0x swap fee is provider_enforced", getFeePolicy("zeroex", "swap")?.enforcement === "provider_enforced");
 check("LI.FI fee is backend_authoritative (NOT client)", getFeePolicy("lifi", "bridge")?.enforcement === "backend_authoritative");
 check("Jupiter fee is backend_authoritative", getFeePolicy("jupiter", "swap")?.enforcement === "backend_authoritative");
-check("Pancake fee is unsupported (not a monetized route)", getFeePolicy("pancake", "swap")?.enforcement === "unsupported");
+check("router fee is backend_authoritative", getFeePolicy("router", "swap")?.enforcement === "backend_authoritative");
 check("0x fee is production-safe", feeIsProductionSafe(getFeePolicy("zeroex", "swap")!));
 check("LI.FI fee is production-safe", feeIsProductionSafe(getFeePolicy("lifi", "bridge")!));
-check("Pancake fee is NOT production-safe", !feeIsProductionSafe(getFeePolicy("pancake", "swap")!));
+check("router fee is production-safe", feeIsProductionSafe(getFeePolicy("router", "swap")!));
 check("every fee policy requiring production is proxy/provider enforced",
   FEE_MATRIX.filter((p) => p.allowProduction && p.enforcement !== "unsupported")
     .every((p) => p.enforcement === "provider_enforced" || p.enforcement === "backend_authoritative"));
@@ -240,6 +242,53 @@ check("expired v2 quote not confirmable", !isTradeQuoteConfirmable({ ...v2, expi
 check("blocked-warning quote not confirmable",
   !isTradeQuoteConfirmable({ ...v2, warnings: [{ code: "B", level: "blocked", message: "no" }] }, NOW));
 check("isTradeQuoteExpired agrees with expiry", isTradeQuoteExpired({ expiresAt: NOW - 1 }, NOW) && !isTradeQuoteExpired({ expiresAt: NOW + 1 }, NOW));
+
+// ── Multi-provider router quote + contract allowlist ─────────────────────────
+console.log("\nRouter quote:");
+const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+const VELORA = "0x6A000F20005980200259B80c5102003040001068";
+const TAKER = "0x1111111111111111111111111111111111111111";
+const routeRequest = { chainId: 8453, sellToken: USDC, buyToken: NATIVE_SENTINEL, sellAmount: "1000000", taker: TAKER };
+const routeBody = {
+  id: "q", chainId: "8453", sellToken: USDC.toLowerCase(), buyToken: NATIVE_SENTINEL, sellAmount: "1000000", taker: TAKER, feeBps: 20,
+  best: {
+    provider: "paraswap", buyAmount: "500", minBuyAmount: "490", gasWei: "7",
+    tx: { to: VELORA, data: "0xabcd", value: "0", gas: "210000" }, approval: { spender: VELORA, required: true },
+  },
+  candidates: [{ provider: "paraswap" }, { provider: "lifi" }],
+};
+const throwsWith = (run: () => unknown, kind: new (message: string) => Error = Error): boolean => {
+  try { run(); return false; } catch (error) { return error instanceof kind; }
+};
+const routed = parseRoutedSwap(routeBody, routeRequest);
+check("amounts, network fee and simpl fee are read",
+  routed.buyAmount === "500" && routed.minBuyAmount === "490" && routed.totalNetworkFee === "7" && routed.simplFeeBps === 20);
+check("winner is named and the comparison counted",
+  routed.route?.fills?.[0]?.source === "Velora" && routed.comparedProviders === 2);
+check("transaction and spender are read", routed.transaction?.to === VELORA && routed.allowanceTarget === VELORA);
+check("an answer for another amount is refused", throwsWith(() => parseRoutedSwap(routeBody, { ...routeRequest, sellAmount: "2" })));
+check("an answer for another wallet is refused", throwsWith(() => parseRoutedSwap(routeBody, { ...routeRequest, taker: USDC })));
+check("an answer for another network is refused", throwsWith(() => parseRoutedSwap(routeBody, { ...routeRequest, chainId: 1 })));
+check("a price never carries a transaction", parseRoutedSwap(routeBody, { ...routeRequest, taker: null }).transaction === undefined);
+check("a body without amounts is refused", throwsWith(() => parseRoutedSwap({ ...routeBody, best: {} }, routeRequest)));
+check("slippage stays within what the router accepts", toRouterSlippageBps(1500) === 1000 && toRouterSlippageBps(50) === 50);
+const unwrapped = unwrapZeroXPayload({ version: 2, quote: { fees: { simplFeeBps: 45 } }, legacy: { buyAmount: "5", sellAmount: "9" } });
+check("0x v2 envelope is unwrapped", unwrapped.buyAmount === "5" && unwrapped.sellAmount === "9" && unwrapped.simplFeeBps === 45);
+check("plain 0x body passes through", unwrapZeroXPayload({ buyAmount: "5" }).buyAmount === "5");
+
+console.log("\nSwap contract allowlist:");
+const safe = { chainId: 8453, sellToken: USDC, sellAmount: "1000000", transaction: { to: VELORA, data: "0xabcd", value: "0" }, spender: VELORA as string | null };
+const blocked = (over: Partial<typeof safe>) => throwsWith(() => assertSafeSwap({ ...safe, ...over }), SwapBlockedError);
+check("a known contract passes", !throwsWith(() => assertSafeSwap(safe)));
+check("an unknown contract is blocked", blocked({ transaction: { ...safe.transaction, to: TAKER } }));
+check("an unknown approval spender is blocked", blocked({ spender: TAKER }));
+check("native value on a token sale is blocked", blocked({ transaction: { ...safe.transaction, value: "1" } }));
+const native = { sellToken: NATIVE_SENTINEL, sellAmount: "100", spender: null };
+check("native sale may attach exactly the sold amount",
+  !throwsWith(() => assertSafeSwap({ ...safe, ...native, transaction: { ...safe.transaction, value: "0x64" } })));
+check("native sale may not attach more", blocked({ ...native, transaction: { ...safe.transaction, value: "101" } }));
+check("a malformed value is blocked", blocked({ transaction: { ...safe.transaction, value: "1.5" } }));
+check("an unlisted network has no trusted contracts", !isTrustedSwapTarget(10, VELORA));
 
 console.log("");
 if (failures > 0) {

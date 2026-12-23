@@ -73,7 +73,7 @@ export function evaluateSlippage(
   return { allowed: true, level: "info", effectiveSlippageBps: bps };
 }
 
-// Clamp used by provider adapters (e.g. Pancake) — always within the absolute
+// Clamp used by provider adapters — always within the absolute
 // ceiling, never the historical 50%.
 export function clampSlippageBps(requestedBps: number | undefined): number {
   if (!Number.isFinite(requestedBps)) return DEFAULT_SLIPPAGE_BPS;

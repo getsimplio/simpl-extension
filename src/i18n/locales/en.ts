@@ -235,7 +235,7 @@ export const en = {
 
   // Swap settings modal
   "swap.settings.title": "Swap settings",
-  "swap.settings.subtitle": "Control price protection for 0x quotes",
+  "swap.settings.subtitle": "Control price protection for quotes",
   "swap.settings.maxSlippage": "Max slippage",
   "swap.settings.current": "Current: {value}",
   "swap.settings.customSlippage": "Custom slippage",
@@ -558,6 +558,8 @@ export const en = {
   "swap.watchOnlyCannotSwap": "Watch-only accounts cannot swap.",
   "swap.noLiquidity": "No liquidity available for this pair.",
   "swap.quoteFailed": "Couldn't fetch a quote. Try a different amount or pair.",
+  "swap.bestOf": "{provider}, best of {count}",
+  "swap.blockedContract": "This swap was blocked: it points to a contract SIMPL does not recognise.",
   "swap.approvalFailed": "Token approval failed. Please try approving the token again.",
   "swap.swapFailed": "Swap failed. Please check your wallet and try again.",
   "swap.couldNotLoadTokens": "Could not load tokens. {error}",
