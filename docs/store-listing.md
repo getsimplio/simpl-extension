@@ -26,19 +26,19 @@ privacy fields with what the extension does.
 > • Create a wallet, or import one with a recovery phrase or private key
 > • Keep several accounts, and watch any address without its keys
 > • See balances, prices and activity in one place
-> • Send and receive. On Solana, sending works for SOL; other Solana tokens can be received and swapped
+> • Send and receive coins and tokens. On TON you can send GRAM, USDT, NOT and DOGS
 > • Swap tokens within one network or between networks, with the fee, the rate and the minimum you receive shown before you confirm
 > • Connect to websites that support Ethereum, TRON or Solana wallets
 > • Use it as a popup, in the side panel or in a full tab, in a dark or light theme
 >
 > YOU APPROVE EVERYTHING
-> Every connection, signature and transaction opens its own window. For Solana transactions the window shows what leaves your wallet and what arrives, and warns when a website asks for control of your tokens. You can disconnect a website at any time.
+> Every connection, signature and transaction opens its own window. For Solana transactions the window shows what leaves your wallet and what arrives, and warns when a website asks for control of your tokens. Swaps on Ethereum, BNB Chain and Base are checked against the network before you sign. You can disconnect a website at any time.
 >
 > FEES
 > The wallet is free. Swaps can include a simpl fee, which you see before you confirm. Blockchain networks charge their own fees.
 >
 > DATA
-> The wallet has no analytics and no ads. To show balances and make swaps, it sends your public addresses and swap amounts to blockchain nodes and simpl servers. Details: https://getsimpl.io/privacy
+> The wallet has no analytics and no ads. To show balances and make swaps, it sends your public addresses, swap amounts and transactions to blockchain nodes and simpl servers. simpl servers keep swap quotes and sent swaps to show you the result. Details: https://getsimpl.io/privacy
 >
 > Crypto transactions cannot be undone. Keep your recovery phrase safe: if you lose it, nobody can restore your wallet.
 
@@ -68,7 +68,7 @@ privacy fields with what the extension does.
 | --- | --- | --- |
 | Personally identifiable information | No | No name, email or account is asked for. |
 | Health information | No | |
-| Financial and payment information | **Yes** | Public addresses, transactions and swap amounts go to nodes and simpl's server. |
+| Financial and payment information | **Yes** | Public addresses, transactions (an unsigned swap before you sign it, and its hash after it is sent) and swap amounts go to nodes and simpl's server. The server keeps quotes and sent swaps. |
 | Authentication information | No | The password, recovery phrase and keys never leave the device. |
 | Personal communications | No | |
 | Location | No | |
