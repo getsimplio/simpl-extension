@@ -76,7 +76,7 @@ export const vi: TranslationDictionary = {
   "unlock.useTouchId": "Dùng {label}",
   "unlock.usePassword": "Dùng mật khẩu",
   "unlock.securityTitle": "Cụm từ khôi phục luôn ở trên thiết bị của bạn.",
-  "unlock.securityBody": "SIMPLE không bao giờ lưu trữ hay truy cập nó.",
+  "unlock.securityBody": "simpl không bao giờ lưu trữ hay truy cập nó.",
   "unlock.forgotPassword": "Quên mật khẩu · khôi phục bằng cụm từ",
   "unlock.wrongPassword": "Mật khẩu không đúng. Vui lòng thử lại.",
   "unlock.touchIdCancelled":

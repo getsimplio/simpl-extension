@@ -74,7 +74,7 @@ export const ptBR: TranslationDictionary = {
   "unlock.useTouchId": "Usar {label}",
   "unlock.usePassword": "Usar senha",
   "unlock.securityTitle": "Sua frase de recuperação permanece no seu dispositivo.",
-  "unlock.securityBody": "A SIMPLE nunca a armazena nem a acessa.",
+  "unlock.securityBody": "A simpl nunca a armazena nem a acessa.",
   "unlock.forgotPassword": "Esqueci a senha · restaurar com a frase",
   "unlock.wrongPassword": "Senha incorreta. Tente novamente.",
   "unlock.touchIdCancelled":

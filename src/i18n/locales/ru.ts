@@ -74,7 +74,7 @@ export const ru: TranslationDictionary = {
   "unlock.useTouchId": "Использовать {label}",
   "unlock.usePassword": "Использовать пароль",
   "unlock.securityTitle": "Секретная фраза остаётся на вашем устройстве.",
-  "unlock.securityBody": "SIMPLE никогда не хранит её и не имеет к ней доступа.",
+  "unlock.securityBody": "simpl никогда не хранит её и не имеет к ней доступа.",
   "unlock.forgotPassword": "Забыли пароль · восстановить по фразе",
   "unlock.wrongPassword": "Неверный пароль. Попробуйте ещё раз.",
   "unlock.touchIdCancelled":

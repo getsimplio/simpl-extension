@@ -644,7 +644,7 @@ chrome.windows?.onRemoved?.addListener((windowId: number) => {
 async function openDappApprovalWindow(approvalId: string): Promise<void> {
   const url = chrome.runtime.getURL(`dapp-approval.html?id=${approvalId}`);
   const popupWidth = 400;
-  const popupHeight = 580;
+  const popupHeight = 680;
 
   let left: number | undefined;
   let top: number | undefined;

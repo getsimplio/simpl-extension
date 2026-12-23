@@ -74,7 +74,7 @@ export const tr: TranslationDictionary = {
   "unlock.useTouchId": "{label} kullan",
   "unlock.usePassword": "Parola kullan",
   "unlock.securityTitle": "Kurtarma ifadeniz cihazınızda kalır.",
-  "unlock.securityBody": "SIMPLE onu asla saklamaz veya erişmez.",
+  "unlock.securityBody": "simpl onu asla saklamaz veya erişmez.",
   "unlock.forgotPassword": "Parolayı unuttum · ifadeyle geri yükle",
   "unlock.wrongPassword": "Hatalı parola. Lütfen tekrar deneyin.",
   "unlock.touchIdCancelled":

@@ -76,7 +76,7 @@ export const uk: TranslationDictionary = {
   "unlock.useTouchId": "Використати {label}",
   "unlock.usePassword": "Використати пароль",
   "unlock.securityTitle": "Фраза відновлення залишається на вашому пристрої.",
-  "unlock.securityBody": "SIMPLE ніколи її не зберігає і не має до неї доступу.",
+  "unlock.securityBody": "simpl ніколи її не зберігає і не має до неї доступу.",
   "unlock.forgotPassword": "Забули пароль · відновити за фразою",
   "unlock.wrongPassword": "Неправильний пароль. Спробуйте ще раз.",
   "unlock.touchIdCancelled":

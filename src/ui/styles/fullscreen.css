@@ -1,0 +1,417 @@
+/* ============================================================
+   SIMPL extension — full-page tab (popup.html?surface=fullscreen)
+
+   Loaded after terminal.css, in the popup entrypoint only. The wallet fills the
+   whole window:
+   - under 900px: the popup layout stretched to the window, nav at the bottom;
+   - from 900px: sidebar on the left, page on the right. Home is a full-width
+     table, forms and lists keep a readable column;
+   - from 1200px: Home shows assets and history side by side.
+   Onboarding, unlock and seed verification stay one centered card.
+
+   `.app-root--fullscreen` in the selectors is there to outweigh the older
+   !important rules in runtime-overrides.css.
+   ============================================================ */
+
+html[data-simple-surface="fullscreen"] {
+  --side-w: 216px;
+  --page-w: 760px; /* lists, settings */
+  --form-w: 520px; /* swap, send, receive */
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen {
+  display: block !important;
+  height: 100vh !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  background: var(--bg-canvas) !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-shell {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--bg-canvas) !important;
+}
+
+/* The page takes what the navigation leaves and scrolls inside itself. */
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > :not(.full-side) {
+  position: relative !important;
+  flex: 1 1 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > .ext-popup {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  background: var(--bg-canvas) !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > .ext-popup > .bar-top {
+  flex: 0 0 var(--bar-h) !important;
+  height: var(--bar-h) !important;
+  min-height: var(--bar-h) !important;
+  max-height: var(--bar-h) !important;
+  background-color: var(--bg-card) !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > .ext-popup > .screen-body {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+/* ── One centered card: onboarding, unlock, seed check ──────── */
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="focus"] {
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px 16px !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="focus"] > * {
+  flex: 0 1 640px !important;
+  width: 100% !important;
+  max-width: 440px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius-card) !important;
+}
+
+/* ── Navigation ─────────────────────────────────────────────── */
+
+.full-side {
+  flex: 0 0 auto;
+}
+
+.full-side__brand {
+  display: none;
+}
+
+/* Same rule as in terminal.css: nothing may lead out of a review or signing
+   step, or from under an open picker. */
+.fullscreen-wallet-frame:has(
+    > .ext-popup[data-flow="review"],
+    .swap-review-page,
+    .swap-status-page,
+    .swap-token-picker-page,
+    .swap-settings-backdrop,
+    .network-sheet-backdrop,
+    .asset-sheet-backdrop,
+    .account-sheet-backdrop,
+    .prefs-sheet-backdrop,
+    [aria-modal="true"]
+  )
+  .simpl-nav {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] {
+    display: grid !important;
+    grid-template-columns: var(--side-w) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] > :not(.full-side) {
+    grid-area: 1 / 2 !important;
+    height: 100% !important;
+  }
+
+  .full-side {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--line);
+    background: var(--bg-card);
+  }
+
+  .full-side__brand {
+    display: flex;
+    flex: 0 0 var(--bar-h);
+    align-items: center;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .full-side .simpl-nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    height: auto;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .full-side .simpl-nav__item,
+  .full-side .simpl-nav__item--settings {
+    display: flex;
+    flex: 0 0 40px;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 16px;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .full-side .simpl-nav__item svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+  }
+
+  .full-side .simpl-nav__label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .full-side .simpl-nav__item--settings {
+    margin-top: auto;
+  }
+
+  .full-side .simpl-nav__item[aria-current="page"] {
+    background: var(--bg-chip);
+    color: var(--ink-1);
+  }
+
+  .full-side .simpl-nav__item[aria-current="page"]::before {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    width: 2px;
+    height: auto;
+  }
+
+  /* The sidebar already carries the logo and Settings. */
+  html[data-simple-surface="fullscreen"] .fullscreen-wallet-frame[data-route="home"] > .ext-popup > .bar-top > .simpl-logo,
+  html[data-simple-surface="fullscreen"] .fullscreen-wallet-frame[data-route="home"] > .ext-popup > .bar-top > .icbtn:last-child:not(:first-child) {
+    display: none !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .fullscreen-wallet-frame[data-route="home"] > .ext-popup > .bar-top > .acct-chip,
+  html[data-simple-surface="fullscreen"] .fullscreen-wallet-frame[data-route="home"] > .ext-popup > .bar-top > .net-chip {
+    max-width: 220px !important;
+    height: 34px !important;
+    padding: 0 10px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* ── Reading width of inner pages ───────────────────────────── */
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] {
+  --col: var(--page-w);
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame:is(
+    [data-route="swap"],
+    [data-route="bridge"],
+    [data-route="send"],
+    [data-route="receive"],
+    [data-route="add-custom-token"],
+    [data-route="add-watch-wallet"],
+    [data-route="import-account"],
+    [data-route="reveal-seed"],
+    [data-route="reveal-private-key"]
+  ) {
+  --col: var(--form-w);
+}
+
+@media (min-width: 640px) {
+  /* Padding instead of a narrower box keeps the scrollbar at the window edge. */
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] > .ext-popup > .screen-body:not(.home-body),
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] > .ext-popup > :is(.bar-bottom, .page-footer, .asset-details-content, .asset-details-footer) {
+    padding-right: max(var(--gutter), calc((100% - var(--col)) / 2)) !important;
+    padding-left: max(var(--gutter), calc((100% - var(--col)) / 2)) !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] > .ext-popup > .screen-body:not(.home-body) {
+    padding-top: 24px !important;
+    padding-bottom: 40px !important;
+  }
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .t-h2 {
+  font-size: 18px !important;
+}
+
+/* Pages with an inline full-screen layout of their own. */
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > main,
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > main > header {
+  background: var(--bg-canvas) !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] > main > header {
+  background: var(--bg-card) !important;
+}
+
+html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame[data-layout="app"] > main > header > div {
+  max-width: none !important;
+}
+
+@media (min-width: 640px) {
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .swap-token-picker-page > :not(:first-child) {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: calc(var(--form-w) + 2 * var(--gutter)) !important;
+    margin-right: auto !important;
+    margin-left: auto !important;
+  }
+}
+
+/* ── Home ───────────────────────────────────────────────────── */
+
+@media (min-width: 900px) {
+  html[data-simple-surface="fullscreen"] .home-body {
+    --gutter: 20px;
+  }
+
+  /* Balance on the left, actions on the right, both in one band. */
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > .ext-popup > .home-body {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body > * {
+    grid-column: 1 / -1;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body > .balance-block {
+    grid-column: 1;
+    grid-row: 1;
+    align-content: center;
+    padding: 24px var(--gutter) !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body > .balance-block:only-child,
+  html[data-simple-surface="fullscreen"] .home-body > .balance-block:not(:has(+ .actions)) {
+    grid-column: 1 / -1;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body > .actions {
+    grid-column: 2;
+    grid-row: 1;
+    width: 400px;
+    border-width: 0 var(--gutter) 0 0;
+    background: var(--bg-card) !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body > .actions .action {
+    align-self: center;
+    height: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    background-color: var(--bg-chip) !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-total__value {
+    font-size: 40px;
+    line-height: 48px;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-address {
+    margin-left: 0;
+  }
+
+  /* A real table: asset | balance | price | value. */
+  html[data-simple-surface="fullscreen"] .home-cols,
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .home-body .row-list > .row {
+    grid-template-columns: 28px repeat(4, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-cols {
+    height: 32px;
+    font-size: 12px;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-cols > .home-cols__balance {
+    display: block;
+  }
+
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .home-body .row-list > .row {
+    min-height: 56px !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .home-body .row-list > .row > .body {
+    display: grid !important;
+    grid-column: 2 / 4;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px !important;
+    align-items: center;
+  }
+
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .home-body .row-list > .row > .body .sub {
+    color: var(--ink-1) !important;
+    font-size: 13px !important;
+    text-align: right;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-backup {
+    padding: 12px 20px;
+  }
+}
+
+/* Assets and history side by side. */
+@media (min-width: 1200px) {
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > .ext-popup > .home-body--split {
+    grid-template-columns: minmax(0, 1fr) 400px !important;
+    grid-template-rows: auto 1fr !important;
+    align-content: stretch !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .app-root--fullscreen .fullscreen-wallet-frame > .ext-popup > .home-body--split:has(> .home-error, > .home-degraded-note) {
+    grid-template-rows: auto auto 1fr !important;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body--split > .home-main {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  html[data-simple-surface="fullscreen"] .home-body--split > .home-aside {
+    grid-column: 2;
+    min-width: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+
+.home-panel-title {
+  margin: 0;
+  padding: 0 var(--gutter);
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .full-side .simpl-nav__item:not(:disabled):hover {
+    color: var(--ink-1);
+  }
+}
