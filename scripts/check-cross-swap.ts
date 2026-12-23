@@ -218,6 +218,65 @@ check(
 const noUsd = convert(answer(btcToEth, BTC_DEPOSIT), btcToEth);
 check("without them nothing is invented", noUsd.usd.sell === null && noUsd.usd.costs.network === null && noUsd.usd.costs.simpl === null);
 
+console.log("\nInside TON:");
+const TON_USDT = TON_DEPOSIT;
+const STON_ROUTER = "EQCS4UEa5UaJLzOyyKieqQOQ2P9M-7kXpkO5HnP3Bv250cN3";
+const tonSwap: BridgeQuoteParams = {
+  fromChainId: TON,
+  toChainId: TON,
+  fromTokenAddress: LIFI_NATIVE_ADDRESS,
+  toTokenAddress: TON_USDT,
+  fromAmountBaseUnits: "1000000000",
+  fromAddress: TON_ME,
+  toAddress: TON_ME,
+  slippageBps: 50,
+  fromTokenDecimals: 9,
+};
+const order = {
+  kind: "ton-swap",
+  router: STON_ROUTER,
+  queryId: "42",
+  deadline: NOW / 1000 + 900,
+  feeAddress: null as unknown,
+  feeBps: 0 as unknown,
+  trackingId: `stonfi:${STON_ROUTER}:${TON_ME}:42`,
+};
+const stonAnswer = (over: Partial<typeof order> = {}, params = tonSwap): CrossQuoteResponse => {
+  const base = answer(params, "");
+  return { ...base, best: { ...base.best, provider: "stonfi", providerName: "STON.fi", execution: { ...order, ...over } } };
+};
+const ton = convert(stonAnswer(), tonSwap);
+check("is an executable swap, not a deposit", ton.executable && ton.txFormat === "ton" && ton.deposit === null && ton.tonSwap?.router === STON_ROUTER && ton.routeProvider === "stonfi");
+check("a price has no order yet", convert(stonAnswer(), tonSwap, "price").tonSwap === null);
+for (const [name, over] of [
+  ["an exchange contract outside the list", { router: TON_ME }],
+  ["a deposit instead of a swap", { kind: "deposit" }],
+  ["a past deadline", { deadline: NOW / 1000 - 1 }],
+  ["a deadline far away", { deadline: NOW / 1000 + 86_400 }],
+  ["a fee above 1%", { feeBps: 101, feeAddress: TON_ME }],
+  ["a fee with nowhere to go", { feeBps: 20 }],
+  ["a swap number that does not fit", { queryId: "18446744073709551616" }],
+  ["a strange tracking id", { trackingId: "x&y" }],
+] as [string, Partial<typeof order>][]) {
+  try {
+    convert(stonAnswer(over), tonSwap);
+    check(`refuses ${name}`, false);
+  } catch (error) {
+    check(`refuses ${name}`, error instanceof CrossQuoteMismatchError);
+  }
+}
+for (const [name, params] of [
+  ["another network", { ...tonSwap, toChainId: 1, toAddress: EVM_ME }],
+  ["another receiver", { ...tonSwap, toAddress: TON_DEPOSIT }],
+] as [string, BridgeQuoteParams][]) {
+  try {
+    convert(stonAnswer({}, params), params);
+    check(`refuses ${name}`, false);
+  } catch (error) {
+    check(`refuses ${name}`, error instanceof CrossQuoteMismatchError);
+  }
+}
+
 console.log("\nTRON network fee:");
 const sun = (n: number) => BigInt(Math.round(n * 1e6));
 const contract = { routeProvider: "lifi", gasCostSymbol: "TRX", gasCostBaseUnits: "73500000" } as unknown as BridgeQuote;

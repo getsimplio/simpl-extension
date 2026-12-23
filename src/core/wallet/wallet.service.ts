@@ -53,7 +53,8 @@ import {
 } from "../../chains/ton/ton.adapter";
 import { TON_NATIVE_TOKEN, resolveTrustedJetton } from "../../chains/ton/ton.tokens";
 import { JETTON_FEE_RESERVE_NANO } from "../../chains/ton/ton.jetton-transfer";
-import { prepareJettonTransfer, sendJetton } from "../../chains/ton/ton.transactions";
+import type { TonSwapOrder } from "../../chains/ton/ton.swap";
+import { prepareJettonTransfer, sendJetton, sendTonSwap } from "../../chains/ton/ton.transactions";
 import type { KeyPair } from "@ton/crypto";
 import {
   getRequiredSolanaConfigByChainId,
@@ -2990,6 +2991,40 @@ export class WalletService {
       walletState,
       this.getRequiredSelectedAccount(walletState),
     );
+  }
+
+  // Swap inside TON. The message is built from the wallet's own lists of exchange
+  // contracts and tokens; the caller is responsible for the user's approval.
+  async sendSelectedTonSwap(input: {
+    order: TonSwapOrder;
+    /** Jetton master, or null for GRAM. */
+    offerMaster: string | null;
+    askMaster: string | null;
+    amountBaseUnits: string;
+    minAskBaseUnits: string;
+    password?: string;
+    /** Called with the hash right before the broadcast. */
+    onSubmitted?: (hash: string) => void;
+  }): Promise<{ hash: string; explorerUrl: string | null; fromAddress: string }> {
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+    if (account.type === "watch") {
+      throw new Error("Watch-only wallet cannot send transactions.");
+    }
+    const payload = await this.getDecryptedPayloadForSensitiveOperation(input.password);
+    const material = this.deriveTonMaterialForAccount(account, payload);
+    const sent = await sendTonSwap({
+      config: TON_MAINNET,
+      keyPair: material.keyPair,
+      fromAddress: material.address,
+      order: input.order,
+      offerMaster: input.offerMaster,
+      askMaster: input.askMaster,
+      amount: BigInt(input.amountBaseUnits),
+      minAskAmount: BigInt(input.minAskBaseUnits),
+      onSubmitted: input.onSubmitted,
+    });
+    return { ...sent, fromAddress: material.address };
   }
 
   // Start a swap that is paid by a plain transfer to the provider's one-time

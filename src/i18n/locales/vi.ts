@@ -631,6 +631,8 @@ export const vi: TranslationDictionary = {
     "Tài khoản này không có địa chỉ TON. Hãy dùng tài khoản tạo từ cụm từ khôi phục.",
   "bridge.noBitcoinAddress":
     "Tài khoản này không có địa chỉ Bitcoin.",
+  "bridge.tonGasHold":
+    "Giao dịch hoán đổi trong TON giữ lại {amount} GRAM để trả phí. Phần không dùng sẽ được hoàn lại.",
   "bridge.keepForFees":
     "Giữ lại ít nhất {amount} {symbol} để trả phí mạng.",
   "bridge.sendUncertain":
