@@ -98,6 +98,15 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
       consent.
 - [ ] Disconnect the site in Connected sites: it has to ask again.
 
+## TON websites
+Sites offer simpl only after it is in the public TON Connect wallet list.
+- [ ] On a real TON site, connect: the window names the site, asks for the password, closing it
+      connects nothing. A site with a login accepts the proof.
+- [ ] Send a small amount: what leaves the wallet and the recipient match the site. Reject sends
+      nothing; after Confirm the transaction is on tonviewer.com.
+- [ ] Reload the page: still connected, no window.
+- [ ] Disconnect the site in Connected sites: the open page shows it and has to ask again.
+
 ## Production build
 - [ ] `npm run build` → load `dist/` unpacked → no console errors; the
       permissions shown are only the host allowlist (no "all sites"); no
