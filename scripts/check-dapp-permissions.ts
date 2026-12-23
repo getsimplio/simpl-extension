@@ -122,6 +122,18 @@ check("eth_sendTransaction checks method + chain + account permission",
 check("connect approval grants a scoped permission",
   /grantInjectedEvmPermission|grantConnectedSitePermission/.test(sw));
 
+// ── Solana needs its own grant and its own window ───────────────────────────
+console.log("\nSolana:");
+const solSign = caseSlice("solana_signTransaction");
+check("signing checks the Solana grant, not just a connection",
+  /hasSolanaPermission/.test(solSign) && !/getDappConnectionForOrigin/.test(solSign));
+check("signing opens an approval and never signs inline",
+  /kind:\s*"solana_sign"/.test(solSign) && /openDappApprovalWindow/.test(solSign) &&
+    !/signSolanaDappTransaction/.test(solSign));
+check("the origin comes from the browser, not from the message",
+  /handleSolanaDappRequest\(\s*\{ \.\.\.request, origin: sender\.origin/.test(sw));
+check("the signature is tied to the address shown", /expectedAddress: pending\.solanaAddress/.test(sw));
+
 // ── watch-only cannot sign/send via dApp (rejected early, no approval) ──────
 console.log("\nWatch-only dApp guard:");
 check(

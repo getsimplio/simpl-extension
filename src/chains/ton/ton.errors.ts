@@ -25,8 +25,16 @@ export type TonErrorCode =
   | "TON_SIGN_FAILED"
   | "TON_BROADCAST_FAILED"
   | "TON_CONFIRMATION_TIMEOUT"
-  // Jetton send / any unsupported send path: a clean coded error instead of
-  // misrouting (Jetton send is intentionally out of scope this PR).
+  // The network never accepted the message before it expired: nothing was sent.
+  | "TON_MESSAGE_EXPIRED"
+  // The gateway was unreachable until the end, so the outcome is unknown.
+  | "TON_SEND_UNCONFIRMED"
+  | "TON_COMMENT_TOO_LONG"
+  | "TON_TESTNET_ADDRESS"
+  | "TON_RECIPIENT_NOT_WALLET"
+  | "TON_INSUFFICIENT_JETTON_BALANCE"
+  | "TON_INSUFFICIENT_FOR_JETTON_FEE"
+  // A token outside the trusted list.
   | "TON_SEND_UNSUPPORTED";
 
 export class TonError extends Error {
@@ -65,6 +73,17 @@ const DEFAULT_MESSAGES: Record<TonErrorCode, string> = {
   TON_BROADCAST_FAILED: "Failed to broadcast the TON transaction. Try again.",
   TON_CONFIRMATION_TIMEOUT:
     "The TON transaction was sent but confirmation timed out. Check the explorer.",
+  TON_MESSAGE_EXPIRED:
+    "The transfer did not go through in time. Nothing was sent, you can try again.",
+  TON_SEND_UNCONFIRMED:
+    "The connection was lost while sending. Check your balance and history before you try again.",
+  TON_COMMENT_TOO_LONG: "The comment is too long.",
+  TON_TESTNET_ADDRESS: "This is a testnet address. Enter a mainnet address.",
+  TON_RECIPIENT_NOT_WALLET:
+    "This address cannot receive the token. Enter the recipient's wallet address.",
+  TON_INSUFFICIENT_JETTON_BALANCE: "Insufficient token balance.",
+  TON_INSUFFICIENT_FOR_JETTON_FEE:
+    "Sending tokens on TON needs 0.06 GRAM on the balance. The unused part comes back.",
   TON_SEND_UNSUPPORTED: "Sending this asset on TON is not supported yet.",
 };
 

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { shortenAddress } from "@getsimpl/core";
 import { SimplLogo } from "../../ui/components/SimplLogo";
+import { useWideFullPage } from "../useWideFullPage";
 import { AssetIcon } from "../components/AssetIcon";
 import { NetworkIcon } from "../components/NetworkIcon";
 import { AccountBlockie } from "../components/AccountBlockie";
@@ -585,6 +586,7 @@ export function HomePage(props: HomePageProps) {
   // retry/auto-refresh is already running, focus/visibility re-entry, etc.).
   const syncInFlightRef = useRef(false);
 
+  const splitHistory = useWideFullPage();
   const selectedAddress = props.selectedAccount?.address ?? null;
   const selectedChainId = props.walletState.selectedChainId;
 
@@ -1668,7 +1670,7 @@ export function HomePage(props: HomePageProps) {
     // App routes a TRON Swap to the cross-chain bridge, never the 0x same-chain
     // flow (which would 400 for TRON).
     const isBridgeSource = isTronChainId(asset.chainId);
-    // TON is receive-only in this MVP: no same-chain swap and no bridge route.
+    // TON has no same-chain swap and no bridge route.
     const isTon = isTonChainId(asset.chainId);
     const swapAvailable =
       !isTestnetAsset &&
@@ -1680,10 +1682,6 @@ export function HomePage(props: HomePageProps) {
       !isTon &&
       !swapAvailable &&
       !isWatchOnlyAccount;
-    // Native TON send is supported; TON Jetton send is not (out of scope), so
-    // hide Send for TON Jettons only. Every other chain keeps Send.
-    const sendAvailable = !isTon || isNative;
-
     // Address label is chain-aware: Solana mints vs EVM/TRON contracts.
     const tokenAddressLabel = isSolanaChainId(asset.chainId)
       ? t("home.mintAddress")
@@ -2158,7 +2156,7 @@ export function HomePage(props: HomePageProps) {
           <div className="asset-details-footer">
             {/* Actions: Send / Receive / Swap */}
             <div className="actions">
-              {!isWatchOnlyAccount && sendAvailable ? (
+              {!isWatchOnlyAccount ? (
                 <button
                   type="button"
                   className="action"
@@ -2212,6 +2210,122 @@ export function HomePage(props: HomePageProps) {
     );
   }
 
+  // Arbitrary Jetton import isn't supported on TON (trusted-allowlist only), so
+  // don't expose an "+ Add token" action there.
+  const addTokenButton = !isTonChainId(selectedChainId) ? (
+    <button
+      className="home-add-token"
+      type="button"
+      onClick={() => setIsAssetsManagerOpen(true)}
+    >
+      <Plus size={14} aria-hidden="true" />
+      {t("home.addTokenShort")}
+    </button>
+  ) : null;
+
+  const assetList = (
+    <div className="row-list">
+      <div className="home-cols" aria-hidden="true">
+        <span>{t("home.assetHeader")}</span>
+        <span className="home-cols__balance">{t("common.balance")}</span>
+        <span>{t("home.colPrice")}</span>
+        <span>{t("common.value")}</span>
+      </div>
+      {visibleAssets.map((asset) => {
+        const assetUsdValue = getAssetUsdValue(
+          asset,
+          nativeAsset,
+          nativeValueUsd,
+          tokenPrices,
+        );
+        const assetUsdPrice = getAssetUsdPrice(
+          asset,
+          nativeAsset,
+          nativeQuote,
+          tokenPrices,
+        );
+        const change24h = getAssetChange24h(
+          asset,
+          nativeAsset,
+          nativeQuote,
+          tokenChanges,
+        );
+        return (
+          <button
+            key={asset.id}
+            className="row"
+            type="button"
+            onClick={() => handleOpenAssetDetails(asset)}
+          >
+            <AssetIcon
+              ticker={asset.symbol}
+              logoURI={asset.logoUrl}
+              address={asset.contractAddress}
+              chainId={asset.chainId}
+              size={24}
+            />
+            <div className="body">
+              <div className="nm" title={asset.name}>{asset.symbol}</div>
+              <div className="sub">
+                {hideBalances ? "••••" : formatAssetBalance(asset)}
+              </div>
+            </div>
+            <div className="num num--price">
+              {assetUsdPrice !== null ? (
+                <>
+                  <div className="v">
+                    {formatValue(assetUsdPrice, usdToEurRate, valuationCurrency)}
+                  </div>
+                  {change24h !== null ? (
+                    <div className={`q q--${getChangeTone(change24h)}`}>
+                      {formatChangePct(change24h)}
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                // No fiat price (e.g. an unknown token): one plain label.
+                <div className="q q--muted">{t("common.noPrice")}</div>
+              )}
+            </div>
+            <div className="num num--value">
+              {hideBalances ? (
+                <div className="v">••••••</div>
+              ) : !countsTowardTotalBalance(asset.chainId) ? (
+                // Testnet/devnet: never imply real value.
+                <div className="q q--muted">{t("home.reference")}</div>
+              ) : (
+                <div className="v">
+                  {assetUsdPrice !== null
+                    ? formatValue(assetUsdValue, usdToEurRate, valuationCurrency)
+                    : "—"}
+                </div>
+              )}
+            </div>
+          </button>
+        );
+      })}
+      {tokenAssets.length === 0 &&
+      !isTronChainId(selectedChainId) &&
+      !isBitcoinChainId(selectedChainId) &&
+      !isSolanaChainId(selectedChainId) &&
+      !isTonChainId(selectedChainId) ? (
+        <div className="home-empty">
+          {t("home.noErc20Balance")}
+        </div>
+      ) : null}
+    </div>
+  );
+
+  const historyList = (
+    <Suspense fallback={<div className="home-empty">{t("common.loading")}</div>}>
+      <HomeActivity
+        selectedAccount={props.selectedAccount}
+        walletState={props.walletState}
+        onViewTransaction={props.onViewTransaction}
+      />
+    </Suspense>
+  );
+
   return (
     <div className="ext-popup" data-screen-label="03 Home">
       <div className="bar-top">
@@ -2255,7 +2369,7 @@ export function HomePage(props: HomePageProps) {
         </button>
       </div>
 
-      <div className="screen-body home-body">
+      <div className={`screen-body home-body${splitHistory ? " home-body--split" : ""}`}>
         <div className="balance-block">
           <div className="lbl">
             <span>{t("home.totalBalance")}</span>
@@ -2324,7 +2438,7 @@ export function HomePage(props: HomePageProps) {
         {!isWatchOnlyAccount && (
           <div className="actions">
             {/* Send sends the chain's native asset (defaultSendAsset) — native
-                TON IS sendable. Swap stays hidden on TON (out of scope). */}
+                TON is sendable. Swap stays hidden on TON. */}
             <button
               className="action"
               type="button"
@@ -2418,154 +2532,58 @@ export function HomePage(props: HomePageProps) {
           return null;
         })()}
 
-        <div className="home-tabs">
-          <div className="home-tabs__list" role="tablist">
-            <button
-              type="button"
-              role="tab"
-              id="home-tab-assets"
-              aria-selected={props.tab === "assets"}
-              className="home-tab"
-              onClick={() => props.onTabChange("assets")}
-            >
-              {t("home.assets")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="home-tab-history"
-              aria-selected={props.tab === "history"}
-              className="home-tab"
-              onClick={() => props.onTabChange("history")}
-            >
-              {t("home.history")}
-            </button>
-          </div>
-
-          {/* Arbitrary Jetton import isn't supported on TON (trusted-allowlist
-              only), so don't expose an "+ Add token" action there. */}
-          {!isTonChainId(selectedChainId) ? (
-            <button
-              className="home-add-token"
-              type="button"
-              onClick={() => setIsAssetsManagerOpen(true)}
-            >
-              <Plus size={14} aria-hidden="true" />
-              {t("home.addTokenShort")}
-            </button>
-          ) : null}
-        </div>
-
-        {props.tab === "history" ? (
-          <div role="tabpanel" aria-labelledby="home-tab-history">
-            <Suspense
-              fallback={<div className="home-empty">{t("common.loading")}</div>}
-            >
-              <HomeActivity
-                selectedAccount={props.selectedAccount}
-                walletState={props.walletState}
-                onViewTransaction={props.onViewTransaction}
-              />
-            </Suspense>
-          </div>
-        ) : (
-          <div className="row-list" role="tabpanel" aria-labelledby="home-tab-assets">
-            <div className="home-cols" aria-hidden="true">
-              <span>{t("home.assetHeader")}</span>
-              <span>{t("home.colPrice")}</span>
-              <span>{t("common.value")}</span>
-            </div>
-            {visibleAssets.map((asset) => {
-              const assetUsdValue = getAssetUsdValue(
-                asset,
-                nativeAsset,
-                nativeValueUsd,
-                tokenPrices,
-              );
-
-              const assetUsdPrice = getAssetUsdPrice(
-                asset,
-                nativeAsset,
-                nativeQuote,
-                tokenPrices,
-              );
-
-              const change24h = getAssetChange24h(
-                asset,
-                nativeAsset,
-                nativeQuote,
-                tokenChanges,
-              );
-
-              return (
-                <button
-                  key={asset.id}
-                  className="row"
-                  type="button"
-                  onClick={() => handleOpenAssetDetails(asset)}
-                >
-                  <AssetIcon
-                    ticker={asset.symbol}
-                    logoURI={asset.logoUrl}
-                    address={asset.contractAddress}
-                    chainId={asset.chainId}
-                    size={24}
-                  />
-
-                  <div className="body">
-                    <div className="nm" title={asset.name}>{asset.symbol}</div>
-
-                    <div className="sub">
-                      {hideBalances ? "••••" : formatAssetBalance(asset)}
-                    </div>
-                  </div>
-
-                  <div className="num num--price">
-                    {assetUsdPrice !== null ? (
-                      <>
-                        <div className="v">
-                          {formatValue(assetUsdPrice, usdToEurRate, valuationCurrency)}
-                        </div>
-                        {change24h !== null ? (
-                          <div className={`q q--${getChangeTone(change24h)}`}>
-                            {formatChangePct(change24h)}
-                          </div>
-                        ) : null}
-                      </>
-                    ) : (
-                      // No fiat price (e.g. an unknown token): one plain label.
-                      <div className="q q--muted">{t("common.noPrice")}</div>
-                    )}
-                  </div>
-
-                  <div className="num num--value">
-                    {hideBalances ? (
-                      <div className="v">••••••</div>
-                    ) : !countsTowardTotalBalance(asset.chainId) ? (
-                      // Testnet/devnet: never imply real value.
-                      <div className="q q--muted">{t("home.reference")}</div>
-                    ) : (
-                      <div className="v">
-                        {assetUsdPrice !== null
-                          ? formatValue(assetUsdValue, usdToEurRate, valuationCurrency)
-                          : "—"}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-
-            {tokenAssets.length === 0 &&
-            !isTronChainId(selectedChainId) &&
-            !isBitcoinChainId(selectedChainId) &&
-            !isSolanaChainId(selectedChainId) &&
-            !isTonChainId(selectedChainId) ? (
-              <div className="home-empty">
-                {t("home.noErc20Balance")}
+        {splitHistory ? (
+          <>
+            <section className="home-main">
+              <div className="home-tabs">
+                <h2 className="home-panel-title">{t("home.assets")}</h2>
+                {addTokenButton}
               </div>
-            ) : null}
-          </div>
+              {assetList}
+            </section>
+            <section className="home-aside">
+              <div className="home-tabs">
+                <h2 className="home-panel-title">{t("home.history")}</h2>
+              </div>
+              {historyList}
+            </section>
+          </>
+        ) : (
+          <>
+            <div className="home-tabs">
+              <div className="home-tabs__list" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  id="home-tab-assets"
+                  aria-selected={props.tab === "assets"}
+                  className="home-tab"
+                  onClick={() => props.onTabChange("assets")}
+                >
+                  {t("home.assets")}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="home-tab-history"
+                  aria-selected={props.tab === "history"}
+                  className="home-tab"
+                  onClick={() => props.onTabChange("history")}
+                >
+                  {t("home.history")}
+                </button>
+              </div>
+
+              {addTokenButton}
+            </div>
+            {props.tab === "history" ? (
+              <div role="tabpanel" aria-labelledby="home-tab-history">
+                {historyList}
+              </div>
+            ) : (
+              <div role="tabpanel" aria-labelledby="home-tab-assets">{assetList}</div>
+            )}
+          </>
         )}
       </div>
 

@@ -1,6 +1,20 @@
 import { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  FileSignature,
+  Globe,
+  KeyRound,
+  LockKeyhole,
+  Network,
+  PenLine,
+  TriangleAlert,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { t, useTranslation } from "../../i18n";
 import { formatChainBadge } from "../../core/networks/chain-display";
+import type { SolanaTransactionPreview } from "../../chains/solana/solana.preview";
 
 // chrome is a global in extension pages
 declare const chrome: typeof globalThis extends { chrome: infer C } ? C : never;
@@ -61,8 +75,10 @@ type PendingData = {
     | "switch_account"
     | "transaction"
     | "tron_connect"
-    | "tron_sign";
-  // Human network label provided for TRON (e.g. "TRON Mainnet").
+    | "tron_sign"
+    | "solana_connect"
+    | "solana_sign";
+  // Human network label provided for TRON and Solana (e.g. "TRON Mainnet").
   network?: string;
   chainIdHex?: string;
   displayMessage?: string;
@@ -151,6 +167,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function ApprovalHeader({ title, onClose, disabled }: { title: string; onClose: () => void; disabled?: boolean }) {
+  useEffect(() => {
+    document.title = `simpl: ${title}`;
+  }, [title]);
+
   return (
     <header style={{
       height: 48, flexShrink: 0,
@@ -171,15 +191,13 @@ function ApprovalHeader({ title, onClose, disabled }: { title: string; onClose: 
           background: "transparent",
           color: C.fg,
           cursor: "pointer",
-          fontSize: 22, lineHeight: "30px",
-          padding: 0, flexShrink: 0,
+          display: "grid", placeItems: "center",
+          marginLeft: -8, padding: 0, flexShrink: 0,
         }}
       >
-        ×
+        <X size={18} strokeWidth={1.8} aria-hidden="true" />
       </button>
-      <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.02em" }}>
-        {title}
-      </div>
+      <h1 style={{ margin: 0, fontSize: 15, lineHeight: "20px", fontWeight: 600 }}>{title}</h1>
     </header>
   );
 }
@@ -189,7 +207,7 @@ function ScrollSection({ children }: { children: React.ReactNode }) {
     <section style={{
       flex: 1, minHeight: 0,
       overflowY: "auto",
-      padding: "14px 14px 140px",
+      padding: "14px 14px 90px",
       width: "100%",
       display: "grid", gap: 14,
       alignContent: "start",
@@ -220,24 +238,9 @@ function ApprovalFooter({
       borderTop: `1px solid ${C.border}`,
       background: C.bg,
       padding: "10px 14px 14px",
-      display: "grid", gap: 10,
+      display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8,
       boxSizing: "border-box",
     }}>
-      <button
-        type="button"
-        onClick={onPrimary}
-        disabled={blocked}
-        style={{
-          width: "100%", height: 46,
-          borderRadius: "var(--radius-control)", border: "none",
-          background: blocked ? "var(--bg-muted)" : C.fg,
-          color: blocked ? "var(--ink-3)" : "var(--bg-surface)",
-          fontSize: 14, fontWeight: 600,
-          cursor: blocked ? "default" : "pointer",
-        }}
-      >
-        {working ? t("common.processing") : primaryLabel}
-      </button>
       <button
         type="button"
         onClick={onReject}
@@ -254,23 +257,57 @@ function ApprovalFooter({
       >
         {t("approval.reject")}
       </button>
+      <button
+        type="button"
+        onClick={onPrimary}
+        disabled={blocked}
+        style={{
+          width: "100%", height: 46,
+          borderRadius: "var(--radius-control)", border: "none",
+          background: blocked ? "var(--bg-muted)" : C.fg,
+          color: blocked ? "var(--ink-3)" : "var(--bg-surface)",
+          fontSize: 14, fontWeight: 600,
+          cursor: blocked ? "default" : "pointer",
+        }}
+      >
+        {working ? t("common.processing") : primaryLabel}
+      </button>
     </footer>
   );
 }
 
 // ─── Reusable sub-components ──────────────────────────────────────────────────
 
-function SimplIcon() {
+// What is asked and by whom. The header already names the request, so a title is
+// shown only when it says something else (the site's name).
+function RequestIntro({ icon: Icon, title, text }: { icon: LucideIcon; title?: string; text: string }) {
   return (
-    <div style={{
-      width: 46, height: 46, borderRadius: "var(--radius-control)",
-      background: C.fg, color: "var(--bg-surface)",
-      display: "grid", placeItems: "center",
-      fontSize: 15, fontWeight: 600,
-      flexShrink: 0,
-    }}>
-      S
+    <div className="appr-intro">
+      <span className="appr-intro__icon">
+        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+      </span>
+      <div>
+        {title ? <h2>{title}</h2> : null}
+        <p>{text}</p>
+      </div>
     </div>
+  );
+}
+
+// "Now" and "after" as two table rows.
+function ChangeRows({ rows }: { rows: { label: string; value: string; address?: string }[] }) {
+  return (
+    <dl className="appr-rows">
+      {rows.map((row) => (
+        <div key={row.label}>
+          <dt>{row.label}</dt>
+          <dd>
+            {row.value}
+            {row.address ? <span>{shortAddress(row.address)}</span> : null}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -462,6 +499,50 @@ function ErrorLine({ message }: { message: string }) {
   );
 }
 
+// What the transaction does to the balances, as the network simulates it.
+// null while the network has not answered yet.
+function SolanaChanges({ preview }: { preview: SolanaTransactionPreview | null }) {
+  if (!preview) {
+    return <p className="appr-note" role="status">{t("approval.solanaChecking")}</p>;
+  }
+  if (preview.status !== "ok") {
+    return (
+      <p className="appr-note appr-note--danger" role="alert">
+        {t(preview.status === "failed" ? "approval.solanaWillFail" : "approval.solanaUnknown")}
+      </p>
+    );
+  }
+  if (preview.changes.length === 0) {
+    return <p className="appr-note">{t("approval.solanaNoChanges")}</p>;
+  }
+  return (
+    <dl className="appr-rows appr-rows--amounts">
+      {preview.changes.map((change) => (
+        <div key={change.mint ?? "SOL"}>
+          <dt>{t(change.direction === "out" ? "approval.solanaOut" : "approval.solanaIn")}</dt>
+          <dd>
+            {change.direction === "out" ? "−" : "+"}
+            {change.amount} {change.symbol}
+            {change.known ? null : (
+              <span>
+                {t("approval.solanaUnknownToken")} {change.mint}
+              </span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const SOLANA_RISK_TEXT = {
+  delegate: "approval.solanaRiskDelegate",
+  tokenOwner: "approval.solanaRiskTokenOwner",
+  accountOwner: "approval.solanaRiskAccountOwner",
+  stakeAuthority: "approval.solanaRiskStake",
+  neverExpires: "approval.solanaRiskNeverExpires",
+} as const;
+
 // ─── Page component ───────────────────────────────────────────────────────────
 
 export default function DappApprovalPage() {
@@ -470,6 +551,8 @@ export default function DappApprovalPage() {
   const [working, setWorking] = useState(false);
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [solanaPreview, setSolanaPreview] = useState<SolanaTransactionPreview | null>(null);
+  const [riskAccepted, setRiskAccepted] = useState(false);
 
   const approvalId = new URLSearchParams(location.search).get("id") ?? "";
 
@@ -488,11 +571,22 @@ export default function DappApprovalPage() {
           return;
         }
         const pending = response.pending!;
-        if (!pending.address) {
+        // A first Solana connection may still have to derive its address.
+        if (!pending.address && pending.kind !== "solana_connect") {
           setState({ status: "locked" });
           return;
         }
         setState({ status: "ready", data: pending });
+        if (pending.kind !== "solana_sign") return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (chrome as any).runtime.sendMessage(
+          { type: "SIMPL_DAPP_SOLANA_PREVIEW", id: approvalId },
+          (res: { ok: boolean; preview?: SolanaTransactionPreview } | null) => {
+            setSolanaPreview(
+              res?.preview ?? { status: "unavailable", changes: [], risks: [], programs: [] },
+            );
+          },
+        );
       },
     );
   }, [approvalId]);
@@ -510,7 +604,7 @@ export default function DappApprovalPage() {
     if (state.status !== "ready") return;
     setWorking(true);
     setErrorMsg("");
-    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign";
+    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign" || state.data.kind === "solana_sign" || state.data.kind === "solana_connect";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (chrome as any).runtime.sendMessage(
       {
@@ -555,7 +649,7 @@ export default function DappApprovalPage() {
           alignItems: "center", justifyContent: "center",
           gap: 12, padding: 24,
         }}>
-          <span style={{ fontSize: 32 }}>⚠</span>
+          <TriangleAlert size={28} strokeWidth={1.6} color={C.warnText} aria-hidden="true" />
           <p style={{ color: C.fgMuted, fontSize: 14, textAlign: "center", margin: 0 }}>
             {state.message}
           </p>
@@ -587,7 +681,7 @@ export default function DappApprovalPage() {
           alignItems: "center", justifyContent: "center",
           gap: 16, padding: 24,
         }}>
-          <span style={{ fontSize: 40 }}>🔒</span>
+          <LockKeyhole size={28} strokeWidth={1.6} color={C.fgMuted} aria-hidden="true" />
           <p style={{ fontWeight: 600, fontSize: 17, margin: 0, letterSpacing: "-0.02em" }}>
             {t("approval.walletLockedTitle")}
           </p>
@@ -647,20 +741,10 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={t("approval.signMessage")} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <SimplIcon />
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {t("approval.signMessage")}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {t("approval.signMessageDesc", { domain })}
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={PenLine}
+            text={t("approval.signMessageDesc", { domain })}
+          />
 
           <ApprovalCard>
             <AccountRow address={data.address!} />
@@ -702,20 +786,10 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={t("approval.signTypedData")} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <SimplIcon />
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {t("approval.signTypedData")}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {t("approval.signTypedDataDesc", { domain })}
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={PenLine}
+            text={t("approval.signTypedDataDesc", { domain })}
+          />
 
           <ApprovalCard>
             <AccountRow address={data.address!} />
@@ -793,29 +867,10 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={title} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <div style={{
-              width: 46, height: 46, borderRadius: "var(--radius-control)",
-              background: C.cardBg, border: `1px solid ${C.cardBorder}`,
-              display: "grid", placeItems: "center", fontSize: 22,
-            }}>
-              {erc20 ? "🔑" : "⬆"}
-            </div>
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {title}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {erc20
-                  ? t("approval.spendPermissionDesc", { domain })
-                  : t("approval.transactionDesc", { domain })
-                }
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={erc20 ? KeyRound : ArrowUpRight}
+            text={erc20 ? t("approval.spendPermissionDesc", { domain }) : t("approval.transactionDesc", { domain }) }
+          />
 
           <ApprovalCard>
             <AccountRow address={data.address!} />
@@ -913,70 +968,19 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={t("approval.switchNetwork")} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <div style={{
-              width: 46, height: 46, borderRadius: "var(--radius-control)",
-              background: C.cardBg, border: `1px solid ${C.cardBorder}`,
-              display: "grid", placeItems: "center", fontSize: 22,
-            }}>
-              🔗
-            </div>
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {t("approval.switchNetwork")}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {t("approval.switchNetworkDesc", { domain })}
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={Network}
+            text={t("approval.switchNetworkDesc", { domain })}
+          />
 
           <ApprovalCard>
             {sc ? (
-              <div style={{ display: "grid", gap: 10, padding: 12 }}>
-                <div style={{
-                  display: "flex", alignItems: "center", gap: 10,
-                  padding: "8px 10px",
-                  border: `1px solid ${C.previewBorder}`,
-                  borderRadius: "var(--radius-card)",
-                  background: C.previewBg,
-                }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.currentNetwork")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sc.currentChainName}</div>
-                  </div>
-                </div>
-
-                <div style={{
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 18, color: C.fgMuted,
-                }}>
-                  ↓
-                </div>
-
-                <div style={{
-                  display: "flex", alignItems: "center", gap: 10,
-                  padding: "8px 10px",
-                  border: `1px solid ${C.previewBorder}`,
-                  borderRadius: "var(--radius-card)",
-                  background: C.previewBg,
-                }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.requestedNetwork")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sc.requestedChainName}</div>
-                  </div>
-                  <div style={{
-                    fontSize: 11, fontWeight: 600,
-                    color: "var(--secure)", background: "var(--secure-soft)",
-                    padding: "2px 8px", borderRadius: "var(--radius-small)", flexShrink: 0,
-                  }}>
-                    {t("approval.new")}
-                  </div>
-                </div>
-              </div>
+              <ChangeRows
+                rows={[
+                  { label: t("approval.currentNetwork"), value: sc.currentChainName },
+                  { label: t("approval.requestedNetwork"), value: sc.requestedChainName },
+                ]}
+              />
             ) : null}
 
             <div style={{
@@ -1012,80 +1016,27 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={t("approval.switchAccount")} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <div style={{
-              width: 46, height: 46, borderRadius: "var(--radius-control)",
-              background: C.cardBg, border: `1px solid ${C.cardBorder}`,
-              display: "grid", placeItems: "center", fontSize: 22,
-            }}>
-              👤
-            </div>
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {t("approval.switchAccount")}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {t("approval.switchAccountDesc", { domain })}
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={UserRound}
+            text={t("approval.switchAccountDesc", { domain })}
+          />
 
           <ApprovalCard>
             {sa ? (
-              <div style={{ display: "grid", gap: 10, padding: 12 }}>
-                <div style={{
-                  display: "flex", alignItems: "center", gap: 10,
-                  padding: "8px 10px",
-                  border: `1px solid ${C.previewBorder}`,
-                  borderRadius: "var(--radius-card)",
-                  background: C.previewBg,
-                }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.currentAccount")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sa.currentAccountLabel}</div>
-                    {sa.currentAccountAddress ? (
-                      <div style={{ fontSize: 11, color: C.fgMuted, fontFamily: C.monoFont }}>
-                        {shortAddress(sa.currentAccountAddress)}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div style={{
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontSize: 18, color: C.fgMuted,
-                }}>
-                  ↓
-                </div>
-
-                <div style={{
-                  display: "flex", alignItems: "center", gap: 10,
-                  padding: "8px 10px",
-                  border: `1px solid ${C.previewBorder}`,
-                  borderRadius: "var(--radius-card)",
-                  background: C.previewBg,
-                }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11, color: C.fgMuted, marginBottom: 1 }}>{t("approval.requestedAccount")}</div>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{sa.requestedAccountLabel}</div>
-                    {sa.requestedAccountAddress ? (
-                      <div style={{ fontSize: 11, color: C.fgMuted, fontFamily: C.monoFont }}>
-                        {shortAddress(sa.requestedAccountAddress)}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div style={{
-                    fontSize: 11, fontWeight: 600,
-                    color: "var(--secure)", background: "var(--secure-soft)",
-                    padding: "2px 8px", borderRadius: "var(--radius-small)", flexShrink: 0,
-                  }}>
-                    {t("approval.new")}
-                  </div>
-                </div>
-              </div>
+              <ChangeRows
+                rows={[
+                  {
+                    label: t("approval.currentAccount"),
+                    value: sa.currentAccountLabel,
+                    address: sa.currentAccountAddress,
+                  },
+                  {
+                    label: t("approval.requestedAccount"),
+                    value: sa.requestedAccountLabel,
+                    address: sa.requestedAccountAddress,
+                  },
+                ]}
+              />
             ) : null}
 
             <div style={{
@@ -1120,26 +1071,11 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={t("approval.connectWallet")} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <div style={{
-              width: 46, height: 46, borderRadius: "var(--radius-control)",
-              background: C.cardBg, border: `1px solid ${C.cardBorder}`,
-              display: "grid", placeItems: "center", fontSize: 24,
-            }}>
-              ⚡
-            </div>
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {domain}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {t("approval.tronConnectDesc")}
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={Globe}
+            title={domain}
+            text={t("approval.tronConnectDesc")}
+          />
 
           <ApprovalCard>
             <AccountRow address={data.address!} />
@@ -1198,26 +1134,10 @@ export default function DappApprovalPage() {
       <Shell>
         <ApprovalHeader title={t("approval.signTronTx")} onClose={reject} disabled={working} />
         <ScrollSection>
-          <div style={{ display: "grid", gap: 14 }}>
-            <div style={{
-              width: 46, height: 46, borderRadius: "var(--radius-control)",
-              background: C.cardBg, border: `1px solid ${C.cardBorder}`,
-              display: "grid", placeItems: "center", fontSize: 22,
-            }}>
-              ⚡
-            </div>
-            <div style={{ display: "grid", gap: 7 }}>
-              <h1 style={{
-                margin: 0, fontSize: 18, lineHeight: "24px",
-                letterSpacing: "-0.01em", fontWeight: 600,
-              }}>
-                {t("approval.signTronTx")}
-              </h1>
-              <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-                {t("approval.tronTxDesc", { domain })}
-              </p>
-            </div>
-          </div>
+          <RequestIntro
+            icon={FileSignature}
+            text={t("approval.tronTxDesc", { domain })}
+          />
 
           <ApprovalCard>
             <AccountRow address={data.address!} />
@@ -1269,34 +1189,142 @@ export default function DappApprovalPage() {
     );
   }
 
+  // ── solana_connect ──
+
+  if (kind === "solana_connect") {
+    const needsPassword = !data.address;
+    return (
+      <Shell>
+        <ApprovalHeader title={t("approval.connectWallet")} onClose={reject} disabled={working} />
+        <ScrollSection>
+          <RequestIntro icon={Globe} title={domain} text={t("approval.solanaConnectDesc")} />
+
+          <ApprovalCard>
+            {data.address ? <AccountRow address={data.address} /> : null}
+            <ChangeRows rows={[{ label: t("common.network"), value: data.network ?? "Solana" }]} />
+            <PreviewBox title={t("approval.permissions")}>
+              <div style={{ display: "grid", gap: 6 }}>
+                {(["approval.viewSolanaAddress", "approval.solanaAskSign"] as const).map((p) => (
+                  <div key={p} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                    <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 600 }}>✓</span>
+                    <span style={{ color: C.fgMuted }}>{t(p)}</span>
+                  </div>
+                ))}
+              </div>
+            </PreviewBox>
+          </ApprovalCard>
+
+          <div className="appr-form">
+            {needsPassword ? (
+              <>
+                <p className="appr-hint">{t("approval.solanaFirstUse")}</p>
+                <PasswordInput
+                  value={password}
+                  onChange={setPassword}
+                  onEnter={password.trim() ? approve : undefined}
+                  disabled={working}
+                />
+              </>
+            ) : null}
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </div>
+
+          <OriginNotice domain={domain} method="solana_requestAccounts" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.connect")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={needsPassword && !password.trim()}
+        />
+      </Shell>
+    );
+  }
+
+  // ── solana_sign ──
+
+  if (kind === "solana_sign") {
+    const risks = solanaPreview?.risks ?? [];
+    // Unknown amounts and handed-over control need one more deliberate step.
+    const needsConsent =
+      solanaPreview !== null && (solanaPreview.status !== "ok" || risks.length > 0);
+    const canSign =
+      solanaPreview !== null && (!needsConsent || riskAccepted) && Boolean(password.trim());
+    return (
+      <Shell>
+        <ApprovalHeader title={t("approval.signSolanaTx")} onClose={reject} disabled={working} />
+        <ScrollSection>
+          <RequestIntro icon={FileSignature} text={t("approval.solanaTxDesc", { domain })} />
+
+          <ApprovalCard>
+            <SolanaChanges preview={solanaPreview} />
+            <AccountRow address={data.address!} />
+            <ChangeRows
+              rows={[
+                { label: t("common.network"), value: data.network ?? "Solana" },
+                ...(solanaPreview?.programs.length
+                  ? [{ label: t("approval.solanaPrograms"), value: solanaPreview.programs.join(", ") }]
+                  : []),
+              ]}
+            />
+          </ApprovalCard>
+
+          {risks.map((risk) => (
+            <p key={risk} className="appr-risk" role="alert">
+              {t(SOLANA_RISK_TEXT[risk])}
+            </p>
+          ))}
+
+          {solanaPreview?.status === "ok" ? (
+            <p className="appr-hint">{t("approval.solanaEstimate")}</p>
+          ) : null}
+
+          <div className="appr-form">
+            {needsConsent ? (
+              <label className="appr-consent">
+                <input
+                  type="checkbox"
+                  checked={riskAccepted}
+                  disabled={working}
+                  onChange={(e) => setRiskAccepted(e.target.checked)}
+                />
+                <span>{t("approval.solanaConsent")}</span>
+              </label>
+            ) : null}
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              onEnter={canSign ? approve : undefined}
+              disabled={working}
+            />
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </div>
+
+          <OriginNotice domain={domain} method="solana_signTransaction" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.sign")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={!canSign}
+        />
+      </Shell>
+    );
+  }
+
   // ── connect (default) ──
 
   return (
     <Shell>
       <ApprovalHeader title={t("approval.connectWallet")} onClose={reject} disabled={working} />
       <ScrollSection>
-        <div style={{ display: "grid", gap: 14 }}>
-          <div style={{
-            width: 46, height: 46, borderRadius: "var(--radius-control)",
-            background: C.cardBg,
-            border: `1px solid ${C.cardBorder}`,
-            display: "grid", placeItems: "center",
-            fontSize: 26,
-          }}>
-            🌐
-          </div>
-          <div style={{ display: "grid", gap: 7 }}>
-            <h1 style={{
-              margin: 0, fontSize: 18, lineHeight: "24px",
-              letterSpacing: "-0.01em", fontWeight: 600,
-            }}>
-              {domain}
-            </h1>
-            <p style={{ margin: 0, color: C.fgMuted, fontSize: 13, lineHeight: "19px" }}>
-              {t("approval.connectDesc")}
-            </p>
-          </div>
-        </div>
+        <RequestIntro
+          icon={Globe}
+          title={domain}
+          text={t("approval.connectDesc")}
+        />
 
         <ApprovalCard>
           <AccountRow address={data.address!} />

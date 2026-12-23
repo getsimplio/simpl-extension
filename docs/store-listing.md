@@ -1,83 +1,89 @@
-# Chrome Web Store — Listing (canonical)
+# Chrome Web Store: listing and form answers
 
-Code-verified listing copy for simpl. Every claim here is checked against the
-actual code (`src/core/networks/chain-registry.ts`, swap/bridge services,
-manifest). No "best / safest / #1 / guaranteed" language; no unshipped features.
-Replace `<placeholder>` values before submitting.
+Copy each block into the matching field of the developer dashboard. Checked against the
+code on 2026-12-23. Keep it in step with the code: the store compares the listing and the
+privacy fields with what the extension does.
 
-## Name
+## Store listing tab
 
-simpl — self-custodial crypto wallet
+- **Title**: taken from the manifest: `simpl`
+- **Summary**: taken from the manifest `description` (132 characters at most)
+- **Category**: Tools
+- **Language**: English
+- **Homepage**: https://getsimpl.io
+- **Support**: hello@getsimpl.io
+- **Icon**: `public/icons/icon-128.png` (96 px artwork, 16 px clear margin)
+- **Screenshots and promo tile**: see `docs/store-assets-plan.md`
 
-## Short description (≤132 chars)
+**Description**
 
-> Self-custodial multi-chain crypto wallet: manage, send, receive, swap and
-> bridge across Ethereum, Solana, Bitcoin, TRON, TON & more.
-
-## Full description
-
-> simpl is a clean, self-custodial multi-chain crypto wallet for everyday Web3.
-> Your keys stay on your device — simpl never takes custody of your funds and
-> never sends your recovery phrase or private keys to any server.
+> simpl is a self-custodial crypto wallet. Your recovery phrase and private keys are encrypted on your device and never sent to anyone, including us.
 >
-> **Supported networks:** Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON and
-> TON (plus Sepolia, Bitcoin Testnet and Solana Devnet for testing).
+> NETWORKS
+> Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON and TON. Sepolia, Bitcoin Testnet and Solana Devnet are there for testing.
 >
-> **What you can do**
-> • Create or import a wallet with a standard recovery phrase, or import a
->   private key; add watch-only accounts to track any address.
-> • Manage multiple accounts and view your portfolio with per-asset detail.
-> • Send and receive on every supported network.
-> • Swap tokens on the same chain and bridge assets across chains, with a clear
->   fee and price-impact breakdown and a minimum-received amount before you confirm.
-> • Connect to dApps via an injected provider and WalletConnect — with an
->   explicit approval popup for every connection, signature and transaction.
-> • Control exactly which sites are connected, and revoke access at any time.
-> • Back up and verify your recovery phrase, and review your Security Center.
-> • Optional biometric unlock (Touch ID / Windows Hello) where your device
->   supports it.
-> • Light/dark themes and multiple languages.
+> WHAT YOU CAN DO
+> • Create a wallet, or import one with a recovery phrase or private key
+> • Keep several accounts, and watch any address without its keys
+> • See balances, prices and activity in one place
+> • Send and receive. On Solana, sending works for SOL; other Solana tokens can be received and swapped
+> • Swap tokens within one network or between networks, with the fee, the rate and the minimum you receive shown before you confirm
+> • Connect to websites that support Ethereum, TRON or Solana wallets
+> • Use it as a popup, in the side panel or in a full tab, in a dark or light theme
+>
+> YOU APPROVE EVERYTHING
+> Every connection, signature and transaction opens its own window. For Solana transactions the window shows what leaves your wallet and what arrives, and warns when a website asks for control of your tokens. You can disconnect a website at any time.
+>
+> FEES
+> The wallet is free. Swaps can include a simpl fee, which you see before you confirm. Blockchain networks charge their own fees.
+>
+> DATA
+> The wallet has no analytics and no ads. To show balances and make swaps, it sends your public addresses and swap amounts to blockchain nodes and simpl servers. Details: https://getsimpl.io/privacy
+>
+> Crypto transactions cannot be undone. Keep your recovery phrase safe: if you lose it, nobody can restore your wallet.
 
-## Feature bullets
+## Privacy tab
 
-- Local encrypted vault — keys never leave your device
-- Explicit approval for every dApp connection, signature and transaction
-- Connected-sites control with per-site scope and one-tap revoke
-- Multi-chain assets: Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON, TON
-- Same-chain swaps and cross-chain bridges with a transparent fee breakdown
-- Watch-only accounts (view balances/activity, cannot sign)
-- Recovery-phrase backup verification + Security Center
+**Single purpose**
 
-## What simpl does NOT do
+> simpl is a crypto wallet: it lets the user hold keys on their device, see balances, send, receive and swap crypto assets, and approve requests from websites they connect to.
 
-- Does not take custody of your funds.
-- Never asks for your recovery phrase outside the extension's own backup screen,
-  and never uploads it or your private keys to any server.
-- Does not sell or share your personal data.
-- Does not silently approve dApp connections, signatures or transactions.
+**Permission justifications**
 
-## Supported networks (authoritative — matches the app)
-
-| Network | Type |
+| Field | Answer |
 | --- | --- |
-| Ethereum | mainnet |
-| BNB Chain | mainnet |
-| Base | mainnet |
-| Solana | mainnet |
-| Bitcoin | mainnet |
-| TRON | mainnet |
-| TON | mainnet |
-| Sepolia | testnet |
-| Bitcoin Testnet | testnet |
-| Solana Devnet | testnet |
+| storage | Keeps the encrypted wallet, accounts, settings and the list of connected websites on the user's device. |
+| tabs | Tells the tabs of connected websites when the user changes account or network. The wallet compares each tab's address with the connected list and does not store or send it. |
+| windows | Opens a separate window for each connection, signature and transaction the user has to approve. |
+| sidePanel | Lets the user keep the wallet open in Chrome's side panel. |
+| offscreen | Runs the WalletConnect connection, which needs a page that stays open while the wallet window is closed. |
+| Host permissions | Blockchain nodes (Ethereum, BNB Chain, Base, Solana, TRON, Bitcoin), simpl's own server for prices, swaps and TON, WalletConnect servers, and IPFS/Arweave gateways for Solana token descriptions. Full list: `docs/endpoint-inventory.md`. |
+| Content scripts on all sites | A website can only ask to connect to a wallet it can find, and the user decides which website that is. The script adds the wallet interface to the page and passes its requests to the wallet. It does not read the page. |
 
-_No other networks are claimed._ Swaps use 0x (EVM) and Jupiter (Solana) via the
-Simpl API; bridges use LI.FI via the Simpl API. Availability of a specific route
-depends on those third-party providers.
+**Remote code**: No. All scripts are in the package (CSP `script-src 'self'`).
 
-## Risk disclaimer
+**Data usage**: tick what leaves the device.
 
-Crypto transactions are irreversible. You are solely responsible for safely
-storing your recovery phrase — if it is lost, simpl cannot recover your wallet.
-Swap and bridge availability, pricing and execution depend on independent
-third-party providers and networks.
+| Category | Tick | Why |
+| --- | --- | --- |
+| Personally identifiable information | No | No name, email or account is asked for. |
+| Health information | No | |
+| Financial and payment information | **Yes** | Public addresses, transactions and swap amounts go to nodes and simpl's server. |
+| Authentication information | No | The password, recovery phrase and keys never leave the device. |
+| Personal communications | No | |
+| Location | No | |
+| Web history | No | The list of connected websites stays on the device. |
+| User activity | No | No analytics. |
+| Website content | No | |
+
+Tick all three certifications: data is not sold, not used for unrelated purposes, not used
+for credit decisions.
+
+**Privacy policy URL**: https://getsimpl.io/privacy (section 12 covers the extension; it must
+be live before submission)
+
+## Distribution tab
+
+- Visibility for the first upload: **Unlisted**, to check the store copy by link, then Public.
+- Trader declaration (EU): the account owner answers it. DIA SOFT DOO offers the wallet as a
+  business, so "trader" is the likely answer; its contact details become public.

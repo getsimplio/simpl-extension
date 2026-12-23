@@ -34,6 +34,8 @@ const steps: Step[] = [
   { name: "Privacy / storage / logs", cmd: "npm run --silent check:privacy" },
   { name: "Manifest release validation", cmd: "npm run --silent check:manifest" },
   { name: "dApp permission regression", cmd: "npm run --silent check:dapp" },
+  { name: "Solana adapter", cmd: "npm run --silent check:solana" },
+  { name: "Solana approval preview", cmd: "npm run --silent check:solana-preview" },
   { name: "Security smoke", cmd: "npm run --silent check:security" },
   { name: "Production build", cmd: "npm run --silent build" },
   // These read dist/ — must run AFTER the build above.

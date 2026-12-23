@@ -70,4 +70,6 @@ export type TonJettonBalance = {
   rawBalance: bigint;
   formatted: string;
   usdPrice: number | null;
+  // The holder's jetton wallet as reported by the gateway (cross-check only).
+  walletAddress: string | null;
 };

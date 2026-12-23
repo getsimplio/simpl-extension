@@ -68,7 +68,6 @@ https://api.devnet.solana.com/*                (Solana RPC)
 https://api.trongrid.io/*                      (TRON RPC/API)
 https://blockstream.info/*                     (Bitcoin Esplora)
 https://api.getsimpl.io/*                       (prices/charts/TON/portfolio/bridge/swap/health gateway)
-https://api.0x.org/*                            (0x swap fallback)
 https://*.walletconnect.com/*                   (WalletConnect infra)
 https://*.walletconnect.org/*                   (WalletConnect infra)
 https://arweave.net/*                           (Solana metadata)
@@ -78,9 +77,8 @@ https://dweb.link/*                             (Solana metadata)
 https://gateway.pinata.cloud/*                  (Solana metadata)
 ```
 
-`optional_host_permissions: ["https://*/*"]` provides a runtime-requestable
-escape hatch for a future custom-RPC feature (requested per-host via
-`chrome.permissions.request`) — it grants nothing at install time.
+There is no `optional_host_permissions`: no shipped feature asks for extra hosts, and
+the store forbids requesting access in advance.
 
 `scripts/check-manifest.ts` fails the release gate if `<all_urls>` reappears in
 `host_permissions`, or if a required host is missing, or if a removed dead host

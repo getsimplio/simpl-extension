@@ -52,6 +52,9 @@ export const es419: TranslationDictionary = {
   "welcome.titleLine3": "Simple.",
   "welcome.subtitle":
     "Crea una nueva billetera, importa una existente o sigue cualquier dirección EVM en modo de solo lectura.",
+  "welcome.dataNote":
+    "Para mostrar saldos y precios y hacer intercambios, simpl envía tus direcciones públicas y los montos de intercambio a nodos de blockchain y a servidores de simpl. Al crear o agregar una billetera, aceptas esto.",
+  "welcome.privacyPolicy": "Política de privacidad",
   "welcome.createWallet": "Crear billetera",
   "welcome.importWallet": "Importar billetera",
   "welcome.importWalletSub": "Con tu frase de recuperación.",
@@ -74,7 +77,7 @@ export const es419: TranslationDictionary = {
   "unlock.useTouchId": "Usar {label}",
   "unlock.usePassword": "Usar contraseña",
   "unlock.securityTitle": "Tu frase de recuperación permanece en tu dispositivo.",
-  "unlock.securityBody": "SIMPLE nunca la guarda ni accede a ella.",
+  "unlock.securityBody": "simpl nunca la guarda ni accede a ella.",
   "unlock.forgotPassword": "Olvidé la contraseña · restaurar con la frase",
   "unlock.wrongPassword": "Contraseña incorrecta. Inténtalo de nuevo.",
   "unlock.touchIdCancelled":
@@ -945,6 +948,27 @@ export const es419: TranslationDictionary = {
   "approval.viewAddress": "Ver la dirección de tu billetera",
   "approval.viewBalance": "Ver el saldo de tu cuenta",
   "approval.connectDesc": "Este sitio solicita acceso a la dirección de tu billetera.",
+  "approval.solanaConnectDesc": "Este sitio solicita acceso a la dirección de tu billetera Solana.",
+  "approval.solanaFirstUse": "Ingresa la contraseña de tu billetera una vez para que calcule tu dirección Solana.",
+  "approval.viewSolanaAddress": "Ver tu dirección Solana",
+  "approval.solanaAskSign": "Pedirte que firmes transacciones, cada una en su propia ventana",
+  "approval.signSolanaTx": "Firmar transacción Solana",
+  "approval.solanaTxDesc": "{domain} te pide firmar una transacción. Revisa qué sale de tu billetera.",
+  "approval.solanaChecking": "Revisando qué hace esta transacción…",
+  "approval.solanaWillFail": "La red indica que esta transacción fallará. Recházala e inténtalo de nuevo en el sitio.",
+  "approval.solanaUnknown": "No se pudieron verificar los montos. Esta transacción puede mover cualquiera de tus fondos en Solana.",
+  "approval.solanaNoChanges": "Tus saldos no cambian.",
+  "approval.solanaOut": "Envías",
+  "approval.solanaIn": "Recibes",
+  "approval.solanaUnknownToken": "Token desconocido",
+  "approval.solanaPrograms": "Programas",
+  "approval.solanaEstimate": "Estimación de la red antes de firmar, con la comisión de red incluida. Los montos finales pueden variar un poco.",
+  "approval.solanaConsent": "Entiendo el riesgo y quiero firmar",
+  "approval.solanaRiskDelegate": "Esta transacción permite que otra persona gaste tus tokens más adelante.",
+  "approval.solanaRiskTokenOwner": "Esta transacción entrega el control de tu cuenta de tokens a otra persona.",
+  "approval.solanaRiskAccountOwner": "Esta transacción entrega el control de tu cuenta Solana a otro programa.",
+  "approval.solanaRiskStake": "Esta transacción cambia quién controla tus SOL en staking.",
+  "approval.solanaRiskNeverExpires": "Esta firma no vence. El sitio puede enviar la transacción en cualquier momento posterior.",
   "approval.signTronTx": "Firmar transacción TRON",
   "approval.tronTxDesc": "{domain} solicita una firma de transacción.",
   "approval.transaction": "Transacción",
@@ -1091,6 +1115,49 @@ export const es419: TranslationDictionary = {
     "TRON usa Bandwidth/Energy. Si los recursos son insuficientes, se pueden quemar TRX como comisión de red.",
   "send.solanaFeeBody":
     "Se paga una pequeña cantidad de SOL como comisión de red y se mantiene en reserva. No se requiere aprobación de token.",
+  "send.comment": "Comentario (memo)",
+  "send.commentOptional": "Opcional",
+  "send.commentHint":
+    "Los exchanges suelen exigir un comentario. Sin él, es posible que no acrediten tu depósito.",
+  "send.accountDeposit": "Apertura de la cuenta del token",
+  "send.accountDepositBody":
+    "El destinatario nunca ha tenido {symbol}. Solana te cobra una sola vez por abrirle una cuenta.",
+  "send.recipientReceives": "El destinatario recibe",
+  "send.err.insufficientToken": "Saldo de tokens insuficiente.",
+  "send.err.solFee":
+    "No hay suficiente SOL para la comisión de red.",
+  "send.err.solAccount":
+    "No hay suficiente SOL. El destinatario aún no tiene cuenta para este token y abrirla cuesta un poco de SOL.",
+  "send.err.tokenUnknown":
+    "simpl no pudo verificar este token, por lo que no se puede enviar.",
+  "send.err.tokenRestricted":
+    "El emisor de este token restringe las transferencias, por lo que no se puede enviar desde simpl.",
+  "send.err.frozen": "El emisor del token ha congelado tu saldo.",
+  "send.err.tooManyAccounts":
+    "Tu saldo está repartido en demasiadas cuentas del token. Envía una cantidad menor.",
+  "send.err.notWallet":
+    "Esta dirección no puede recibir el token. Introduce la dirección de la billetera del destinatario.",
+  "send.err.recipientFrozen":
+    "El emisor del token ha congelado la cuenta del destinatario.",
+  "send.err.recipientMemo":
+    "El destinatario solo acepta transferencias con memo, que simpl no admite en Solana.",
+  "send.err.self":
+    "No puedes enviar tokens a tu propia dirección.",
+  "send.err.rejected":
+    "La red rechazó la transferencia. No se envió nada.",
+  "send.err.failed":
+    "La transferencia falló en la red. Solo se cobró la comisión de red.",
+  "send.err.expired":
+    "La transferencia no se procesó a tiempo. No se envió nada, puedes volver a intentarlo.",
+  "send.err.unconfirmed":
+    "Se perdió la conexión durante el envío. Revisa tu saldo e historial antes de volver a intentarlo.",
+  "send.err.network":
+    "La red no está disponible ahora. Inténtalo más tarde.",
+  "send.err.tonFee":
+    "Para enviar tokens en TON necesitas 0,06 GRAM en el saldo. La parte no usada se devuelve.",
+  "send.err.testnet":
+    "Esta es una dirección de testnet. Introduce una dirección de mainnet.",
+  "send.err.commentTooLong": "El comentario es demasiado largo.",
   "send.total": "Total",
   "send.fee": "Comisión",
   "send.hash": "Hash",
