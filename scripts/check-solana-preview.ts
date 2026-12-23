@@ -97,8 +97,11 @@ function connection(
   err: unknown = null,
 ): Connection {
   return {
-    getMultipleAccountsInfo: async (keys: PublicKey[]) =>
-      keys.map((key) => before[key.toBase58()] ?? null),
+    // The primary public node refuses reads of more than 10 accounts.
+    getMultipleAccountsInfo: async (keys: PublicKey[]) => {
+      if (keys.length > 10) throw new Error("A maximum of 10 accounts is allowed");
+      return keys.map((key) => before[key.toBase58()] ?? null);
+    },
     simulateTransaction: async (
       _tx: VersionedTransaction,
       config: { accounts: { addresses: string[] } },

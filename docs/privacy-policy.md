@@ -50,7 +50,7 @@ enforced by an automated check (`npm run check:privacy`).
 ## Third-party providers
 
 Blockchain RPC nodes (PublicNode, drpc, TronGrid, Solana public RPC, Bitcoin
-Esplora), the Simpl API gateway, 0x / Jupiter (swaps), LI.FI (bridges), the
+Esplora), the Simpl API gateway, swap providers (0x, LI.FI, KyberSwap, Velora, and Jupiter on Solana), the
 WalletConnect/Reown relay, and IPFS/Arweave gateways for token metadata. Each
 processes data under its own policy.
 

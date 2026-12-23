@@ -28,7 +28,8 @@ import { resolveTokenMetadata } from "./solana.tokens";
 
 // A serialized Solana transaction never exceeds one network packet.
 const MAX_TRANSACTION_BYTES = 1232;
-const MAX_ACCOUNTS_PER_READ = 100;
+// The protocol allows 100, but the primary public node refuses more than 10.
+const MAX_ACCOUNTS_PER_READ = 10;
 const PREVIEW_TIMEOUT_MS = 15_000;
 
 const WRAPPED_SOL_MINT = "So11111111111111111111111111111111111111112";

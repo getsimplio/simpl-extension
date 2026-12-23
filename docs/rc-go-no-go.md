@@ -15,12 +15,13 @@ This replaces the report of 2026-07-03, which described an older build.
 | Solana for websites: discovery, connect, sign, reject, revoke scope | built extension in Chromium, a wallet-adapter test page, a local Solana runtime | pass |
 | Amounts in the signing window (SOL and token out / in) | same run, compared with the transaction | pass |
 | Warnings: delegate, change of owner, failing transaction, network unavailable | same run | pass |
+| Solana preview on the real network | 50 recent mainnet swaps replayed as simulations through the public node: 24 gave amounts, all in line with the chain; 26 could no longer be repeated and were reported as failing | pass |
 | Signature validity and unchanged message | verified outside the extension | pass |
 | Store images | made from the built extension with a public test phrase and sample balances | ready, see `store-assets-plan.md` |
 
 ## Not checked
 
-- Real Solana RPC nodes and a real Solana website.
+- A real Solana website.
 - A real wallet with funds: receive, send, swap with a signature.
 - WalletConnect with a real website. It needs a Reown project ID of its own; the
   dashboard's ID is limited to `app.getsimpl.io`.
