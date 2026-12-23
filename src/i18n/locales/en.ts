@@ -82,7 +82,7 @@ export const en = {
   "unlock.useTouchId": "Use {label} instead",
   "unlock.usePassword": "Use password instead",
   "unlock.securityTitle": "Recovery phrase stays on your device.",
-  "unlock.securityBody": "SIMPLE never stores or accesses it.",
+  "unlock.securityBody": "simpl never stores or accesses it.",
   "unlock.forgotPassword": "Forgot password · restore from phrase",
   "unlock.wrongPassword": "Incorrect password. Please try again.",
   "unlock.touchIdCancelled":

@@ -25,9 +25,15 @@ The target is a strict trading-terminal feel, the same as the web dashboard.
 - **Layout**: popup 380x600, inner header 48px, gutter 14px. Send / Receive / Swap
   are one quiet strip with the icon over the label. 25 / 50 / 75% are borderless
   text.
+- **Full-page tab** (`src/ui/styles/fullscreen.css`): the wallet fills the window.
+  From 900px the navigation is a labelled sidebar and Home is a table with a
+  Balance column; from 1200px history sits next to the assets. Lists keep a 760px
+  column, forms 520px. Onboarding, unlock and seed check stay one centered card.
 - **Copy**: exchanging between networks is just Swap. Never "bridge" in the UI.
 - **Approval screens**: the panel with the recipient, amount and contract data
   (`.appr-card`) must never clip or shrink. Long content scrolls the page.
+  The header names the request once; the intro line says who asks. Icons are
+  lucide, never emoji. Reject is on the left, the confirming button on the right.
 - Dark is the default for new installs; light and system stay in Settings.
 - The bottom navigation is hidden on onboarding, unlock, seed/key screens, Send,
   Bridge, overlays, and swap review/signing (`NAV_ROUTES` in `App.tsx`).

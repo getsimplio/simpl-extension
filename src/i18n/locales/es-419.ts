@@ -74,7 +74,7 @@ export const es419: TranslationDictionary = {
   "unlock.useTouchId": "Usar {label}",
   "unlock.usePassword": "Usar contraseña",
   "unlock.securityTitle": "Tu frase de recuperación permanece en tu dispositivo.",
-  "unlock.securityBody": "SIMPLE nunca la guarda ni accede a ella.",
+  "unlock.securityBody": "simpl nunca la guarda ni accede a ella.",
   "unlock.forgotPassword": "Olvidé la contraseña · restaurar con la frase",
   "unlock.wrongPassword": "Contraseña incorrecta. Inténtalo de nuevo.",
   "unlock.touchIdCancelled":

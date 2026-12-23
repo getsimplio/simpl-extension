@@ -330,6 +330,13 @@ html .icbtn svg {
   transition: color var(--dur-base) var(--ease-out);
 }
 
+/* Shown only by the full-page sidebar (fullscreen.css). */
+.simpl-nav__label,
+.simpl-nav__item--settings,
+.home-cols > .home-cols__balance {
+  display: none;
+}
+
 .simpl-nav__item[aria-current="page"] {
   color: var(--ink-1);
 }
@@ -1738,12 +1745,98 @@ html .unlock-security-card {
   border-top: 1px solid var(--line) !important;
 }
 
+.appr-intro {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.appr-intro__icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg-card);
+  color: var(--ink-2);
+}
+
+.appr-intro h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.appr-intro p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.appr-rows {
+  margin: 0;
+}
+
+.appr-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+}
+
+.appr-rows > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.appr-rows dt {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.appr-rows dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: right;
+}
+
+.appr-rows dd > span {
+  display: block;
+  color: var(--ink-3);
+  font: 400 12px/16px var(--font-mono);
+}
+
 /* ── Token picker ───────────────────────────────────────────── */
 
 html .swap-picker-search {
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
+}
+
+html input.swap-picker-search,
+html .swap-picker-search input {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 38px !important;
+  padding: 0 12px !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: var(--radius-control) !important;
+  background: var(--bg-chip) !important;
+  color: var(--ink-1) !important;
+  font-size: 13px !important;
 }
 
 html .cc-picker-body {

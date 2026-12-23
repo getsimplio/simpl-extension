@@ -76,7 +76,7 @@ export const id: TranslationDictionary = {
   "unlock.useTouchId": "Gunakan {label}",
   "unlock.usePassword": "Gunakan kata sandi",
   "unlock.securityTitle": "Frasa pemulihan tetap berada di perangkat Anda.",
-  "unlock.securityBody": "SIMPLE tidak pernah menyimpan atau mengaksesnya.",
+  "unlock.securityBody": "simpl tidak pernah menyimpan atau mengaksesnya.",
   "unlock.forgotPassword": "Lupa kata sandi · pulihkan dengan frasa",
   "unlock.wrongPassword": "Kata sandi salah. Silakan coba lagi.",
   "unlock.touchIdCancelled":
