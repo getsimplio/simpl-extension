@@ -12,9 +12,11 @@
 // verbatim (never lowercased).
 
 function resolveApiBaseUrl(): string {
+  // `import.meta.env` is undefined when the check scripts run this under tsx.
+  const env = import.meta.env as Record<string, string | undefined> | undefined;
   const candidate =
-    (import.meta.env.VITE_SIMPL_API_URL as string | undefined) ??
-    (import.meta.env.VITE_SIMPL_SWAP_PROXY_URL as string | undefined) ??
+    env?.VITE_SIMPL_API_URL ??
+    env?.VITE_SIMPL_SWAP_PROXY_URL ??
     "https://api.getsimpl.io";
   const trimmed = (candidate ?? "").trim().replace(/\/+$/u, "");
   return trimmed || "https://api.getsimpl.io";

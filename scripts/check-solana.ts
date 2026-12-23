@@ -145,7 +145,7 @@ throwsCode(
 console.log("=== solana.tokens metadata fallback ===");
 const usdc = resolveTokenMetadata("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
 ok("known USDC mint resolves to USDC", usdc.symbol === "USDC" && usdc.isVerified);
-const unknown = resolveTokenMetadata("So11111111111111111111111111111111111111112");
+const unknown = resolveTokenMetadata("7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU");
 ok(
   "unknown mint falls back to a shortened mint (not verified)",
   unknown.isVerified === false && unknown.symbol.includes("…"),

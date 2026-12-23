@@ -92,6 +92,12 @@ export function WelcomePage({
           >
             {t("welcome.watchAddress")}
           </button>
+          <p className="welcome__data">
+            {t("welcome.dataNote")}{" "}
+            <a href="https://getsimpl.io/privacy" target="_blank" rel="noreferrer">
+              {t("welcome.privacyPolicy")}
+            </a>
+          </p>
         </section>
       </div>
 

@@ -22,7 +22,8 @@
     const id = d["id"] as string;
     const method = d["method"] as string;
     const params = d["params"] as unknown[];
-    // "tron" for the TronLink-compatible provider; absent for the EVM provider.
+    // "tron" for the TronLink-compatible provider, "solana" for solana_* methods;
+    // absent for the EVM provider.
     const namespace = d["namespace"] as string | undefined;
 
     chrome.runtime.sendMessage(

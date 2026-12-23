@@ -94,10 +94,11 @@ check(
 
 // ── optional_host_permissions ────────────────────────────────────────────────
 console.log("\noptional_host_permissions:");
+// Nothing calls chrome.permissions.request, and the store forbids asking for
+// access that no shipped feature uses.
 check(
-  "custom/broad host access is optional (runtime-requested, not a default grant)",
-  Array.isArray(manifest.optional_host_permissions) &&
-    manifest.optional_host_permissions.length > 0,
+  "no unused optional host access is declared",
+  (manifest.optional_host_permissions ?? []).length === 0,
 );
 
 // ── content_scripts ───────────────────────────────────────────────────────────

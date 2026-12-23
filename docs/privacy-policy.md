@@ -1,6 +1,9 @@
 # simpl — Privacy Policy
 
-_Last updated: `<date>`. Contact: support@getsimpl.io_
+_Last updated: 2026-12-23. Contact: hello@getsimpl.io_
+
+> The public version is section 12 of https://getsimpl.io/privacy (getsimpl-landing,
+> `LegalPage.tsx`). Keep the two in step.
 
 simpl is a self-custodial browser wallet. This policy describes what stays on
 your device, what is sent to third-party networks to make the wallet work, and
@@ -25,7 +28,9 @@ interact with:
 
 - **Public account addresses** — sent to RPC nodes / block APIs to read balances,
   activity and history.
-- **Transaction data** — signed/raw transactions are broadcast to the network.
+- **Transaction data** — signed/raw transactions are broadcast to the network. A Solana
+  transaction that a site asks you to sign is first sent unsigned to a Solana node, so the
+  wallet can show what it would do.
 - **Swap/bridge quote parameters** — token pair, amount and your address (as
   taker/recipient) are sent to the quote provider (via the Simpl API).
 - **RPC requests** and **WalletConnect pairing metadata** for connected sessions.
@@ -58,6 +63,11 @@ not emit sensitive payloads to the console or storage.
 
 Lock the wallet; revoke any connected site; add/remove a custom RPC; back up and
 verify your recovery phrase; and clear all local data by removing the extension.
+
+## Limited Use
+
+The use of information received by the extension complies with the Chrome Web Store
+User Data Policy, including the Limited Use requirements.
 
 ## Data retention
 

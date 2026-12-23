@@ -41,6 +41,8 @@ const NON_FETCH_ALLOWLIST = new Set<string>([
   "basescan.org",
   "tronscan.org",
   "solscan.io",
+  // Privacy policy link on the welcome screen.
+  "getsimpl.io",
   "tonviewer.com",
   "mempool.space",
   "assets.trustwalletapp.com",

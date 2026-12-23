@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { t, useTranslation } from "../../i18n";
 import { formatChainBadge } from "../../core/networks/chain-display";
+import type { SolanaTransactionPreview } from "../../chains/solana/solana.preview";
 
 // chrome is a global in extension pages
 declare const chrome: typeof globalThis extends { chrome: infer C } ? C : never;
@@ -74,8 +75,10 @@ type PendingData = {
     | "switch_account"
     | "transaction"
     | "tron_connect"
-    | "tron_sign";
-  // Human network label provided for TRON (e.g. "TRON Mainnet").
+    | "tron_sign"
+    | "solana_connect"
+    | "solana_sign";
+  // Human network label provided for TRON and Solana (e.g. "TRON Mainnet").
   network?: string;
   chainIdHex?: string;
   displayMessage?: string;
@@ -496,6 +499,50 @@ function ErrorLine({ message }: { message: string }) {
   );
 }
 
+// What the transaction does to the balances, as the network simulates it.
+// null while the network has not answered yet.
+function SolanaChanges({ preview }: { preview: SolanaTransactionPreview | null }) {
+  if (!preview) {
+    return <p className="appr-note" role="status">{t("approval.solanaChecking")}</p>;
+  }
+  if (preview.status !== "ok") {
+    return (
+      <p className="appr-note appr-note--danger" role="alert">
+        {t(preview.status === "failed" ? "approval.solanaWillFail" : "approval.solanaUnknown")}
+      </p>
+    );
+  }
+  if (preview.changes.length === 0) {
+    return <p className="appr-note">{t("approval.solanaNoChanges")}</p>;
+  }
+  return (
+    <dl className="appr-rows appr-rows--amounts">
+      {preview.changes.map((change) => (
+        <div key={change.mint ?? "SOL"}>
+          <dt>{t(change.direction === "out" ? "approval.solanaOut" : "approval.solanaIn")}</dt>
+          <dd>
+            {change.direction === "out" ? "−" : "+"}
+            {change.amount} {change.symbol}
+            {change.known ? null : (
+              <span>
+                {t("approval.solanaUnknownToken")} {change.mint}
+              </span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+const SOLANA_RISK_TEXT = {
+  delegate: "approval.solanaRiskDelegate",
+  tokenOwner: "approval.solanaRiskTokenOwner",
+  accountOwner: "approval.solanaRiskAccountOwner",
+  stakeAuthority: "approval.solanaRiskStake",
+  neverExpires: "approval.solanaRiskNeverExpires",
+} as const;
+
 // ─── Page component ───────────────────────────────────────────────────────────
 
 export default function DappApprovalPage() {
@@ -504,6 +551,8 @@ export default function DappApprovalPage() {
   const [working, setWorking] = useState(false);
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [solanaPreview, setSolanaPreview] = useState<SolanaTransactionPreview | null>(null);
+  const [riskAccepted, setRiskAccepted] = useState(false);
 
   const approvalId = new URLSearchParams(location.search).get("id") ?? "";
 
@@ -522,11 +571,22 @@ export default function DappApprovalPage() {
           return;
         }
         const pending = response.pending!;
-        if (!pending.address) {
+        // A first Solana connection may still have to derive its address.
+        if (!pending.address && pending.kind !== "solana_connect") {
           setState({ status: "locked" });
           return;
         }
         setState({ status: "ready", data: pending });
+        if (pending.kind !== "solana_sign") return;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (chrome as any).runtime.sendMessage(
+          { type: "SIMPL_DAPP_SOLANA_PREVIEW", id: approvalId },
+          (res: { ok: boolean; preview?: SolanaTransactionPreview } | null) => {
+            setSolanaPreview(
+              res?.preview ?? { status: "unavailable", changes: [], risks: [], programs: [] },
+            );
+          },
+        );
       },
     );
   }, [approvalId]);
@@ -544,7 +604,7 @@ export default function DappApprovalPage() {
     if (state.status !== "ready") return;
     setWorking(true);
     setErrorMsg("");
-    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign";
+    const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign" || state.data.kind === "solana_sign" || state.data.kind === "solana_connect";
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (chrome as any).runtime.sendMessage(
       {
@@ -1124,6 +1184,131 @@ export default function DappApprovalPage() {
           onReject={reject}
           working={working}
           primaryDisabled={!password.trim()}
+        />
+      </Shell>
+    );
+  }
+
+  // ── solana_connect ──
+
+  if (kind === "solana_connect") {
+    const needsPassword = !data.address;
+    return (
+      <Shell>
+        <ApprovalHeader title={t("approval.connectWallet")} onClose={reject} disabled={working} />
+        <ScrollSection>
+          <RequestIntro icon={Globe} title={domain} text={t("approval.solanaConnectDesc")} />
+
+          <ApprovalCard>
+            {data.address ? <AccountRow address={data.address} /> : null}
+            <ChangeRows rows={[{ label: t("common.network"), value: data.network ?? "Solana" }]} />
+            <PreviewBox title={t("approval.permissions")}>
+              <div style={{ display: "grid", gap: 6 }}>
+                {(["approval.viewSolanaAddress", "approval.solanaAskSign"] as const).map((p) => (
+                  <div key={p} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+                    <span style={{ color: "var(--secure)", fontSize: 14, fontWeight: 600 }}>✓</span>
+                    <span style={{ color: C.fgMuted }}>{t(p)}</span>
+                  </div>
+                ))}
+              </div>
+            </PreviewBox>
+          </ApprovalCard>
+
+          <div className="appr-form">
+            {needsPassword ? (
+              <>
+                <p className="appr-hint">{t("approval.solanaFirstUse")}</p>
+                <PasswordInput
+                  value={password}
+                  onChange={setPassword}
+                  onEnter={password.trim() ? approve : undefined}
+                  disabled={working}
+                />
+              </>
+            ) : null}
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </div>
+
+          <OriginNotice domain={domain} method="solana_requestAccounts" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.connect")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={needsPassword && !password.trim()}
+        />
+      </Shell>
+    );
+  }
+
+  // ── solana_sign ──
+
+  if (kind === "solana_sign") {
+    const risks = solanaPreview?.risks ?? [];
+    // Unknown amounts and handed-over control need one more deliberate step.
+    const needsConsent =
+      solanaPreview !== null && (solanaPreview.status !== "ok" || risks.length > 0);
+    const canSign =
+      solanaPreview !== null && (!needsConsent || riskAccepted) && Boolean(password.trim());
+    return (
+      <Shell>
+        <ApprovalHeader title={t("approval.signSolanaTx")} onClose={reject} disabled={working} />
+        <ScrollSection>
+          <RequestIntro icon={FileSignature} text={t("approval.solanaTxDesc", { domain })} />
+
+          <ApprovalCard>
+            <SolanaChanges preview={solanaPreview} />
+            <AccountRow address={data.address!} />
+            <ChangeRows
+              rows={[
+                { label: t("common.network"), value: data.network ?? "Solana" },
+                ...(solanaPreview?.programs.length
+                  ? [{ label: t("approval.solanaPrograms"), value: solanaPreview.programs.join(", ") }]
+                  : []),
+              ]}
+            />
+          </ApprovalCard>
+
+          {risks.map((risk) => (
+            <p key={risk} className="appr-risk" role="alert">
+              {t(SOLANA_RISK_TEXT[risk])}
+            </p>
+          ))}
+
+          {solanaPreview?.status === "ok" ? (
+            <p className="appr-hint">{t("approval.solanaEstimate")}</p>
+          ) : null}
+
+          <div className="appr-form">
+            {needsConsent ? (
+              <label className="appr-consent">
+                <input
+                  type="checkbox"
+                  checked={riskAccepted}
+                  disabled={working}
+                  onChange={(e) => setRiskAccepted(e.target.checked)}
+                />
+                <span>{t("approval.solanaConsent")}</span>
+              </label>
+            ) : null}
+            <PasswordInput
+              value={password}
+              onChange={setPassword}
+              onEnter={canSign ? approve : undefined}
+              disabled={working}
+            />
+            {errorMsg && <ErrorLine message={errorMsg} />}
+          </div>
+
+          <OriginNotice domain={domain} method="solana_signTransaction" />
+        </ScrollSection>
+        <ApprovalFooter
+          primaryLabel={t("approval.sign")}
+          onPrimary={approve}
+          onReject={reject}
+          working={working}
+          primaryDisabled={!canSign}
         />
       </Shell>
     );

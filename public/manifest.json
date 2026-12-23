@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "simpl",
   "short_name": "simpl",
-  "description": "Minimal self-custodial multi-chain wallet extension.",
+  "description": "Self-custodial crypto wallet for Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON and TON. Your keys stay on your device.",
   "version": "0.1.0",
   "icons": {
     "16": "icons/icon-16.png",
@@ -62,7 +62,6 @@
     "https://api.trongrid.io/*",
     "https://blockstream.info/*",
     "https://api.getsimpl.io/*",
-    "https://api.0x.org/*",
     "https://*.walletconnect.com/*",
     "https://*.walletconnect.org/*",
     "https://arweave.net/*",
@@ -70,6 +69,5 @@
     "https://cloudflare-ipfs.com/*",
     "https://dweb.link/*",
     "https://gateway.pinata.cloud/*"
-  ],
-  "optional_host_permissions": ["https://*/*"]
+  ]
 }

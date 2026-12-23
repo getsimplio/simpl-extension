@@ -63,7 +63,7 @@ present in the key-free build; the only `sk_`-shaped matches are wasm-bindgen gl
 ## Store placeholders (require human resolution)
 
 - `docs/privacy-policy.md` `<date>` (Last-updated) — unset.
-- `support@getsimpl.io` — confirm it is a monitored inbox.
+- `hello@getsimpl.io` — confirm it is a monitored inbox.
 - Privacy-policy **public URL** — CWS listing field; must be hosted publicly (not in repo).
 - Version `0.1.0` — confirm intended public version (bump if desired).
 - `docs/store-listing.md` — replace any remaining `<placeholder>` and finalize copy.
