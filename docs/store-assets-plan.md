@@ -8,7 +8,7 @@ both light and dark where noted. CWS screenshots are **1280×800** (or 640×400)
 ## Current set
 
 Made on 2026-12-23 with a public test phrase and sample balances, 1280×800, in English:
-home, swap, Solana signing window, risk warning, connected sites. The store takes five at
+home, Solana transaction preview, risk warning, connect request, connected sites. The store takes five at
 most. Small promo tile: 440×280. The files are kept outside the repository.
 
 ## Do NOT

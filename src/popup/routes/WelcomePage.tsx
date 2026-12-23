@@ -59,7 +59,7 @@ export function WelcomePage({
 
       <div className="screen-body welcome">
         {/* The brand mark, cropped by the window edge. Decorative. */}
-        <svg className="welcome__mark" viewBox="0 0 200 224" aria-hidden="true">
+        <svg className="welcome__mark" viewBox="0 0 200 224" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">
           <path d="M20 224 124 0M104 224 208 0" />
         </svg>
 

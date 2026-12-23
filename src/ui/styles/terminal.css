@@ -1573,12 +1573,13 @@ html .screen-body.welcome {
   padding: 20px !important;
 }
 
+/* Takes the height the text leaves, so long translations never run into it. */
 .welcome__mark {
-  position: absolute;
-  top: 0;
-  right: 0;
+  flex: 0 1 192px;
+  align-self: flex-end;
   width: 172px;
-  height: 192px;
+  min-height: 0;
+  margin: -20px -20px auto 0;
 }
 
 .welcome__mark path {

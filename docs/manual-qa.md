@@ -73,6 +73,16 @@ on the Stage 4 backup / locked-approval / watch-only scenarios.
 - [ ] Side panel opens and renders
 - [ ] Offline / chunk-load failure on a lazy route → error boundary + Retry (no blank popup)
 
+## Solana websites
+- [ ] On a real Solana site, "SIMPL" is in the wallet list. Connecting opens a window;
+      closing it connects nothing.
+- [ ] A site that was not connected cannot open a signing window.
+- [ ] Swap a small amount: the window shows what leaves and what arrives, and the numbers
+      match the site. Reject signs nothing; Sign asks for the password.
+- [ ] Offline, the window says that the amounts could not be checked and asks for explicit
+      consent.
+- [ ] Disconnect the site in Connected sites: it has to ask again.
+
 ## Production build
 - [ ] `npm run build` → load `dist/` unpacked → no console errors; the
       permissions shown are only the host allowlist (no "all sites"); no

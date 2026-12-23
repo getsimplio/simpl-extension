@@ -171,6 +171,25 @@ type SimpleRuntimeMessage = {
 
 let walletConnectApprovalWindowId: number | null = null;
 
+// Chrome refuses a window that would be mostly off screen, for example when the
+// browser sits across two monitors. The position is a nicety, the request is not:
+// fall back to Chrome's own placement.
+async function createApprovalWindow(
+  options: { url: string; width: number; height: number },
+  left: number | undefined,
+  top: number | undefined,
+) {
+  const base = { ...options, type: "popup" as const, focused: true };
+  if (typeof left === "number" && typeof top === "number") {
+    try {
+      return await chrome.windows.create({ ...base, left, top });
+    } catch {
+      // Fall through.
+    }
+  }
+  return chrome.windows.create(base);
+}
+
 async function openWalletConnectApprovalWindow() {
   const url = chrome.runtime.getURL("walletconnect-approval.html?surface=approval");
 
@@ -198,15 +217,11 @@ async function openWalletConnectApprovalWindow() {
     console.warn("Failed to calculate WalletConnect approval window position:", error);
   }
 
-  const createdWindow = await chrome.windows.create({
-    url,
-    type: "popup",
-    width: popupWidth,
-    height: popupHeight,
-    focused: true,
-    ...(typeof left === "number" ? { left } : {}),
-    ...(typeof top === "number" ? { top } : {}),
-  });
+  const createdWindow = await createApprovalWindow(
+    { url, width: popupWidth, height: popupHeight },
+    left,
+    top,
+  );
 
   // Track the window so closing it without acting cleans up pending WC state.
   walletConnectApprovalWindowId = createdWindow?.id ?? null;
@@ -705,15 +720,18 @@ async function openDappApprovalWindow(approvalId: string): Promise<void> {
     }
   }
 
-  const created = await chrome.windows.create({
-    url,
-    type: "popup",
-    width: popupWidth,
-    height: popupHeight,
-    focused: true,
-    ...(typeof left === "number" ? { left } : {}),
-    ...(typeof top === "number" ? { top } : {}),
-  });
+  let created: Awaited<ReturnType<typeof createApprovalWindow>>;
+  try {
+    created = await createApprovalWindow(
+      { url, width: popupWidth, height: popupHeight },
+      left,
+      top,
+    );
+  } catch (error) {
+    // Nobody can answer a request without a window, so don't leave it pending.
+    pendingDappApprovals.delete(approvalId);
+    throw error;
+  }
 
   dappApprovalWindowId = created?.id ?? null;
   dappApprovalWindowRequestId = approvalId;
