@@ -18,6 +18,8 @@ import { parseBackupStatus, markSkipped, toSecuritySettingsPatch } from "../core
 import { openSidePanel } from "./surface-actions";
 import { isNativeSwapEnabled } from "../core/config/swap-asset-availability";
 import { useBridgeAssetAllowlist } from "./hooks/useSwapAssetAllowlist";
+import { useAutoLock } from "./hooks/useAutoLock";
+import { suppressBiometricAutoPromptOnce } from "./biometric-autoprompt";
 import { isWatchOnly } from "../core/accounts/account.types";
 import { isRemoteFeatureEnabled } from "../core/config/feature-gate";
 import { BottomNav, type BottomNavTab } from "./components/BottomNav";
@@ -390,6 +392,17 @@ export function App() {
       setLoading(false);
     });
   }, []);
+
+  useAutoLock({
+    unlocked: viewState?.runtimeState.status === "unlocked",
+    autoLockMinutes: viewState?.walletState?.settings.autoLockMinutes,
+    onLock: () => {
+      // Nobody is at the screen, so don't open a Touch ID prompt on it.
+      suppressBiometricAutoPromptOnce();
+      walletService.lockWallet();
+      void syncViewState();
+    },
+  });
 
   // Re-sync the appearance from the authoritative wallet settings whenever they
   // load or change. initThemeEarly() already applied the localStorage mirror

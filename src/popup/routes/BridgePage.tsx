@@ -16,6 +16,7 @@
 // shared Swap design-system classes so it feels native to the wallet.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAutoLockHold } from "../hooks/useAutoLock";
 import { t, useTranslation } from "../../i18n";
 import { getSendErrorMessage, hasSendErrorMessage } from "../send-errors";
 import type { WalletAccount } from "../../core/accounts/account.types";
@@ -911,6 +912,11 @@ export function BridgePage({
   // recovery — survives re-renders so a second Approve click resumes the same tx.
   const pendingApprovalRef = useRef<{ key: string; txId: string } | null>(null);
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
+  useAutoLockHold(
+    (submitStatus !== "idle" && submitStatus !== "error") ||
+      approvalState === "approving" ||
+      approvalState === "submitted",
+  );
   const [txHash, setTxHash] = useState<string | null>(null);
   // Source-chain wSOL setup tx signature (native-SOL Solana routes), tracked in a
   // ref so finalizeBridgeSuccess reads the just-set value within the same handler

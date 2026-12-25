@@ -39,6 +39,7 @@
     "check:privacy": "tsx scripts/check-privacy.ts",
     "check:manifest": "tsx scripts/check-manifest.ts",
     "check:dapp": "tsx scripts/check-dapp-permissions.ts",
+    "check:token-permission": "tsx scripts/check-token-permission.ts",
     "check:release": "tsx scripts/check-release.ts",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

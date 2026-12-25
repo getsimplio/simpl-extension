@@ -43,6 +43,8 @@ const NON_FETCH_ALLOWLIST = new Set<string>([
   "solscan.io",
   // Privacy policy link on the welcome screen.
   "getsimpl.io",
+  // The dashboard's origin: compared with the site that asks, never fetched.
+  "app.getsimpl.io",
   "tonviewer.com",
   "mempool.space",
   "assets.trustwalletapp.com",
