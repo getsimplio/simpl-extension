@@ -102,6 +102,12 @@ if (existsSync(manifestPath)) {
       return !/unsafe-eval/.test(csp) && !/https?:\/\//.test(csp.replace(/img-src[^;]*/i, ""));
     })(),
   );
+  // The WalletConnect page and the "offscreen" permission ship together or not at all.
+  check(
+    "offscreen permission only with the WalletConnect page",
+    (manifest.permissions ?? []).includes("offscreen") ===
+      existsSync(join(dist, "walletconnect-offscreen.html")),
+  );
   for (const size of [16, 32, 48, 128]) {
     check(`icons/icon-${size}.png present`, existsSync(join(dist, `icons/icon-${size}.png`)));
   }

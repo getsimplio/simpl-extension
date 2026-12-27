@@ -34,6 +34,7 @@ import {
   signedPrimaryType,
 } from "../core/security/token-permission";
 import type { WalletAccount } from "../core/accounts/account.types";
+import { WALLETCONNECT_AVAILABLE } from "../core/walletconnect/wc-availability";
 import {
   migrateConnectedSites,
   findByOrigin,
@@ -408,7 +409,9 @@ async function pingWalletConnectEngine(): Promise<void> {
   // script may not have registered its message listener yet.
 }
 
-void pingWalletConnectEngine();
+if (WALLETCONNECT_AVAILABLE) {
+  void pingWalletConnectEngine();
+}
 
 
 chrome.runtime.onMessage.addListener((message: { type?: string }) => {

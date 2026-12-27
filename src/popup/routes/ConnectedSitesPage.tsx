@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { t, useTranslation } from "../../i18n";
 import WalletConnectPage from "./WalletConnectPage";
+import { WALLETCONNECT_AVAILABLE } from "../../core/walletconnect/wc-availability";
 import {
   migrateConnectedSites,
   isPermissionActive,
@@ -323,7 +324,7 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
     void refresh();
   }, []);
 
-  if (showWalletConnect) {
+  if (WALLETCONNECT_AVAILABLE && showWalletConnect) {
     return (
       <WalletConnectPage
         onBack={() => {
@@ -437,14 +438,16 @@ export default function ConnectedSitesPage({ onBack }: ConnectedSitesPageProps) 
           {t("connectedSites.heroSub")}
         </p>
 
-        <button
-          type="button"
-          className="btn primary lg full"
-          onClick={() => setShowWalletConnect(true)}
-          style={{ marginTop: 16 }}
-        >
-          {t("connectedSites.connectWithWc")}
-        </button>
+        {WALLETCONNECT_AVAILABLE && (
+          <button
+            type="button"
+            className="btn primary lg full"
+            onClick={() => setShowWalletConnect(true)}
+            style={{ marginTop: 16 }}
+          >
+            {t("connectedSites.connectWithWc")}
+          </button>
+        )}
 
         <section style={{ marginTop: 24 }}>
           <div

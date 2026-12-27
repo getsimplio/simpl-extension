@@ -56,8 +56,8 @@ privacy fields with what the extension does.
 | tabs | Tells the tabs of connected websites when the user changes account or network. The wallet compares each tab's address with the connected list and does not store or send it. |
 | windows | Opens a separate window for each connection, signature and transaction the user has to approve. |
 | sidePanel | Lets the user keep the wallet open in Chrome's side panel. |
-| offscreen | Runs the WalletConnect connection, which needs a page that stays open while the wallet window is closed. |
-| Host permissions | Blockchain nodes (Ethereum, BNB Chain, Base, Solana, TRON, Bitcoin), simpl's own server for prices, swaps and TON, WalletConnect servers, and IPFS/Arweave gateways for Solana token descriptions. Full list: `docs/endpoint-inventory.md`. |
+| offscreen (only in a build with WalletConnect) | Runs the WalletConnect connection, which needs a page that stays open while the wallet window is closed. |
+| Host permissions | Blockchain nodes (Ethereum, BNB Chain, Base, Solana, TRON, Bitcoin), simpl's own server for prices, swaps and TON, and IPFS/Arweave gateways for Solana token descriptions. A build with WalletConnect also adds "WalletConnect servers". Full list: `docs/endpoint-inventory.md`. |
 | Content scripts on all sites | A website can only ask to connect to a wallet it can find, and the user decides which website that is. The script adds the wallet interface to the page and passes its requests to the wallet. It does not read the page. |
 
 **Remote code**: No. All scripts are in the package (CSP `script-src 'self'`).
