@@ -1,6 +1,6 @@
 # simpl — Privacy Policy
 
-_Last updated: 2026-12-23. Contact: hello@getsimpl.io_
+_Last updated: 2026-12-27. Contact: hello@getsimpl.io_
 
 > The public version is section 12 of https://getsimpl.io/privacy (getsimpl-landing,
 > `LegalPage.tsx`). Keep the two in step.
@@ -33,6 +33,12 @@ interact with:
   wallet can show what it would do.
 - **Swap/bridge quote parameters** — token pair, amount and your address (as
   taker/recipient) are sent to the quote provider (via the Simpl API).
+- **Swap check and result** — before you sign a swap on Ethereum, BNB Chain or Base, your
+  address and the unsigned transaction go to the Simpl API, which tries it on the network
+  without sending it. After you send the swap, its transaction hash goes there too, so the
+  wallet can show what you received.
+- **Sites you connect** receive the address you approved. A TON site also receives its public
+  key, and the wallet loads the app description from the address that the site gives.
 - **RPC requests** and **WalletConnect pairing metadata** for connected sessions.
 
 The exact hosts are listed in `docs/endpoint-inventory.md`. Requests to the Simpl
@@ -50,7 +56,7 @@ enforced by an automated check (`npm run check:privacy`).
 ## Third-party providers
 
 Blockchain RPC nodes (PublicNode, drpc, TronGrid, Solana public RPC, Bitcoin
-Esplora), the Simpl API gateway, swap providers (0x, LI.FI, KyberSwap, Velora, and Jupiter on Solana), the
+Esplora), the Simpl API gateway, swap providers (0x, LI.FI, KyberSwap, Velora, NEAR Intents, STON.fi, and Jupiter on Solana), the
 WalletConnect/Reown relay, and IPFS/Arweave gateways for token metadata. Each
 processes data under its own policy.
 
@@ -71,8 +77,9 @@ User Data Policy, including the Limited Use requirements.
 
 ## Data retention
 
-All wallet data is stored locally and retained until you remove it or uninstall
-the extension. simpl does not retain your wallet data on its servers.
+Data in the wallet stays on your device until you remove it or uninstall the extension.
+The Simpl API stores swap quotes and sent swaps with the public address, amounts and
+transaction hash. It never holds your recovery phrase, private keys or password.
 
 ## Changes
 
