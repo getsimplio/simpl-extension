@@ -18,7 +18,7 @@ and transaction.
 - `tabs` — broadcast `accountsChanged`/`chainChanged` to connected dApp tabs and
   detect the active dApp origin for approvals (needs all tabs, not `activeTab`).
 - `windows` — open the dedicated approval/signature popup windows.
-- `offscreen` — run the WalletConnect engine (a service worker can't hold the
+- `offscreen` (only in a build with a WalletConnect project id) — run the WalletConnect engine (a service worker can't hold the
   long-lived socket/crypto).
 - `sidePanel` — optional side-panel surface for the wallet.
 - **No `nativeMessaging`**, no `scripting`, no `webRequest`, no `<all_urls>` in

@@ -7,7 +7,7 @@ Solana, Bitcoin, and TRON** from one minimal interface — send, receive, swap,
 bridge, view your portfolio and asset details, connect to dApps via an injected
 provider and WalletConnect, and approve every signature explicitly.
 
-> **Status:** early / pre-1.0 (`0.1.0`). Self-custodial — you hold your keys.
+> **Status:** early / pre-1.0 (`0.1.1`). Self-custodial — you hold your keys.
 > Use at your own risk and always keep an independent backup of your recovery
 > phrase.
 
@@ -56,7 +56,7 @@ cp .env.example .env.local
 | --- | --- |
 | `VITE_SIMPL_API_URL` | Market-data + swap proxy gateway (default `https://api.getsimpl.io`) |
 | `VITE_SIMPL_SWAP_PROXY_URL` | Optional override for the 0x swap proxy |
-| `VITE_WALLETCONNECT_PROJECT_ID` | Your WalletConnect Cloud project id |
+| `VITE_WALLETCONNECT_PROJECT_ID` | Your WalletConnect Cloud project id. Without it the build leaves WalletConnect out, with its `offscreen` permission and hosts |
 | `VITE_0X_API_KEY` | Dev-only fallback for direct 0x calls; leave unset for production builds |
 | `VITE_SIMPLE_SWAP_FEE_RECIPIENT` / `VITE_SIMPLE_SWAP_FEE_BPS` | Optional swap fee config |
 | `VITE_LIFI_INTEGRATOR` / `VITE_LIFI_FEE` | LI.FI bridge integrator + fee fraction |

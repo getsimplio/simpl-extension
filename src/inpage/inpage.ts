@@ -536,7 +536,7 @@
     platform: tonPlatform,
     appName: "simpl",
     // Kept equal to the manifest by scripts/check-dapp-permissions.ts.
-    appVersion: "0.1.0",
+    appVersion: "0.1.1",
     maxProtocolVersion: TON_PROTOCOL_VERSION,
     features: TON_FEATURES,
   });
