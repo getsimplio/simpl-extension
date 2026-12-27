@@ -184,6 +184,13 @@ function getIconVariant(item: TransactionHistoryItem): IconVariant {
 
 function getPageTitle(item: TransactionHistoryItem): string {
   if (item.direction === "bridge") {
+    // The same screen also swaps inside TRON and TON.
+    if (item.bridgeToSymbol && item.bridgeFromChainId === item.bridgeToChainId) {
+      return t("activity.swappedTitle", {
+        from: item.bridgeFromSymbol ?? "Token",
+        to: item.bridgeToSymbol,
+      });
+    }
     return t("activity.bridgeTitle", {
       from: item.bridgeFromSymbol ?? item.swapFromSymbol ?? "Token",
       fromChain: item.bridgeFromChainName ?? "",

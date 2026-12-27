@@ -1,7 +1,7 @@
 # Release Candidate: Go / No-Go
 
 **Product:** simpl wallet extension (Chrome, Manifest V3), version `0.1.0`
-**Date:** 2026-12-23
+**Date:** 2026-12-27
 **Verdict:** **not yet.** The code and the store materials are ready; the items under
 "Before submission" are open. Submitting is a human decision.
 
@@ -11,7 +11,7 @@ This replaces the report of 2026-07-03, which described an older build.
 
 | Check | How | Result |
 | --- | --- | --- |
-| `npm run check:release` | 23 steps, including the production build and the package check | pass |
+| `npm run check:release` | 26 steps, including the production build and the package check | pass |
 | Solana for websites: discovery, connect, sign, reject, revoke scope | built extension in Chromium, a wallet-adapter test page, a local Solana runtime | pass |
 | Amounts in the signing window (SOL and token out / in) | same run, compared with the transaction | pass |
 | Warnings: delegate, change of owner, failing transaction, network unavailable | same run | pass |
@@ -45,6 +45,7 @@ This replaces the report of 2026-07-03, which described an older build.
 
 - Solana tokens whose issuer restricts transfers cannot be sent. On TON, GRAM, USDT, NOT
   and DOGS can be sent.
+- TON websites list the wallet only after it is added to the public TON Connect registry.
 - Swaps that start on Solana, TRON, Bitcoin or TON are not checked before signing.
 - Token sending and the new swaps have not been tried with real funds.
 - Solana websites can ask for transactions only. Message signing is not offered.

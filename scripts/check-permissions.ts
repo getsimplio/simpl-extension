@@ -26,7 +26,10 @@ import {
   appendAuditEvent,
   grantInjectedNamespace,
   hasSolanaPermission,
-  isSolanaOnlyPermission,
+  getTonGrant,
+  originsThatLostTon,
+  revokeInjectedNamespace,
+  isSolanaOrTonOnlyPermission,
   AUDIT_LOG_MAX,
   type ConnectedSitePermission,
 } from "../src/core/permissions/connected-site-permissions";
@@ -219,12 +222,12 @@ const evmGrant = {
   methods: ["eth_accounts", "personal_sign"],
 };
 const solOnly = findByOrigin(grantInjectedNamespace([], "solana", solGrant, NOW), SITE)!;
-check("a Solana-only site is recognised as such", isSolanaOnlyPermission(solOnly));
+check("a Solana-only site is recognised as such", isSolanaOrTonOnlyPermission(solOnly));
 check("a Solana-only site gets no EVM method", !hasMethodPermission(solOnly, "personal_sign"));
 const both = findByOrigin(grantInjectedNamespace([solOnly], "eip155", evmGrant, NOW), SITE)!;
 check("an EVM grant keeps the Solana one",
   hasSolanaPermission(both, "solana_signTransaction", "SoLAddr") && hasMethodPermission(both, "personal_sign"));
-check("a site with both is not Solana-only", !isSolanaOnlyPermission(both));
+check("a site with both is not Solana-only", !isSolanaOrTonOnlyPermission(both));
 check("the Solana address must match exactly", !hasSolanaPermission(both, "solana_accounts", "soladdr"));
 const evmOnly = findByOrigin(grantInjectedNamespace([], "eip155", evmGrant, NOW), SITE)!;
 check("an EVM connection gives no Solana access",
@@ -233,6 +236,31 @@ const afterRevoke = findByOrigin(
   grantInjectedNamespace([{ ...both, revokedAt: NOW }], "eip155", evmGrant, NOW), SITE)!;
 check("a new grant does not revive revoked Solana access",
   !hasSolanaPermission(afterRevoke, "solana_accounts", "SoLAddr"));
+
+const tonGrant = {
+  origin: SITE,
+  accounts: [{ accountId: "t", address: "UQton", type: "ton" as const, publicKey: "ab" }],
+  chains: [{ namespace: "ton" as const, chainId: "1" }],
+  methods: ["ton_accounts", "ton_sendTransaction"],
+};
+const tonOnly = grantInjectedNamespace([], "ton", tonGrant, NOW);
+const tonStored = migrateConnectedSites(JSON.parse(JSON.stringify(tonOnly)), NOW);
+check("a TON grant survives storage with its public key",
+  getTonGrant(tonStored[0], "ton_sendTransaction")?.publicKey === "ab");
+check("a TON-only site has no claim on EVM or TRON accounts", isSolanaOrTonOnlyPermission(tonOnly[0]));
+check("a Solana site has no TON access", getTonGrant(solOnly, "ton_accounts") === null);
+const withTon = grantInjectedNamespace([both], "ton", tonGrant, NOW);
+const withoutTon = revokeInjectedNamespace(withTon, "ton", SITE, NOW);
+check("a TON disconnect keeps the EVM and Solana access",
+  getTonGrant(withoutTon[0], "ton_accounts") === null &&
+    hasMethodPermission(withoutTon[0], "personal_sign") &&
+    hasSolanaPermission(withoutTon[0], "solana_accounts", "SoLAddr"));
+check("a TON-only site disappears after a disconnect",
+  revokeInjectedNamespace(tonOnly, "ton", SITE, NOW).length === 0);
+const nowMs = Date.parse(NOW);
+check("lost TON access is noticed", originsThatLostTon(withTon, withoutTon, nowMs).join() === SITE);
+check("a revoked site is noticed", originsThatLostTon(tonOnly, [], nowMs).join() === SITE);
+check("other changes are not", originsThatLostTon(withoutTon, [], nowMs).length === 0);
 
 if (failures > 0) {
   console.log(`PERMISSION CHECK FAILED — ${failures} failing check(s)`);

@@ -27,7 +27,9 @@ Runs, fail-fast, in order:
 | Privacy | `npm run check:privacy` | No raw WC payload storage, no hard-enabled debug flags, no secret logging |
 | Manifest | `npm run check:manifest` | No `<all_urls>` host_permissions, no unshipped `nativeMessaging`, docs present |
 | dApp permissions | `npm run check:dapp` | `simpl_switchAccount`/`switchChain` approval-gated; sensitive methods guarded; revoke works |
+| Token access requests | `npm run check:token-permission` | approvals, permits and Permit2 read correctly: who, which token, how much |
 | Solana adapter | `npm run check:solana` | address derivation, signing |
+| TON websites | `npm run check:ton-connect` | proof domain, refused requests, amounts in the window |
 | Solana approval preview | `npm run check:solana-preview` | amounts and warnings in the signing window |
 | Security smoke | `npm run check:security` | Password policy / auto-lock / biometric capability |
 | Production build | `npm run build` | Clean `tsc` + `vite build` |
@@ -71,6 +73,9 @@ Load the unpacked production build from `dist/` in `chrome://extensions`.
 
 ### Solana websites
 - [ ] The "Solana websites" section of `docs/manual-qa.md`
+
+### TON websites
+- [ ] The "TON websites" section of `docs/manual-qa.md`
 
 ### Connected Sites & permissions
 - [ ] Existing (pre-upgrade) sites show with **no permissions**; first

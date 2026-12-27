@@ -44,13 +44,29 @@ A permission is **active** when it is not `revokedAt` and not past `expiresAt`.
 3. `personal_sign` / `eth_signTypedData_v4` → active permission + method + signer
    account, then a signing approval.
 4. `eth_sendTransaction` → active permission + method + chain + `from` account,
-   then a transaction approval.
-5. `wallet_switchEthereumChain` → if the chain is already granted, switch
-   directly; otherwise a switch approval (which grants the chain); unsupported →
-   `4902`.
+   then a transaction approval. A `chainId` in the transaction must be the active
+   network.
+5. `wallet_switchEthereumChain` → always a switch approval, also for a chain the
+   site already has (the approval grants a new one); already active → `null`;
+   unsupported → `4902`.
 6. `simpl_switchAccount` / `simpl_switchChain` → never silent; always an explicit
    approval (the active account/chain is wallet-global). On approve, the account/
    chain is added to the site's permission.
+
+## Approval windows
+
+- **Pinned request.** A request keeps the account and network it was made for. The
+  window shows those, the transaction goes out on that network, and approval is
+  refused (`4100`) when another account was selected meanwhile.
+- **Queue.** One window at a time; later requests wait and open one after another.
+  Rejecting answers one request. Closing the window rejects everything that site has
+  waiting; other sites keep their place. A site may have 5 requests waiting, then it
+  gets `-32002`.
+- **Token access.** Approvals (`approve`, `increaseAllowance`, `setApprovalForAll`,
+  Permit2) and signatures that work like one (EIP-2612 and DAI permits, Permit2,
+  EIP-3009) are shown as who gets access, to which token, how much, on which network
+  and until when (`core/security/token-permission.ts`). Signatures, unlimited
+  amounts, whole NFT collections and unknown tokens need an extra tick.
 
 ## Solana flow
 
@@ -68,6 +84,33 @@ Sites find the wallet through the Wallet Standard (`solana:signTransaction`) or 
    needs an extra tick.
 5. The signature is tied to the address shown. The wallet returns the signed transaction and
    never broadcasts it. Message signing is not supported yet.
+
+## TON flow (TON Connect)
+
+Sites use the TON Connect bridge at `window.simpl.tonconnect`. Code:
+`src/chains/ton/ton.connect.ts`; spec: https://github.com/ton-blockchain/ton-connect.
+
+1. TON access is its own grant, like Solana. The site keeps the account it was connected to,
+   whichever one is selected in the wallet later; the window always shows the sender.
+2. `connect` → approval window with the password (the site gets the public key, which only the
+   vault can give). `restoreConnection` → the existing grant, silently.
+3. `ton_proof` is a login signature, so the domain in it is checked: https only, and the app
+   manifest may name only the site's own host or a parent of it.
+4. `sendTransaction` → active grant, then a window. Wrong network, wrong sender, an expired
+   request, more than 4 messages and unreadable data are refused before any window opens.
+5. The window lists everything that leaves the wallet, read from the messages offline. It cannot
+   tell what comes back. A token outside the wallet's list, an NFT, or an unreadable instruction
+   to a known token account needs an extra tick.
+6. The wallet broadcasts and answers once the network accepted the message. Closing the window
+   while it is being sent does not turn a sent transaction into a "rejected" one.
+7. `disconnect` from the site removes the TON part of the grant only. When access is revoked in
+   Connected sites, open pages get a `disconnect` event.
+
+Not supported: `signData`, `signMessage`, structured `items`, testnet.
+
+Current TON Connect libraries list only wallets from the public registry
+(https://github.com/ton-connect/wallets-list). Until simpl is in it, sites do not offer it. The
+entry must use `app_name: "simpl"` and the `js` bridge key `simpl`.
 
 ## WalletConnect flow
 
@@ -113,7 +156,10 @@ tx or message body. Local-only; never transmitted.
 
 `simpl_*` methods are gated on the same connect permission as `eth_*` and never
 silently mutate wallet-global state: `simpl_getAccounts` requires an active
-permission; `simpl_switchAccount` / `simpl_switchChain` require an explicit
+permission. `https://app.getsimpl.io` gets the full account list, with the Bitcoin
+change address for its transaction history; any other site gets only the accounts and
+addresses it was granted, and account events follow the same rule.
+`simpl_switchAccount` / `simpl_switchChain` require an explicit
 approval popup. There is no origin allowlist that bypasses approval.
 
 ## Enforced by

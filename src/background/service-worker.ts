@@ -11,8 +11,28 @@ import {
   BITCOIN_MAINNET_CHAIN_ID,
   BITCOIN_TESTNET_CHAIN_ID,
   SOLANA_MAINNET_CHAIN_ID,
+  TON_MAINNET_CHAIN_ID,
 } from "../core/networks/chain-registry";
 import { previewSolanaTransaction, readSolanaTransaction } from "../chains/solana/solana.preview";
+import {
+  TON_CONNECT_ERROR,
+  TonConnectError,
+  previewTonTransaction,
+  readTonConnectRequest,
+  readTonDappTransaction,
+  resolveProofDomain,
+  tonAddressReply,
+  type TonConnectRequest,
+  type TonDappTransaction,
+  type TonProofReply,
+} from "../chains/ton/ton.connect";
+import { TonError } from "../chains/ton/ton.errors";
+import {
+  parseTypedData,
+  readTransactionPermission,
+  readTypedDataPermission,
+  signedPrimaryType,
+} from "../core/security/token-permission";
 import type { WalletAccount } from "../core/accounts/account.types";
 import {
   migrateConnectedSites,
@@ -25,8 +45,11 @@ import {
   withSelectedAccountFirst,
   grantConnectedSitePermission,
   grantInjectedNamespace,
+  revokeInjectedNamespace,
+  getTonGrant,
+  originsThatLostTon,
   hasSolanaPermission,
-  isSolanaOnlyPermission,
+  isSolanaOrTonOnlyPermission,
   touchConnectedSitePermission,
   appendAuditEvent,
   AUDIT_LOG_KEY,
@@ -49,6 +72,7 @@ const DEFAULT_EVM_METHODS = [
 ];
 const DEFAULT_TRON_METHODS = ["tron_accounts", "tron_sign", "tron_signMessage", "tron_sendTransaction"];
 const DEFAULT_SOLANA_METHODS = ["solana_accounts", "solana_signTransaction"];
+const DEFAULT_TON_METHODS = ["ton_accounts", "ton_sendTransaction"];
 
 // ── Connected-site permission storage layer (see core/permissions) ───────────
 
@@ -620,9 +644,15 @@ type DappPendingApproval = {
     | "tron_connect"
     | "tron_sign"
     | "solana_connect"
-    | "solana_sign";
-  // "tron" / "solana" for those namespaces' requests, "evm" (default) otherwise.
-  namespace?: "evm" | "tron" | "solana";
+    | "solana_sign"
+    | "ton_connect"
+    | "ton_send";
+  // The namespace the request came in, "evm" (default) when absent.
+  namespace?: "evm" | "tron" | "solana" | "ton";
+  // The wallet account and network the request was made for. The window shows
+  // these, and approval refuses to use any other account.
+  account?: { id: string; address: string };
+  chainId?: number;
   signingParams?: { method: string; params: unknown[] };
   switchChainId?: number;
   // Target account for an explicit-approval simpl_switchAccount request.
@@ -644,6 +674,15 @@ type DappPendingApproval = {
   // the unsigned base64 transaction.
   solanaAddress?: string;
   solanaTransactionBase64?: string;
+  // TON context: the account the request is for (no address until it was derived
+  // once), the connect request with its checked proof domain, or the transaction.
+  tonAccountId?: string;
+  tonAddress?: string;
+  tonConnect?: { request: TonConnectRequest; proofDomain: string | null };
+  tonTransaction?: TonDappTransaction;
+  // Approved and being signed or sent. Closing the window can no longer reject it:
+  // the site must hear what really happened.
+  inFlight?: boolean;
   resolve: (result: unknown) => void;
   reject: (error: { code: number; message: string }) => void;
 };
@@ -651,39 +690,123 @@ type DappPendingApproval = {
 // TRON Mainnet chain id in the hex form TRON dApps expect (0x2b6653dc).
 const TRON_CHAIN_ID_HEX = `0x${TRON_MAINNET_CHAIN_ID.toString(16)}`;
 
+// Requests waiting for the user, oldest first. One window shows one request; the
+// next one opens when that window is gone.
 const pendingDappApprovals = new Map<string, DappPendingApproval>();
 let dappApprovalWindowId: number | null = null;
 // The request that window shows.
 let dappApprovalWindowRequestId: string | null = null;
+// A window is being created: requests arriving meanwhile wait in the queue.
+let openingDappApproval = false;
 
-// Close the window an answered request was shown in. The site can send its next
-// request at once, and that one may already have a window of its own.
-async function closeDappApprovalWindow(windowId: number | null): Promise<void> {
-  if (windowId === null) return;
-  if (dappApprovalWindowId === windowId) dappApprovalWindowId = null;
-  try {
-    await chrome.windows.remove(windowId);
-  } catch {
-    // Already closed.
+// A site can't bury the user under windows: past this many it has to wait.
+const MAX_PENDING_DAPP_APPROVALS_PER_ORIGIN = 5;
+
+class DappRequestError extends Error {
+  constructor(
+    readonly code: number,
+    message: string,
+  ) {
+    super(message);
   }
 }
 
-// Reject all pending dApp approvals — called when the approval window is closed.
-function rejectAllPendingDappApprovals(): void {
-  for (const pending of pendingDappApprovals.values()) {
+// The wallet's account is no longer the one the request was made for.
+class DappAccountChangedError extends DappRequestError {
+  constructor() {
+    super(4100, "The active account changed after this request was made. Ask the site to try again.");
+  }
+}
+
+function dappErrorCode(pending: DappPendingApproval, error: unknown): number {
+  if (error instanceof DappRequestError) return error.code;
+  return pending.namespace === "ton" ? TON_CONNECT_ERROR.unknown : -32603;
+}
+
+function newDappApprovalId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+// The shown request, or null when no window is open or its request was answered.
+function getShownDappApproval(): DappPendingApproval | null {
+  if (dappApprovalWindowId === null || dappApprovalWindowRequestId === null) return null;
+  return pendingDappApprovals.get(dappApprovalWindowRequestId) ?? null;
+}
+
+// Close the window an answered request was shown in, then show the next request.
+async function closeDappApprovalWindow(windowId: number | null): Promise<void> {
+  if (windowId !== null) {
+    if (dappApprovalWindowId === windowId) dappApprovalWindowId = null;
+    try {
+      await chrome.windows.remove(windowId);
+    } catch {
+      // Already closed.
+    }
+  }
+  await showNextDappApproval();
+}
+
+// Closing the window says no to the site it was showing: to that request and to
+// everything else the site has in the queue. Other sites keep their place.
+function rejectPendingDappApprovals(origin: string): void {
+  for (const [id, pending] of pendingDappApprovals) {
+    if (pending.inFlight || pending.origin !== origin) continue;
+    pendingDappApprovals.delete(id);
     pending.reject({ code: 4001, message: "User rejected the request." });
   }
-  pendingDappApprovals.clear();
 }
 
 chrome.windows?.onRemoved?.addListener((windowId: number) => {
-  if (dappApprovalWindowId === windowId) {
-    dappApprovalWindowId = null;
-    rejectAllPendingDappApprovals();
-  }
+  if (dappApprovalWindowId !== windowId) return;
+  const shown = getShownDappApproval();
+  dappApprovalWindowId = null;
+  if (shown && !shown.inFlight) rejectPendingDappApprovals(shown.origin);
+  void showNextDappApproval();
 });
 
-async function openDappApprovalWindow(approvalId: string): Promise<void> {
+// While a request waited in the queue its answer may have become obvious: the
+// network it asks for is already active, or its account is no longer selected.
+async function settleStaleDappApproval(pending: DappPendingApproval): Promise<boolean> {
+  const { walletState, selectedAccount } = await walletService.bootstrap();
+  if (pending.kind === "switch_chain" && pending.switchChainId === walletState.selectedChainId) {
+    pendingDappApprovals.delete(pending.id);
+    pending.resolve(null);
+    return true;
+  }
+  if (pending.account && pending.account.id !== selectedAccount?.id) {
+    const error = new DappAccountChangedError();
+    pendingDappApprovals.delete(pending.id);
+    pending.reject({ code: error.code, message: error.message });
+    return true;
+  }
+  return false;
+}
+
+async function showNextDappApproval(): Promise<void> {
+  if (openingDappApproval || getShownDappApproval()) return;
+  openingDappApproval = true;
+  try {
+    for (;;) {
+      const next = [...pendingDappApprovals.values()].find((pending) => !pending.inFlight);
+      if (!next) return;
+      try {
+        if (await settleStaleDappApproval(next)) continue;
+        const windowId = await createDappApprovalWindow(next.id);
+        dappApprovalWindowId = windowId;
+        dappApprovalWindowRequestId = next.id;
+        return;
+      } catch (error) {
+        // Nobody can answer a request without a window, so don't leave it pending.
+        pendingDappApprovals.delete(next.id);
+        next.reject({ code: dappErrorCode(next, error), message: getErrorMessage(error) });
+      }
+    }
+  } finally {
+    openingDappApproval = false;
+  }
+}
+
+async function createDappApprovalWindow(approvalId: string): Promise<number | null> {
   const url = chrome.runtime.getURL(`dapp-approval.html?id=${approvalId}`);
   const popupWidth = 400;
   const popupHeight = 680;
@@ -705,43 +828,44 @@ async function openDappApprovalWindow(approvalId: string): Promise<void> {
     // ignore — positioning is best-effort
   }
 
-  // If there's already an open dApp approval window, focus it instead of opening a new one.
-  // A window whose request was just answered is about to close, so it can't be reused.
-  if (
-    dappApprovalWindowId !== null &&
-    dappApprovalWindowRequestId !== null &&
-    pendingDappApprovals.has(dappApprovalWindowRequestId)
-  ) {
+  const created = await createApprovalWindow(
+    { url, width: popupWidth, height: popupHeight },
+    left,
+    top,
+  );
+  return created?.id ?? null;
+}
+
+// Put a request in front of the user, or in the queue behind the one on screen.
+async function openDappApprovalWindow(request: DappPendingApproval): Promise<void> {
+  const waiting = [...pendingDappApprovals.values()].filter(
+    (pending) => pending.origin === request.origin,
+  );
+  if (waiting.length >= MAX_PENDING_DAPP_APPROVALS_PER_ORIGIN) {
+    throw new DappRequestError(
+      -32002,
+      "Too many requests are waiting. Open SIMPL to answer them first.",
+    );
+  }
+  pendingDappApprovals.set(request.id, request);
+
+  if (getShownDappApproval() && dappApprovalWindowId !== null) {
     try {
       await chrome.windows.update(dappApprovalWindowId, { focused: true });
       return;
     } catch {
+      // The window is gone without telling us.
       dappApprovalWindowId = null;
     }
   }
-
-  let created: Awaited<ReturnType<typeof createApprovalWindow>>;
-  try {
-    created = await createApprovalWindow(
-      { url, width: popupWidth, height: popupHeight },
-      left,
-      top,
-    );
-  } catch (error) {
-    // Nobody can answer a request without a window, so don't leave it pending.
-    pendingDappApprovals.delete(approvalId);
-    throw error;
-  }
-
-  dappApprovalWindowId = created?.id ?? null;
-  dappApprovalWindowRequestId = approvalId;
+  await showNextDappApproval();
 }
 
 // True when the origin has an active (not revoked / not expired) permission.
 // Presence-only guard — method/account/chain scoping is enforced per method.
 async function getDappConnectionForOrigin(origin: string): Promise<boolean> {
   const perm = await getActiveOriginPermission(origin);
-  return perm !== null && !isSolanaOnlyPermission(perm);
+  return perm !== null && !isSolanaOrTonOnlyPermission(perm);
 }
 
 // Grant/refresh a connected-site permission on connect approval. EVM grants the
@@ -833,15 +957,13 @@ type TypedDataDisplay = {
 
 function extractTypedDataDisplay(params: unknown[]): TypedDataDisplay {
   try {
-    const raw = params[1];
-    const td = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (!td || typeof td !== "object") return {};
-    const record = td as Record<string, unknown>;
+    const record = parseTypedData(params[1]);
+    if (!record) return {};
     const domain = record["domain"] as Record<string, unknown> | undefined;
     return {
       domainName: typeof domain?.["name"] === "string" ? (domain["name"] as string) : undefined,
       verifyingContract: typeof domain?.["verifyingContract"] === "string" ? (domain["verifyingContract"] as string) : undefined,
-      primaryType: typeof record["primaryType"] === "string" ? (record["primaryType"] as string) : undefined,
+      primaryType: signedPrimaryType(record) ?? undefined,
       messageJson: record["message"] ? JSON.stringify(record["message"], null, 2) : undefined,
     };
   } catch {
@@ -849,31 +971,8 @@ function extractTypedDataDisplay(params: unknown[]): TypedDataDisplay {
   }
 }
 
-const ERC20_APPROVE_SELECTOR = "095ea7b3";
-
-type DecodedErc20Approve = {
-  spender: string;
-  amountRaw: string;
-  isUnlimited: boolean;
-};
-
-function decodeErc20Approve(data: string | undefined): DecodedErc20Approve | null {
-  if (!data || typeof data !== "string") return null;
-  const hex = data.toLowerCase().startsWith("0x") ? data.slice(2).toLowerCase() : data.toLowerCase();
-  if (!hex.startsWith(ERC20_APPROVE_SELECTOR)) return null;
-  // Need selector (8) + spender slot (64) + amount slot (64) = 136 hex chars minimum
-  if (hex.length < 136) return null;
-  try {
-    // Spender: last 40 chars of first 32-byte slot (bytes 8..72)
-    const spender = `0x${hex.slice(8, 72).slice(-40)}`;
-    // Amount: second 32-byte slot (bytes 72..136)
-    const amountSlot = hex.slice(72, 136);
-    const isUnlimited = amountSlot === "f".repeat(64);
-    const amountRaw = BigInt(`0x${amountSlot}`).toString();
-    return { spender, amountRaw, isUnlimited };
-  } catch {
-    return null;
-  }
+function chainName(chainId: number): string {
+  return getChainById(chainId)?.name ?? `Chain ${chainId}`;
 }
 
 // Summarize a TRON transaction for the approval popup: the contract type
@@ -909,11 +1008,30 @@ type SimplDashboardAccount = {
     evm?: string;
     tron?: string;
     btc?: string;
+    btcChange?: string;
     btcTestnet?: string;
     solana?: string;
     ton?: string;
   };
 };
+
+// The dashboard shows Bitcoin history, and there the wallet's own change must not
+// look like money sent. Other sites have no use for that address, so they never
+// get it.
+const DASHBOARD_ORIGIN = "https://app.getsimpl.io";
+
+function withBitcoinChange(
+  meta: SimplDashboardAccount,
+  account: WalletAccount,
+): SimplDashboardAccount {
+  const change =
+    "bitcoinAddresses" in account
+      ? account.bitcoinAddresses?.[BITCOIN_MAINNET_CHAIN_ID]?.change
+      : undefined;
+  return change && change !== meta.addresses.btc
+    ? { ...meta, addresses: { ...meta.addresses, btcChange: change } }
+    : meta;
+}
 
 function toSafeAccountMeta(
   account: WalletAccount,
@@ -949,6 +1067,31 @@ function toSafeAccountMeta(
   };
 }
 
+// The accounts one site was granted, each with only the addresses it was granted.
+function toGrantedAccountMeta(
+  accounts: WalletAccount[],
+  selectedAccountId: string | null,
+  perm: ConnectedSitePermission,
+): SimplDashboardAccount[] {
+  return accounts
+    .filter((account) => hasAccountPermission(perm, account.address))
+    .map((account) => {
+      const meta = toSafeAccountMeta(account, selectedAccountId);
+      const { evm, tron, solana, ton } = meta.addresses;
+      const granted = (address: string | undefined) =>
+        address !== undefined && perm.accounts.some((item) => item.address === address);
+      return {
+        ...meta,
+        addresses: {
+          evm,
+          ...(granted(tron) ? { tron } : {}),
+          ...(granted(solana) ? { solana } : {}),
+          ...(granted(ton) ? { ton } : {}),
+        },
+      };
+    });
+}
+
 // Routes the wallet UI may be deep-linked to from a first-party surface. Opening
 // the wallet exposes no data, so this needs no connection — but the route is
 // allow-listed so an arbitrary value can't drive navigation.
@@ -968,7 +1111,9 @@ async function openWalletToRoute(route: string): Promise<void> {
 
 async function broadcastProviderEvent(
   event: string,
-  data: unknown,
+  // The same data for every connected site, or what this one site may see
+  // (undefined: nothing to tell it).
+  data: unknown | ((perm: ConnectedSitePermission, origin: string) => unknown),
   namespace: "evm" | "tron" = "evm",
 ): Promise<void> {
   // Deliver provider events ONLY to tabs whose origin is an actively CONNECTED
@@ -988,9 +1133,11 @@ async function broadcastProviderEvent(
       continue;
     }
     const perm = findByOrigin(perms, origin);
-    if (!perm || !isPermissionActive(perm, now) || isSolanaOnlyPermission(perm)) continue;
+    if (!perm || !isPermissionActive(perm, now) || isSolanaOrTonOnlyPermission(perm)) continue;
+    const payload = typeof data === "function" ? data(perm, origin) : data;
+    if (payload === undefined) continue;
     chrome.tabs
-      .sendMessage(tab.id, { type: "SIMPL_PROVIDER_EVENT", event, data, namespace })
+      .sendMessage(tab.id, { type: "SIMPL_PROVIDER_EVENT", event, data: payload, namespace })
       .catch(() => {});
   }
 }
@@ -1006,6 +1153,13 @@ async function handleDappRequest(
     const address = bootstrap.selectedAccount?.address ?? null;
     const chainId = bootstrap.walletState.selectedChainId;
     const isWatchOnly = bootstrap.selectedAccount?.type === "watch";
+    // What the user is looking at now: every request is tied to it.
+    const pinned = {
+      ...(bootstrap.selectedAccount
+        ? { account: { id: bootstrap.selectedAccount.id, address: bootstrap.selectedAccount.address } }
+        : {}),
+      chainId,
+    };
 
     // Watch-only accounts cannot sign or send. Reject up-front with a clear
     // error instead of opening a signing approval that can never succeed.
@@ -1081,18 +1235,31 @@ async function handleDappRequest(
           return;
         }
 
-        // New origin — open approval popup.
-        const approvalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+        // Asked twice (pages often do): the first window already covers it.
+        for (const existing of pendingDappApprovals.values()) {
+          if (existing.origin === origin && existing.kind === "connect") {
+            sendResponse({
+              ok: false,
+              error: {
+                code: -32002,
+                message: "A connection request is already pending. Open SIMPL to continue.",
+              },
+            });
+            return;
+          }
+        }
 
-        pendingDappApprovals.set(approvalId, {
+        // New origin — open approval popup.
+        const approvalId = newDappApprovalId();
+
+        await openDappApprovalWindow({
           id: approvalId,
           origin,
           kind: "connect",
+          ...pinned,
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-
-        await openDappApprovalWindow(approvalId);
         return;
       }
 
@@ -1120,16 +1287,16 @@ async function handleDappRequest(
           sendResponse({ ok: false, error: { code: 4100, message: "This account is not permitted for this site." } });
           return;
         }
-        const signApprovalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(signApprovalId, {
+        const signApprovalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: signApprovalId,
           origin,
           kind: "personal_sign",
+          ...pinned,
           signingParams: { method, params: message.params },
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(signApprovalId);
         return;
       }
 
@@ -1156,16 +1323,24 @@ async function handleDappRequest(
           sendResponse({ ok: false, error: { code: 4100, message: "This account is not permitted for this site." } });
           return;
         }
-        const tdApprovalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(tdApprovalId, {
+        // The label must name the type that is really signed.
+        const typedData = parseTypedData(message.params[1]);
+        const signedType = typedData ? signedPrimaryType(typedData) : null;
+        const label = typedData?.primaryType;
+        if (signedType !== null && label !== undefined && label !== signedType) {
+          sendResponse({ ok: false, error: { code: -32602, message: "Typed data primaryType does not match its types." } });
+          return;
+        }
+        const tdApprovalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: tdApprovalId,
           origin,
           kind: "typed_data",
+          ...pinned,
           signingParams: { method, params: message.params },
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(tdApprovalId);
         return;
       }
 
@@ -1204,31 +1379,10 @@ async function handleDappRequest(
           return;
         }
 
-        // If the target chain is already granted to this site, switch directly
-        // (no popup) — it was approved at connect / a prior switch. Otherwise fall
-        // through to an explicit approval that will grant it.
-        const switchPerm = await getActiveOriginPermission(origin);
-        if (
-          switchPerm &&
-          hasChainPermission(switchPerm, { namespace: "eip155", chainId: String(requestedChainId) })
-        ) {
-          await walletService.setSelectedChainId(requestedChainId);
-          await writePermissions(
-            touchConnectedSitePermission(await readPermissions(), { origin }, new Date().toISOString()),
-          );
-          void auditLog({
-            type: "chain_switch_approved",
-            at: new Date().toISOString(),
-            origin,
-            detail: String(requestedChainId),
-          });
-          await broadcastProviderEvent("chainChanged", `0x${requestedChainId.toString(16)}`);
-          sendResponse({ ok: true, result: null });
-          return;
-        }
-
-        const switchApprovalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(switchApprovalId, {
+        // The active network is shared by the whole wallet, so a site never changes
+        // it without a window, even when it already has access to that network.
+        const switchApprovalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: switchApprovalId,
           origin,
           kind: "switch_chain",
@@ -1236,7 +1390,6 @@ async function handleDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(switchApprovalId);
         return;
       }
 
@@ -1302,8 +1455,8 @@ async function handleDappRequest(
           return;
         }
 
-        const simplSwitchApprovalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(simplSwitchApprovalId, {
+        const simplSwitchApprovalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: simplSwitchApprovalId,
           origin,
           kind: "switch_chain",
@@ -1317,7 +1470,6 @@ async function handleDappRequest(
             switchChainId: requestedChainId,
           });
         }
-        await openDappApprovalWindow(simplSwitchApprovalId);
         return;
       }
 
@@ -1354,6 +1506,13 @@ async function handleDappRequest(
           return;
         }
 
+        // A site that names the network means that one, not whichever is active.
+        const txChainId = txParam["chainId"];
+        if (txChainId !== undefined && txChainId !== null && Number(txChainId) !== chainId) {
+          sendResponse({ ok: false, error: { code: -32602, message: "Transaction chainId does not match the active network." } });
+          return;
+        }
+
         const txFrom = typeof txParam["from"] === "string" ? txParam["from"] : null;
         if (txFrom && txFrom.toLowerCase() !== address.toLowerCase()) {
           sendResponse({ ok: false, error: { code: 4100, message: "Transaction from address does not match active account." } });
@@ -1365,11 +1524,12 @@ async function handleDappRequest(
           return;
         }
 
-        const txApprovalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(txApprovalId, {
+        const txApprovalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: txApprovalId,
           origin,
           kind: "transaction",
+          ...pinned,
           transactionParams: {
             from: txFrom ?? address,
             to: txTo,
@@ -1381,7 +1541,6 @@ async function handleDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(txApprovalId);
         return;
       }
 
@@ -1392,14 +1551,20 @@ async function handleDappRequest(
 
       case "simpl_getAccounts": {
         const connected = await getDappConnectionForOrigin(origin);
-        // Only a connected (approved) origin may see the full account list.
+        // Only the SIMPL dashboard gets the full list. Any other connected site
+        // sees the accounts and addresses it was granted, nothing more.
         if (!connected) {
           sendResponse({ ok: true, result: [] });
           return;
         }
-        const result = bootstrap.walletState.accounts.map((a) =>
-          toSafeAccountMeta(a, bootstrap.walletState.selectedAccountId),
-        );
+        const perm = await getActiveOriginPermission(origin);
+        const { accounts, selectedAccountId } = bootstrap.walletState;
+        const result =
+          origin === DASHBOARD_ORIGIN
+            ? accounts.map((a) => withBitcoinChange(toSafeAccountMeta(a, selectedAccountId), a))
+            : perm
+              ? toGrantedAccountMeta(accounts, selectedAccountId, perm)
+              : [];
         sendResponse({ ok: true, result });
         return;
       }
@@ -1442,8 +1607,8 @@ async function handleDappRequest(
           return;
         }
 
-        const switchAccountApprovalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(switchAccountApprovalId, {
+        const switchAccountApprovalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: switchAccountApprovalId,
           origin,
           kind: "switch_account",
@@ -1452,7 +1617,6 @@ async function handleDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(switchAccountApprovalId);
         return;
       }
 
@@ -1475,7 +1639,10 @@ async function handleDappRequest(
   } catch (err) {
     sendResponse({
       ok: false,
-      error: { code: -32603, message: getErrorMessage(err) },
+      error: {
+        code: err instanceof DappRequestError ? err.code : -32603,
+        message: getErrorMessage(err),
+      },
     });
   }
 }
@@ -1576,8 +1743,8 @@ async function handleTronDappRequest(
           }
         }
 
-        const approvalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(approvalId, {
+        const approvalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: approvalId,
           origin,
           kind: "tron_connect",
@@ -1587,7 +1754,6 @@ async function handleTronDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(approvalId);
         return;
       }
 
@@ -1622,8 +1788,9 @@ async function handleTronDappRequest(
           return;
         }
 
+        const { selectedAccount } = await walletService.bootstrap();
         const info = await getInfo();
-        if (!info) {
+        if (!info || !selectedAccount) {
           sendResponse({ ok: false, error: { code: 4900, message: "Wallet is locked." } });
           return;
         }
@@ -1637,11 +1804,12 @@ async function handleTronDappRequest(
           return;
         }
 
-        const approvalId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-        pendingDappApprovals.set(approvalId, {
+        const approvalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: approvalId,
           origin,
           kind: "tron_sign",
+          account: { id: selectedAccount.id, address: selectedAccount.address },
           namespace: "tron",
           tronAddress: info.base58,
           tronAddressHex: info.hex,
@@ -1649,7 +1817,6 @@ async function handleTronDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(approvalId);
         return;
       }
 
@@ -1664,7 +1831,10 @@ async function handleTronDappRequest(
   } catch (err) {
     sendResponse({
       ok: false,
-      error: { code: -32603, message: getErrorMessage(err) },
+      error: {
+        code: err instanceof DappRequestError ? err.code : -32603,
+        message: getErrorMessage(err),
+      },
     });
   }
 }
@@ -1683,8 +1853,6 @@ async function handleSolanaDappRequest(
   const { method, origin } = message;
   const fail = (code: number, text: string) =>
     sendResponse({ ok: false, error: { code, message: text } });
-  const newApprovalId = () =>
-    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
   try {
     const [perm, info] = await Promise.all([
@@ -1716,8 +1884,8 @@ async function handleSolanaDappRequest(
             return;
           }
         }
-        const approvalId = newApprovalId();
-        pendingDappApprovals.set(approvalId, {
+        const approvalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: approvalId,
           origin,
           kind: "solana_connect",
@@ -1727,7 +1895,6 @@ async function handleSolanaDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(approvalId);
         return;
       }
 
@@ -1750,8 +1917,8 @@ async function handleSolanaDappRequest(
           fail(-32602, getErrorMessage(err));
           return;
         }
-        const approvalId = newApprovalId();
-        pendingDappApprovals.set(approvalId, {
+        const approvalId = newDappApprovalId();
+        await openDappApprovalWindow({
           id: approvalId,
           origin,
           kind: "solana_sign",
@@ -1761,7 +1928,6 @@ async function handleSolanaDappRequest(
           resolve: (result) => sendResponse({ ok: true, result }),
           reject: (error) => sendResponse({ ok: false, error }),
         });
-        await openDappApprovalWindow(approvalId);
         return;
       }
 
@@ -1771,9 +1937,173 @@ async function handleSolanaDappRequest(
       }
     }
   } catch (err) {
-    fail(-32603, getErrorMessage(err));
+    fail(err instanceof DappRequestError ? err.code : -32603, getErrorMessage(err));
   }
 }
+
+// =============================================================
+//  TON requests (TON Connect, window.simpl.tonconnect)
+//  Like Solana, TON access is its own grant. The site keeps the
+//  account it was connected to, whichever one is selected later.
+//  Errors carry TON Connect codes; the page script maps the rest.
+// =============================================================
+function tonConnectReply(request: TonConnectRequest, publicKey: string, proof: TonProofReply | null) {
+  return request.items.map((name) => {
+    if (name === "ton_addr") return tonAddressReply(publicKey);
+    if (name === "ton_proof" && proof) return proof;
+    return {
+      name,
+      error: { code: TON_CONNECT_ERROR.notSupported, message: "Not supported." },
+    };
+  });
+}
+
+// TON Connect answers one request at a time: this site's previous one is not
+// finished. Requests of other sites wait in the common queue.
+function hasOpenTonRequest(origin: string): boolean {
+  const open = [...pendingDappApprovals.values()].some(
+    (pending) => pending.origin === origin && pending.namespace === "ton",
+  );
+  if (open && dappApprovalWindowId !== null) {
+    void chrome.windows.update(dappApprovalWindowId, { focused: true }).catch(() => {});
+  }
+  return open;
+}
+
+async function handleTonDappRequest(
+  message: { method: string; params: unknown[]; origin: string },
+  sendResponse: (response: unknown) => void,
+): Promise<void> {
+  const { method, origin } = message;
+  const openRequest = async (
+    request: Pick<
+      DappPendingApproval,
+      "kind" | "tonAccountId" | "tonAddress" | "tonConnect" | "tonTransaction"
+    >,
+  ) => {
+    if (hasOpenTonRequest(origin)) {
+      throw new TonConnectError(
+        TON_CONNECT_ERROR.unknown,
+        "Another request is already open in SIMPL. Finish it first.",
+      );
+    }
+    const id = newDappApprovalId();
+    await openDappApprovalWindow({
+      id,
+      origin,
+      namespace: "ton",
+      ...request,
+      resolve: (result) => sendResponse({ ok: true, result }),
+      reject: (error) => sendResponse({ ok: false, error }),
+    });
+  };
+
+  try {
+    const perm = await getActiveOriginPermission(origin);
+
+    switch (method) {
+      // Silent: the connection this site already has.
+      case "ton_restoreConnection": {
+        const grant = getTonGrant(perm, "ton_accounts");
+        if (!grant || !(await walletService.hasTonAccount(grant.accountId, grant.address))) {
+          throw new TonConnectError(TON_CONNECT_ERROR.unknownApp, "This site is not connected.");
+        }
+        sendResponse({ ok: true, result: [tonAddressReply(grant.publicKey)] });
+        return;
+      }
+
+      case "ton_connect": {
+        const request = readTonConnectRequest(message.params[0]);
+        const info = await walletService.getSelectedTonAccountInfo().catch(() => null);
+        if (!info) {
+          throw new TonConnectError(
+            TON_CONNECT_ERROR.unknown,
+            "The selected SIMPL account does not support TON.",
+          );
+        }
+        const grant = getTonGrant(perm, "ton_accounts");
+        if (grant && request.proofPayload === null && grant.address === info.address) {
+          sendResponse({ ok: true, result: tonConnectReply(request, grant.publicKey, null) });
+          return;
+        }
+        const proofDomain =
+          request.proofPayload === null
+            ? null
+            : await resolveProofDomain(origin, request.manifestUrl);
+        await openRequest({
+          kind: "ton_connect",
+          tonAccountId: info.accountId,
+          ...(info.address ? { tonAddress: info.address } : {}),
+          tonConnect: { request, proofDomain },
+        });
+        return;
+      }
+
+      case "ton_sendTransaction": {
+        const grant = getTonGrant(perm, method);
+        if (!grant || !(await walletService.hasTonAccount(grant.accountId, grant.address))) {
+          void auditLog({ type: "method_rejected", at: new Date().toISOString(), origin, method });
+          throw new TonConnectError(TON_CONNECT_ERROR.unknownApp, "This site is not connected.");
+        }
+        // A request the wallet can't read or send never reaches the window.
+        const transaction = readTonDappTransaction(message.params, grant.address);
+        await openRequest({
+          kind: "ton_send",
+          tonAccountId: grant.accountId,
+          tonAddress: grant.address,
+          tonTransaction: transaction,
+        });
+        return;
+      }
+
+      case "ton_disconnect": {
+        await writePermissions(
+          revokeInjectedNamespace(await readPermissions(), "ton", origin, new Date().toISOString()),
+        );
+        void auditLog({ type: "site_revoked", at: new Date().toISOString(), origin, detail: "TON" });
+        sendResponse({ ok: true, result: {} });
+        return;
+      }
+
+      default:
+        throw new TonConnectError(
+          TON_CONNECT_ERROR.notSupported,
+          `Method not supported: ${method}`,
+        );
+    }
+  } catch (err) {
+    sendResponse({
+      ok: false,
+      error: {
+        code: err instanceof TonConnectError ? err.code : TON_CONNECT_ERROR.unknown,
+        message: getErrorMessage(err),
+      },
+    });
+  }
+}
+
+// Tell a site's open pages when it loses TON access, wherever that happened
+// (Connected sites, a wallet reset).
+chrome.storage.onChanged.addListener((changes, area) => {
+  const change = area === "local" ? changes["connectedSites"] : undefined;
+  if (!change) return;
+  const now = new Date();
+  const lost = originsThatLostTon(
+    migrateConnectedSites(change.oldValue, now.toISOString()),
+    migrateConnectedSites(change.newValue, now.toISOString()),
+    now.getTime(),
+  );
+  if (lost.length === 0) return;
+  void chrome.tabs.query({}).then((tabs) => {
+    for (const tab of tabs) {
+      if (tab.id === undefined || !tab.url || !URL.canParse(tab.url)) continue;
+      if (!lost.includes(new URL(tab.url).origin)) continue;
+      chrome.tabs
+        .sendMessage(tab.id, { type: "SIMPL_PROVIDER_EVENT", event: "disconnect", namespace: "ton" })
+        .catch(() => {});
+    }
+  });
+});
 
 // The approval window asks for the balance changes separately, so it opens at
 // once and fills them in when the network answers.
@@ -1793,16 +2123,18 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
-// Route dApp RPC requests from content scripts. TRON- and Solana-namespace
+// Route dApp RPC requests from content scripts. TRON, Solana and TON
 // requests go to their own handlers; everything else uses the EVM handler.
 chrome.runtime.onMessage.addListener(
   (message: any, sender, sendResponse: (response: unknown) => void) => {
     if (message?.type !== "SIMPL_DAPP_REQUEST") return false;
 
+    // The browser's own record of the sender comes first; the origin in the message
+    // is only a fallback.
     const request = {
       method: message.method as string,
       params: Array.isArray(message.params) ? (message.params as unknown[]) : [],
-      origin: (message.origin as string | undefined) ?? (sender.origin ?? sender.url ?? ""),
+      origin: sender.origin ?? (message.origin as string | undefined) ?? sender.url ?? "",
     };
 
     if (message.namespace === "tron") {
@@ -1813,6 +2145,10 @@ chrome.runtime.onMessage.addListener(
         { ...request, origin: sender.origin ?? request.origin },
         sendResponse,
       );
+    } else if (message.namespace === "ton") {
+      // Same: the origin decides what a proof may name.
+      if (!sender.origin) return false;
+      void handleTonDappRequest({ ...request, origin: sender.origin }, sendResponse);
     } else {
       void handleDappRequest(request, sendResponse);
     }
@@ -1841,22 +2177,27 @@ chrome.runtime.onMessage.addListener(
           ok: true,
           pending: {
             origin: pending.origin,
-            address: bootstrap.selectedAccount?.address ?? null,
-            chainId: bootstrap.walletState.selectedChainId,
+            address: (pending.account ?? bootstrap.selectedAccount)?.address ?? null,
+            chainId: pending.chainId ?? bootstrap.walletState.selectedChainId,
             kind: pending.kind,
             ...(pending.kind === "personal_sign"
               ? { displayMessage: extractPersonalSignDisplay(pending.signingParams?.params ?? []) }
               : {}),
             ...(pending.kind === "typed_data"
-              ? { typedDataDisplay: extractTypedDataDisplay(pending.signingParams?.params ?? []) }
+              ? {
+                  typedDataDisplay: extractTypedDataDisplay(pending.signingParams?.params ?? []),
+                  tokenPermission: readTypedDataPermission(
+                    parseTypedData(pending.signingParams?.params[1]),
+                  ),
+                }
               : {}),
             ...(pending.kind === "switch_chain" && pending.switchChainId !== undefined
               ? {
                   switchChain: {
                     requestedChainId: pending.switchChainId,
-                    requestedChainName: getChainById(pending.switchChainId)?.name ?? `Chain ${pending.switchChainId}`,
+                    requestedChainName: chainName(pending.switchChainId),
                     currentChainId: bootstrap.walletState.selectedChainId,
-                    currentChainName: getChainById(bootstrap.walletState.selectedChainId)?.name ?? `Chain ${bootstrap.walletState.selectedChainId}`,
+                    currentChainName: chainName(bootstrap.walletState.selectedChainId),
                   },
                 }
               : {}),
@@ -1876,17 +2217,24 @@ chrome.runtime.onMessage.addListener(
                   })(),
                 }
               : {}),
-            ...(pending.kind === "transaction" && pending.transactionParams
+            ...(pending.kind === "transaction" &&
+            pending.transactionParams &&
+            pending.chainId !== undefined
               ? {
                   transaction: {
                     from: pending.transactionParams.from,
                     to: pending.transactionParams.to,
                     value: pending.transactionParams.value ?? "0x0",
                     data: pending.transactionParams.data,
-                    networkName: getChainById(bootstrap.walletState.selectedChainId)?.name ?? `Chain ${bootstrap.walletState.selectedChainId}`,
-                    nativeCurrencySymbol: getChainById(bootstrap.walletState.selectedChainId)?.nativeCurrency.symbol ?? "ETH",
-                    erc20Approve: decodeErc20Approve(pending.transactionParams.data) ?? undefined,
+                    networkName: chainName(pending.chainId),
+                    nativeCurrencySymbol:
+                      getChainById(pending.chainId)?.nativeCurrency.symbol ?? "ETH",
                   },
+                  tokenPermission: readTransactionPermission(
+                    pending.transactionParams.data,
+                    pending.transactionParams.to,
+                    pending.chainId,
+                  ),
                 }
               : {}),
             // TRON connect/sign: override with the TRON base58 address and a
@@ -1903,6 +2251,21 @@ chrome.runtime.onMessage.addListener(
               : {}),
             ...(pending.namespace === "solana"
               ? { address: pending.solanaAddress ?? null, network: "Solana" }
+              : {}),
+            ...(pending.namespace === "ton"
+              ? {
+                  address: pending.tonAddress ?? null,
+                  network: "TON",
+                  tonProofDomain: pending.tonConnect?.proofDomain ?? null,
+                  ...(pending.tonTransaction && pending.tonAddress
+                    ? {
+                        tonTransaction: previewTonTransaction(
+                          pending.tonTransaction.messages,
+                          pending.tonAddress,
+                        ),
+                      }
+                    : {}),
+                }
               : {}),
           },
         });
@@ -1929,7 +2292,12 @@ chrome.runtime.onMessage.addListener(
     }
 
     const password = typeof message.password === "string" ? message.password : undefined;
-    const windowId = dappApprovalWindowId;
+    if (pending.inFlight) {
+      sendResponse({ ok: false, error: "This request is already being processed." });
+      return true;
+    }
+    const windowId = dappApprovalWindowRequestId === id ? dappApprovalWindowId : null;
+    pending.inFlight = true;
 
     void walletService
       .bootstrap()
@@ -1938,18 +2306,16 @@ chrome.runtime.onMessage.addListener(
         if (!address) {
           pendingDappApprovals.delete(id);
           pending.reject({ code: 4900, message: "Wallet is locked." });
-          sendResponse({ ok: false, error: "Wallet is locked." });
+          sendResponse({ ok: false, error: "Wallet is locked.", final: true });
           return;
+        }
+        if (pending.account && pending.account.id !== bootstrap.selectedAccount?.id) {
+          throw new DappAccountChangedError();
         }
 
         if (pending.kind === "connect") {
           pendingDappApprovals.delete(id);
-          const acct = bootstrap.selectedAccount;
-          await saveDappConnection(
-            pending.origin,
-            "evm",
-            acct ? { id: acct.id, address: acct.address } : undefined,
-          );
+          await saveDappConnection(pending.origin, "evm", pending.account);
           void auditLog({ type: "site_connected", at: new Date().toISOString(), origin: pending.origin, detail: shortAddr(address) });
           pending.resolve([address]);
         } else if (pending.kind === "tron_connect") {
@@ -1961,13 +2327,16 @@ chrome.runtime.onMessage.addListener(
           );
           void auditLog({ type: "site_connected", at: new Date().toISOString(), origin: pending.origin, detail: "TRON" });
           pending.resolve(pending.tronAddress ? [pending.tronAddress] : []);
-          // Notify the TRON provider so window.tronWeb hydrates immediately.
-          await broadcastProviderEvent("connect", { chainId: TRON_CHAIN_ID_HEX }, "tron");
-          await broadcastProviderEvent("accountsChanged", pending.tronAddress ? [pending.tronAddress] : [], "tron");
-          await broadcastProviderEvent("chainChanged", { chainId: TRON_CHAIN_ID_HEX }, "tron");
+          // Notify the site's TRON provider so window.tronWeb hydrates immediately.
+          const onlyThisSite = (data: unknown) => (_perm: ConnectedSitePermission, origin: string) =>
+            origin === pending.origin ? data : undefined;
+          await broadcastProviderEvent("connect", onlyThisSite({ chainId: TRON_CHAIN_ID_HEX }), "tron");
+          await broadcastProviderEvent("accountsChanged", onlyThisSite(pending.tronAddress ? [pending.tronAddress] : []), "tron");
+          await broadcastProviderEvent("chainChanged", onlyThisSite({ chainId: TRON_CHAIN_ID_HEX }), "tron");
         } else if (pending.kind === "tron_sign") {
           const signed = await walletService.signTronDappTransaction({
             transaction: pending.tronTransaction,
+            expectedAccountId: pending.account?.id,
             password,
           });
           pendingDappApprovals.delete(id);
@@ -1992,9 +2361,47 @@ chrome.runtime.onMessage.addListener(
           pendingDappApprovals.delete(id);
           void auditLog({ type: "method_approved", at: new Date().toISOString(), origin: pending.origin, method: "solana_signTransaction" });
           pending.resolve(signedTransaction);
+        } else if (pending.kind === "ton_connect" && pending.tonConnect) {
+          const { request, proofDomain } = pending.tonConnect;
+          const accountId = pending.tonAccountId ?? "";
+          const { address: tonAddress, publicKey, proof } = await walletService.connectTonDapp({
+            accountId,
+            proof:
+              request.proofPayload !== null && proofDomain !== null
+                ? { domain: proofDomain, payload: request.proofPayload }
+                : null,
+            password,
+          });
+          pendingDappApprovals.delete(id);
+          await writePermissions(
+            grantInjectedNamespace(
+              await readPermissions(),
+              "ton",
+              {
+                origin: pending.origin,
+                accounts: [{ accountId, address: tonAddress, type: "ton", publicKey }],
+                chains: [{ namespace: "ton", chainId: String(TON_MAINNET_CHAIN_ID), label: "TON" }],
+                methods: DEFAULT_TON_METHODS,
+              },
+              new Date().toISOString(),
+            ),
+          );
+          void auditLog({ type: "site_connected", at: new Date().toISOString(), origin: pending.origin, detail: "TON" });
+          pending.resolve(tonConnectReply(request, publicKey, proof));
+        } else if (pending.kind === "ton_send" && pending.tonTransaction) {
+          const { boc } = await walletService.sendTonDappTransaction({
+            accountId: pending.tonAccountId ?? "",
+            address: pending.tonAddress ?? "",
+            transaction: pending.tonTransaction,
+            password,
+          });
+          pendingDappApprovals.delete(id);
+          void auditLog({ type: "method_approved", at: new Date().toISOString(), origin: pending.origin, method: "ton_sendTransaction" });
+          pending.resolve(boc);
         } else if (pending.kind === "personal_sign") {
           const result = await walletService.signSelectedPersonalMessage({
             params: pending.signingParams?.params ?? [],
+            expectedAccountId: pending.account?.id,
             password,
           });
           pendingDappApprovals.delete(id);
@@ -2003,6 +2410,7 @@ chrome.runtime.onMessage.addListener(
         } else if (pending.kind === "typed_data") {
           const result = await walletService.signSelectedTypedDataV4({
             params: pending.signingParams?.params ?? [],
+            expectedAccountId: pending.account?.id,
             password,
           });
           pendingDappApprovals.delete(id);
@@ -2010,8 +2418,8 @@ chrome.runtime.onMessage.addListener(
           pending.resolve(result.signature);
         } else if (pending.kind === "switch_chain" && pending.switchChainId !== undefined) {
           await walletService.setSelectedChainId(pending.switchChainId);
-          // Record the newly-approved chain on the site's permission so future
-          // switches to it are direct.
+          // Record the newly-approved chain on the site's permission: transactions
+          // are only accepted on networks it was granted.
           const chainPerms = await readPermissions();
           const current = findByOrigin(chainPerms, pending.origin);
           if (current) {
@@ -2081,16 +2489,31 @@ chrome.runtime.onMessage.addListener(
           }
           pendingDappApprovals.delete(id);
           void auditLog({ type: "account_switch_approved", at: new Date().toISOString(), origin: pending.origin, detail: shortAddr(nextSelected.address) });
-          // Notify every connected dApp of the new active account (standard
-          // event) + push the sanitized list so first-party surfaces update.
-          await broadcastProviderEvent("accountsChanged", [nextSelected.address]);
+          // Tell connected sites about the new active account, each only about the
+          // accounts it was granted; the dashboard gets the full list.
+          await broadcastProviderEvent("accountsChanged", (perm: ConnectedSitePermission) =>
+            hasAccountPermission(perm, nextSelected.address)
+              ? withSelectedAccountFirst(getPermittedAddresses(perm, "evm"), nextSelected.address)
+              : undefined,
+          );
           await broadcastProviderEvent(
             "simpl_accountsChanged",
-            nextState.accounts.map((a) => toSafeAccountMeta(a, nextState.selectedAccountId)),
+            (perm: ConnectedSitePermission, origin: string) =>
+              origin === DASHBOARD_ORIGIN
+                ? nextState.accounts.map((a) => toSafeAccountMeta(a, nextState.selectedAccountId))
+                : toGrantedAccountMeta(nextState.accounts, nextState.selectedAccountId, perm),
           );
           pending.resolve([nextSelected.address]);
-        } else if (pending.kind === "transaction" && pending.transactionParams) {
-          const result = await walletService.sendSelectedPreparedTransaction({
+        } else if (
+          pending.kind === "transaction" &&
+          pending.transactionParams &&
+          pending.chainId !== undefined
+        ) {
+          // The network from the request, not the active one: the user may have
+          // switched since, and the window showed this one.
+          const result = await walletService.sendPreparedTransactionForChain({
+            chainId: pending.chainId,
+            expectedAccountId: pending.account?.id,
             transaction: {
               to: pending.transactionParams.to,
               value: pending.transactionParams.value,
@@ -2110,19 +2533,31 @@ chrome.runtime.onMessage.addListener(
         await closeDappApprovalWindow(windowId);
       })
       .catch((err) => {
-        // connect, tron_connect and switch_chain have no retry — reject and clean
-        // up immediately. personal_sign, typed_data, transaction, tron_sign and
-        // both Solana kinds keep pending alive for password retry.
+        pending.inFlight = false;
+        // connect and the switches have no retry; the signing kinds stay pending so
+        // the user can correct the password. Nothing is left to retry when the
+        // account changed, the window was closed meanwhile, or a TON message may
+        // still have gone through (signing again could pay twice).
+        const uncertain = err instanceof TonError && err.code === "TON_SEND_UNCONFIRMED";
         if (
           pending.kind === "connect" ||
           pending.kind === "tron_connect" ||
           pending.kind === "switch_chain" ||
-          pending.kind === "switch_account"
+          pending.kind === "switch_account" ||
+          err instanceof DappAccountChangedError ||
+          uncertain ||
+          getShownDappApproval() !== pending
         ) {
           pendingDappApprovals.delete(id);
-          pending.reject({ code: -32603, message: getErrorMessage(err) });
+          pending.reject({ code: dappErrorCode(pending, err), message: getErrorMessage(err) });
         }
-        sendResponse({ ok: false, error: getErrorMessage(err) });
+        // `final`: the request is answered, there is nothing left to retry.
+        sendResponse({
+          ok: false,
+          error: getErrorMessage(err),
+          final: !pendingDappApprovals.has(id),
+          ...(err instanceof DappAccountChangedError ? { reason: "accountChanged" } : {}),
+        });
       });
 
     return true;
@@ -2137,10 +2572,10 @@ chrome.runtime.onMessage.addListener(
     const id = message.id as string;
     const pending = pendingDappApprovals.get(id);
 
-    if (pending) {
+    if (pending && !pending.inFlight) {
       pendingDappApprovals.delete(id);
       const rejectAudit: AuditEvent["type"] =
-        pending.kind === "connect" || pending.kind === "tron_connect" || pending.kind === "solana_connect"
+        pending.kind === "connect" || pending.kind === "tron_connect" || pending.kind === "solana_connect" || pending.kind === "ton_connect"
           ? "site_rejected"
           : pending.kind === "switch_chain"
             ? "chain_switch_rejected"
@@ -2154,7 +2589,7 @@ chrome.runtime.onMessage.addListener(
     sendResponse({ ok: true });
 
     // Close the approval window.
-    void closeDappApprovalWindow(dappApprovalWindowId);
+    void closeDappApprovalWindow(dappApprovalWindowRequestId === id ? dappApprovalWindowId : null);
 
     return true;
   },

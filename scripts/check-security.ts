@@ -5,6 +5,7 @@ import {
   validatePassword,
 } from "../src/core/security/password-policy";
 
+import { readFileSync } from "node:fs";
 import { AutoLockService } from "../src/core/security/auto-lock.service";
 import { biometricUnlockService } from "../src/core/security/biometric-unlock.service";
 
@@ -92,7 +93,27 @@ autoLock.lock(now + 1_000);
 console.log(autoLock.getState({ autoLockMinutes: 15 }));
 console.log("");
 
-console.log("CHECK 9 — biometric availability in current environment:");
+console.log("CHECK 9 — auto-lock is wired into every wallet window:");
+const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+const app = read("popup/App.tsx");
+const autoLockWired =
+  shouldLockAfterTimeout &&
+  !shouldLockImmediately &&
+  /useAutoLock\(\{[\s\S]{0,400}walletService\.lockWallet\(\)/.test(app) &&
+  // The side panel and the full page render the same App.
+  /popup\/App"/.test(read("sidepanel/main.tsx")) &&
+  /from "\.\/App"/.test(read("popup/main.tsx")) &&
+  ["SendPage", "SwapPage", "BridgePage"].every((page) =>
+    /useAutoLockHold\(/.test(read(`popup/routes/${page}.tsx`)),
+  );
+console.log({ autoLockWired });
+if (!autoLockWired) {
+  console.error("Auto-lock is not enforced.");
+  process.exit(1);
+}
+console.log("");
+
+console.log("CHECK 10 — biometric availability in current environment:");
 const biometricAvailable = await biometricUnlockService.isAvailable();
 
 console.log({

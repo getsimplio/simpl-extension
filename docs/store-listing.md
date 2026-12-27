@@ -1,7 +1,7 @@
 # Chrome Web Store: listing and form answers
 
 Copy each block into the matching field of the developer dashboard. Checked against the
-code on 2026-12-23. Keep it in step with the code: the store compares the listing and the
+code on 2026-12-27. Keep it in step with the code: the store compares the listing and the
 privacy fields with what the extension does.
 
 ## Store listing tab
@@ -32,7 +32,7 @@ privacy fields with what the extension does.
 > • Use it as a popup, in the side panel or in a full tab, in a dark or light theme
 >
 > YOU APPROVE EVERYTHING
-> Every connection, signature and transaction opens its own window. For Solana transactions the window shows what leaves your wallet and what arrives, and warns when a website asks for control of your tokens. Swaps on Ethereum, BNB Chain and Base are checked against the network before you sign. You can disconnect a website at any time.
+> Every connection, network switch, signature and transaction opens its own window. For Solana transactions the window shows what leaves your wallet and what arrives, and warns when a website asks for control of your tokens. On Ethereum, BNB Chain and Base it tells you who would be allowed to spend which token, how much and until when. Swaps on Ethereum, BNB Chain and Base are checked against the network before you sign. You can disconnect a website at any time, and the wallet locks itself after the time you choose.
 >
 > FEES
 > The wallet is free. Swaps can include a simpl fee, which you see before you confirm. Blockchain networks charge their own fees.

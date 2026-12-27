@@ -31,6 +31,14 @@ export function listLocalActivity(
   ]);
 }
 
+// The address of TON, TRON, Solana or Bitcoin is saved on the first look at that
+// network, so the copy a screen holds may still miss it, and with it every own
+// transfer there. Reads the saved account instead.
+export async function withSavedAddresses(account: WalletAccount): Promise<WalletAccount> {
+  const saved = await walletService.getSelectedAccount().catch(() => null);
+  return saved?.id === account.id ? saved : account;
+}
+
 // Each source answers for the selected network only and [] elsewhere. A failed
 // read leaves the wallet's own records in place.
 export async function loadActivity(
@@ -44,5 +52,9 @@ export async function loadActivity(
       walletService.getSelectedIncomingTransfers(),
     ].map((source) => source.catch(() => [])),
   );
-  return mergeActivity(listLocalActivity(account), live.flat());
+  // After the reads above, which may have saved an address.
+  return mergeActivity(
+    listLocalActivity(await withSavedAddresses(account)),
+    live.flat(),
+  );
 }

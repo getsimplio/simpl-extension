@@ -23,6 +23,7 @@ import {
   TON_MAINNET_CHAIN_ID,
   getChainById,
 } from "../networks/chain-registry";
+import type { TonSwapOrder } from "../../chains/ton/ton.swap";
 import { assertKnownSwapContracts } from "../swap/swap-targets";
 import { readBridgeUsd, unwrapBridgePayload, type BridgeUsd } from "./bridge-payload";
 import { normalizeApiErrorBody } from "../api/api-error";
@@ -654,7 +655,8 @@ export type BridgeQuote = {
   // Transaction format the route's source step needs: "evm" (EVM tx request),
   // "solana" (serialized SVM transaction), "tron" (TVM raw_data_hex), or "other"
   // (unsupported VM). "deposit" is a plain transfer to `deposit.address`.
-  txFormat: "evm" | "solana" | "tron" | "deposit" | "other";
+  // "ton" is a swap inside TON, described by `tonSwap`.
+  txFormat: "evm" | "solana" | "tron" | "deposit" | "ton" | "other";
   // Canonical, standard-base64 serialized Solana transaction — present ONLY when
   // txFormat is "solana" AND a provider payload was extracted and successfully
   // deserialized (the single source of truth for Solana executability). Never a
@@ -697,9 +699,11 @@ export type BridgeQuote = {
   // Set when the route starts with an ordinary transfer to a one-time address
   // instead of a contract call. Absent on LI.FI routes.
   deposit?: BridgeDeposit | null;
+  // Set in the final quote of a swap inside TON; null while comparing prices.
+  tonSwap?: TonSwapOrder | null;
   // Which router provider to ask again for the final quote. Absent when the quote
   // came from the LI.FI endpoint directly.
-  routeProvider?: "lifi" | "near-intents";
+  routeProvider?: "lifi" | "near-intents" | "stonfi";
 };
 
 export type BridgeDeposit = {

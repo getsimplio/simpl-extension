@@ -82,6 +82,11 @@
         return;
       }
 
+      if (d["namespace"] === "ton") {
+        if (eventName === "disconnect") emitTonDisconnect();
+        return;
+      }
+
       listeners.get(eventName)?.forEach((h) => {
         try {
           h(eventData);
@@ -92,10 +97,11 @@
     }
   });
 
-  // "solana_*" methods are tagged so the background sends them to the Solana
-  // handler; everything else on this provider is EVM.
+  // "solana_*" and "ton_*" methods are tagged so the background sends them to
+  // their own handlers; everything else on this provider is EVM.
   function sendRpcRequest(method: string, params: unknown[]): Promise<unknown> {
-    const namespace = String(method).indexOf("solana_") === 0 ? "solana" : undefined;
+    const prefix = String(method).split("_")[0];
+    const namespace = prefix === "solana" || prefix === "ton" ? prefix : undefined;
     return new Promise((resolve, reject) => {
       const id = nextId();
       pending.set(id, { resolve, reject });
@@ -476,6 +482,125 @@
   window.dispatchEvent(
     new CustomEvent("wallet-standard:register-wallet", { detail: registerSolanaWallet }),
   );
+
+  // ─────────────────── TON Connect ────────────────────────────────────────────
+  // TON sites find extension wallets by scanning window for an object with a
+  // `tonconnect` bridge that describes itself in walletInfo. Requests that fail
+  // are answered with an error object, not a rejected promise.
+  // Spec: github.com/ton-blockchain/ton-connect/blob/main/spec/bridge.md
+  const TON_PROTOCOL_VERSION = 2;
+  const TON_FEATURES = Object.freeze([
+    // Older sites look for the plain name.
+    "SendTransaction",
+    Object.freeze({ name: "SendTransaction", maxMessages: 4 }),
+  ]);
+
+  type TonError = { code: number; message: string };
+  type TonWalletEvent = { event: string; id: number; payload: unknown };
+  const tonConnectListeners = new Set<(event: TonWalletEvent) => void>();
+  let tonEventId = Date.now();
+  const tonEvent = (event: string, payload: unknown): TonWalletEvent => {
+    tonEventId += 1;
+    return { event, id: tonEventId, payload };
+  };
+
+  function emitTonDisconnect(): void {
+    const event = tonEvent("disconnect", {});
+    tonConnectListeners.forEach((listener) => {
+      try {
+        listener(event);
+      } catch {
+        // Keep other listeners running.
+      }
+    });
+  }
+
+  function toTonError(error: unknown): TonError {
+    const { code, message } = error as Partial<TonError>;
+    const known = [0, 1, 2, 3, 100, 300, 400];
+    return {
+      // 4001 is how the background reports a rejected window in every namespace.
+      code: code === 4001 ? 300 : known.indexOf(code as number) >= 0 ? (code as number) : 0,
+      message: message ?? "Unknown error.",
+    };
+  }
+
+  const tonPlatform = /Mac/i.test(navigator.userAgent)
+    ? "mac"
+    : /Windows/i.test(navigator.userAgent)
+      ? "windows"
+      : /Linux/i.test(navigator.userAgent)
+        ? "linux"
+        : "browser";
+  const tonDeviceInfo = Object.freeze({
+    platform: tonPlatform,
+    appName: "simpl",
+    // Kept equal to the manifest by scripts/check-dapp-permissions.ts.
+    appVersion: "0.1.0",
+    maxProtocolVersion: TON_PROTOCOL_VERSION,
+    features: TON_FEATURES,
+  });
+
+  async function tonConnectEvent(method: string, params: unknown[]): Promise<TonWalletEvent> {
+    try {
+      const items = await sendRpcRequest(method, params);
+      return tonEvent("connect", { items, device: tonDeviceInfo });
+    } catch (error) {
+      return tonEvent("connect_error", toTonError(error));
+    }
+  }
+
+  (provider as unknown as Record<string, unknown>)["tonconnect"] = Object.freeze({
+    deviceInfo: tonDeviceInfo,
+    walletInfo: Object.freeze({
+      name: "SIMPL",
+      app_name: "simpl",
+      image: eip6963Info.icon,
+      about_url: "https://getsimpl.io",
+      platforms: Object.freeze(["chrome"]),
+      features: TON_FEATURES,
+    }),
+    protocolVersion: TON_PROTOCOL_VERSION,
+    isWalletBrowser: false,
+
+    async connect(protocolVersion: number, request: unknown): Promise<TonWalletEvent> {
+      if (protocolVersion > TON_PROTOCOL_VERSION) {
+        return tonEvent("connect_error", {
+          code: 1,
+          message: "This TON Connect version is not supported.",
+        });
+      }
+      return tonConnectEvent("ton_connect", [request]);
+    },
+
+    restoreConnection(): Promise<TonWalletEvent> {
+      return tonConnectEvent("ton_restoreConnection", []);
+    },
+
+    async disconnect(): Promise<void> {
+      await sendRpcRequest("ton_disconnect", []);
+    },
+
+    async send(request: { method: string; params: unknown[]; id: string }): Promise<unknown> {
+      const id = String(request.id);
+      try {
+        const result = await sendRpcRequest(
+          `ton_${String(request.method)}`,
+          Array.from(request.params ?? []),
+        );
+        return { result, id };
+      } catch (error) {
+        return { error: toTonError(error), id };
+      }
+    },
+
+    listen(listener: (event: TonWalletEvent) => void): () => void {
+      tonConnectListeners.add(listener);
+      return () => {
+        tonConnectListeners.delete(listener);
+      };
+    },
+  });
 
   function announce(): void {
     window.dispatchEvent(
