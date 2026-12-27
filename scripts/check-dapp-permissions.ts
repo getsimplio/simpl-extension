@@ -4,7 +4,10 @@
 // silently change wallet-global state or sign after revoke:
 //   - simpl_switchAccount / simpl_setActiveAccount route through explicit
 //     approval (no inline selectAccount in the request handler),
-//   - simpl_switchChain is connection-guarded + approval-gated,
+//   - simpl_switchChain / wallet_switchEthereumChain are connection-guarded +
+//     approval-gated,
+//   - a request keeps the account and network it was made for,
+//   - every request gets its own window, one after another,
 //   - the active account is only changed inside the approval handler,
 //   - sensitive dApp methods are connection-guarded,
 //   - revoke removes the origin from connectedSites (which gates every method).
@@ -88,6 +91,41 @@ if (switchChainSlice.length === 0) {
     !/walletService\.setSelectedChainId/.test(switchChainSlice));
 }
 
+// ── wallet_switchEthereumChain: a window every time, granted network or not ──
+console.log("\nwallet_switchEthereumChain:");
+const ethSwitchSlice = caseSlice("wallet_switchEthereumChain");
+check("connection-guarded (getDappConnectionForOrigin)", /getDappConnectionForOrigin/.test(ethSwitchSlice));
+check("always opens an approval (kind: switch_chain)",
+  /kind:\s*"switch_chain"/.test(ethSwitchSlice) && /openDappApprovalWindow/.test(ethSwitchSlice));
+check("does NOT change the network inline, even when it is already granted",
+  !/setSelectedChainId|hasChainPermission/.test(ethSwitchSlice));
+check("no site request handler changes the network, only the SIMPL_DAPP_APPROVE handler",
+  !/setSelectedChainId/.test(sw.slice(sw.indexOf("async function handleDappRequest"), approveHandlerIdx)));
+
+// ── a request keeps the account and network it was made for ─────────────────
+console.log("\nPinned account and network:");
+for (const method of ["eth_requestAccounts", "personal_sign", "eth_signTypedData_v4", "eth_sendTransaction"]) {
+  check(`${method} stores the account and network`, /\.\.\.pinned,/.test(caseSlice(method)));
+}
+check("tron_sign stores the account", /kind: "tron_sign",\s*account: \{/.test(caseSlice("tron_signTransaction")));
+const approveHandler = sw.slice(approveHandlerIdx);
+check("approval refuses another account",
+  /pending\.account\.id !== bootstrap\.selectedAccount\?\.id/.test(approveHandler));
+check("a transaction is sent on the network from the request",
+  /sendPreparedTransactionForChain\(\{\s*chainId: pending\.chainId,\s*expectedAccountId/.test(approveHandler) &&
+    !/sendSelectedPreparedTransaction/.test(approveHandler));
+check("the window shows the stored network",
+  /networkName: chainName\(pending\.chainId\)/.test(sw));
+
+// ── request queue ───────────────────────────────────────────────────────────
+console.log("\nRequest queue:");
+check("requests are only added through openDappApprovalWindow",
+  (sw.match(/pendingDappApprovals\.set\(/g) ?? []).length === 1);
+check("the next request is shown after an answer and after the window is closed",
+  /function closeDappApprovalWindow[\s\S]{0,500}await showNextDappApproval\(\)/.test(sw) &&
+    /onRemoved\?\.addListener[\s\S]{0,500}void showNextDappApproval\(\)/.test(sw));
+check("one site can't fill the queue", /waiting\.length >= MAX_PENDING_DAPP_APPROVALS_PER_ORIGIN/.test(sw));
+
 // ── sensitive methods require an active permission ──────────────────────────
 console.log("\nSensitive dApp methods require an active permission:");
 for (const method of ["eth_sendTransaction", "personal_sign", "eth_signTypedData_v4"]) {
@@ -103,9 +141,20 @@ check(
 );
 check(
   "the Bitcoin change address goes to the dashboard only",
-  /origin === DASHBOARD_ORIGIN \? withBitcoinChange/.test(caseSlice("simpl_getAccounts")) &&
+  /origin === DASHBOARD_ORIGIN\s*\? accounts\.map\(\(a\) => withBitcoinChange/.test(caseSlice("simpl_getAccounts")) &&
     (sw.match(/btcChange/g) ?? []).length === 2 &&
     (sw.match(/withBitcoinChange/g) ?? []).length === 2,
+);
+
+check(
+  "other sites get only the accounts and addresses they were granted",
+  /toGrantedAccountMeta/.test(caseSlice("simpl_getAccounts")) &&
+    /function toGrantedAccountMeta[\s\S]{0,300}hasAccountPermission\(perm, account\.address\)/.test(sw),
+);
+check(
+  "account events are scoped to each site's own grant",
+  !/broadcastProviderEvent\("accountsChanged", \[/.test(sw) &&
+    !/"simpl_accountsChanged",\s*nextState\.accounts/.test(sw),
 );
 
 // ── permission scoping (account / chain / method) ───────────────────────────
@@ -137,7 +186,8 @@ check("signing opens an approval and never signs inline",
   /kind:\s*"solana_sign"/.test(solSign) && /openDappApprovalWindow/.test(solSign) &&
     !/signSolanaDappTransaction/.test(solSign));
 check("the origin comes from the browser, not from the message",
-  /handleSolanaDappRequest\(\s*\{ \.\.\.request, origin: sender\.origin/.test(sw));
+  /handleSolanaDappRequest\(\s*\{ \.\.\.request, origin: sender\.origin/.test(sw) &&
+    /origin: sender\.origin \?\? \(message\.origin/.test(sw));
 check("the signature is tied to the address shown", /expectedAddress: pending\.solanaAddress/.test(sw));
 
 // ── TON Connect: own grant, own window, honest answer ───────────────────────
@@ -150,7 +200,7 @@ check("sending opens an approval and never sends inline",
 check("the origin comes from the browser only",
   /handleTonDappRequest\(\{ \.\.\.request, origin: sender\.origin \}/.test(sw));
 check("closing the window does not reject a transaction that is being sent",
-  /function rejectAllPendingDappApprovals[\s\S]{0,200}if \(pending\.inFlight\) continue/.test(sw));
+  /function rejectPendingDappApprovals[\s\S]{0,200}if \(pending\.inFlight \|\| /.test(sw));
 const inpage = readFileSync(resolve(root, "src/inpage/inpage.ts"), "utf8");
 const { version } = JSON.parse(readFileSync(resolve(root, "public/manifest.json"), "utf8")) as { version: string };
 check("the version told to TON sites matches the manifest", inpage.includes(`appVersion: "${version}"`));

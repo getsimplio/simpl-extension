@@ -1,6 +1,7 @@
 // src/popup/routes/SwapPage.tsx
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAutoLockHold } from "../hooks/useAutoLock";
 import { shortenAddress } from "@getsimpl/core";
 import type { WalletAccount } from "../../core/accounts/account.types";
 import { isWatchOnly } from "../../core/accounts/account.types";
@@ -1065,6 +1066,7 @@ export function SwapPage({
 
 
   const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus>("idle");
+  useAutoLockHold(submitStatus === "submitting" || approvalStatus === "approving");
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [approvalTxHash, setApprovalTxHash] = useState<string | null>(null);
 

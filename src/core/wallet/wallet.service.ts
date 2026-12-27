@@ -285,6 +285,14 @@ function pickFallbackAccountId(
   return accounts[0]?.id ?? null;
 }
 
+// `expectedAccountId` is the account an approval window showed: if another one was
+// selected meanwhile, nothing is signed.
+function assertExpectedAccount(accountId: string, expectedAccountId?: string): void {
+  if (expectedAccountId !== undefined && expectedAccountId !== accountId) {
+    throw new Error("The active account changed after this request was made.");
+  }
+}
+
 export class WalletService {
   private unlockedVault: InternalUnlockedVault | null = null;
 
@@ -1316,9 +1324,11 @@ export class WalletService {
     chainId: number;
     waitForReceipt?: boolean;
     password?: string;
+    expectedAccountId?: string;
   }): Promise<SendPreparedTransactionResult> {
     const walletState = await this.storage.getWalletState();
     const selectedAccount = this.getRequiredSelectedAccount(walletState);
+    assertExpectedAccount(selectedAccount.id, input.expectedAccountId);
 
     if (selectedAccount.type === "watch") {
       throw new Error("Watch-only wallet cannot send transactions.");
@@ -1399,9 +1409,11 @@ export class WalletService {
   async signSelectedTypedDataV4(input: {
     params: unknown;
     password?: string;
+    expectedAccountId?: string;
   }): Promise<{ signature: string }> {
     const walletState = await this.storage.getWalletState();
     const selectedAccount = this.getRequiredSelectedAccount(walletState);
+    assertExpectedAccount(selectedAccount.id, input.expectedAccountId);
 
     if (selectedAccount.type === "watch") {
       throw new Error("Watch-only wallet cannot sign messages.");
@@ -1782,10 +1794,12 @@ export class WalletService {
 
   async signSelectedPersonalMessage(input: {
     password?: string;
+    expectedAccountId?: string;
     params: unknown;
   }): Promise<{ signature: string }> {
     const walletState = await this.storage.getWalletState();
     const selectedAccount = this.getRequiredSelectedAccount(walletState);
+    assertExpectedAccount(selectedAccount.id, input.expectedAccountId);
     const selectedAddress = selectedAccount.address.toLowerCase();
 
     const params = Array.isArray(input.params) ? input.params : [];
@@ -3442,10 +3456,12 @@ export class WalletService {
   async signTronDappTransaction(input: {
     transaction: unknown;
     password?: string;
+    expectedAccountId?: string;
   }): Promise<SignedTronTransaction> {
     const account = this.getRequiredTronSigner(
       await this.storage.getWalletState(),
     );
+    assertExpectedAccount(account.id, input.expectedAccountId);
 
     const transaction = extractTronWcTransaction(input.transaction);
     const privateKey = await this.getTronPrivateKeyForAccount(

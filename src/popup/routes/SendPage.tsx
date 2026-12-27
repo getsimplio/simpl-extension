@@ -1,6 +1,7 @@
 // src/popup/routes/SendPage.tsx
 
 import { useEffect, useState } from "react";
+import { useAutoLockHold } from "../hooks/useAutoLock";
 import { isAddress, keccak256 } from "ethers";
 import { useTranslation } from "../../i18n";
 import { parseBackupStatus, isMigratedUnknown } from "../../core/security/backup-status";
@@ -606,6 +607,7 @@ export function SendPage({
   );
   const [nativeQuote, setNativeQuote] = useState<NativeAssetQuote | null>(null);
   const [sending, setSending] = useState(false);
+  useAutoLockHold(sending);
   const [loadingAssets, setLoadingAssets] = useState(false);
   const hideBalances = readHideBalancesSetting();
   const [assetSelectorOpen, setAssetSelectorOpen] = useState(false);

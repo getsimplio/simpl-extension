@@ -92,6 +92,17 @@ import {
   revokeConnectedSitePermission,
   type ConnectedSitePermission,
 } from "../../core/permissions/connected-site-permissions";
+import {
+  parseTypedData,
+  readTransactionPermission,
+  readTypedDataPermission,
+  type TokenPermission,
+} from "../../core/security/token-permission";
+import {
+  RiskConsent,
+  TokenPermissionRisks,
+  TokenPermissionRows,
+} from "../components/TokenPermission";
 
 const PAIR_TIMEOUT_MS = 30_000;
 
@@ -842,6 +853,21 @@ function getWalletConnectChainDisplayNameForUi(chainNamespace?: string) {
 }
 
 
+function getWalletConnectTokenPermission(
+  method: string,
+  params: unknown,
+  chainNamespace?: string,
+): TokenPermission | null {
+  if (method === "eth_signTypedData_v4") {
+    return readTypedDataPermission(parseTypedData(Array.isArray(params) ? params[1] : null));
+  }
+  const chainId = parseWalletConnectChainIdForUi(chainNamespace);
+  if (method !== "eth_sendTransaction" || chainId === null) return null;
+  const tx = getFirstRequestParam(params);
+  const to = getOptionalString(tx, "to");
+  return to ? readTransactionPermission(getOptionalString(tx, "data"), to, chainId) : null;
+}
+
 function simpleDecodeHexUtf8(value: string) {
   const hex = value.startsWith("0x") ? value.slice(2) : value;
 
@@ -1554,6 +1580,8 @@ export default function WalletConnectPage({
   const [pendingRequest, setPendingRequest] = useState<WalletConnectPendingRequest | null>(null);
   const [isResponding, setIsResponding] = useState(false);
   const [approvalPassword, setApprovalPassword] = useState("");
+  // The request whose risk was ticked: the next one starts unticked.
+  const [riskAcceptedFor, setRiskAcceptedFor] = useState<number | null>(null);
   const [sessions, setSessions] = useState<ConnectedSitePermission[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
 
@@ -1911,8 +1939,17 @@ export default function WalletConnectPage({
       method === "tron_signMessage" ||
       method === "tron_sendTransaction";
 
+    // Same reading as in the site approval window: what the request lets someone do
+    // with the user's tokens.
+    const permission = getWalletConnectTokenPermission(
+      method,
+      pendingRequest.params,
+      (pendingRequest as { chainId?: string }).chainId,
+    );
+
     const canApprove =
       !isResponding &&
+      (!permission?.needsConsent || riskAcceptedFor === pendingRequest.id) &&
       (!requiresPassword || approvalPassword.trim().length > 0);
 
     const requestTitle =
@@ -2081,6 +2118,7 @@ export default function WalletConnectPage({
           </div>
 
           <div className="appr-card">
+            {permission ? <TokenPermissionRows permission={permission} /> : null}
             <div
               style={{
                 display: "grid",
@@ -2242,6 +2280,15 @@ export default function WalletConnectPage({
               </div>
             </div>
           </div>
+
+          {permission ? <TokenPermissionRisks permission={permission} /> : null}
+          {permission?.needsConsent ? (
+            <RiskConsent
+              checked={riskAcceptedFor === pendingRequest.id}
+              disabled={isResponding}
+              onChange={(checked) => setRiskAcceptedFor(checked ? pendingRequest.id : null)}
+            />
+          ) : null}
 
           {requiresPassword ? (
             <label

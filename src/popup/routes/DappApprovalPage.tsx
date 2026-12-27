@@ -15,6 +15,12 @@ import {
 import { t, useTranslation } from "../../i18n";
 import { formatChainBadge } from "../../core/networks/chain-display";
 import type { SolanaTransactionPreview } from "../../chains/solana/solana.preview";
+import type { TokenPermission } from "../../core/security/token-permission";
+import {
+  RiskConsent,
+  TokenPermissionRisks,
+  TokenPermissionRows,
+} from "../components/TokenPermission";
 import type { TonAction, TonTransactionPreview } from "../../chains/ton/ton.connect";
 
 // chrome is a global in extension pages
@@ -43,12 +49,6 @@ type SwitchAccountData = {
   currentAccountAddress: string;
 };
 
-type Erc20ApproveData = {
-  spender: string;
-  amountRaw: string;
-  isUnlimited: boolean;
-};
-
 type TransactionDisplayData = {
   from: string;
   to: string;
@@ -56,7 +56,6 @@ type TransactionDisplayData = {
   data?: string;
   networkName: string;
   nativeCurrencySymbol: string;
-  erc20Approve?: Erc20ApproveData;
 };
 
 type TronTxDisplay = {
@@ -89,6 +88,8 @@ type PendingData = {
   switchChain?: SwitchChainData;
   switchAccount?: SwitchAccountData;
   transaction?: TransactionDisplayData;
+  // What a signature or a transaction lets someone else do with the user's tokens.
+  tokenPermission?: TokenPermission | null;
   tronTransaction?: TronTxDisplay;
   // The domain a TON ownership proof will name, null when none was asked for.
   tonProofDomain?: string | null;
@@ -130,6 +131,14 @@ function formatHexEth(hexValue: string, symbol: string): string {
     return `${formatted} ${symbol}`;
   } catch {
     return `${hexValue} (raw)`;
+  }
+}
+
+function isZeroHex(value: string | undefined): boolean {
+  try {
+    return BigInt(value ?? "0x0") === 0n;
+  } catch {
+    return false;
   }
 }
 
@@ -396,7 +405,7 @@ function MonoPre({ text }: { text: string }) {
   );
 }
 
-function SigningWarning() {
+function SigningWarning({ typedData }: { typedData?: boolean }) {
   return (
     <div style={{
       borderRadius: "var(--radius-card)",
@@ -405,7 +414,7 @@ function SigningWarning() {
       padding: "10px 12px",
       fontSize: 12, lineHeight: "17px", fontWeight: 500,
     }}>
-      {t("approval.signingWarning")}
+      {t(typedData ? "approval.typedDataWarning" : "approval.signingWarning")}
     </div>
   );
 }
@@ -420,20 +429,6 @@ function TransactionWarning() {
       fontSize: 12, lineHeight: "17px", fontWeight: 500,
     }}>
       {t("approval.transactionWarning")}
-    </div>
-  );
-}
-
-function UnlimitedApprovalWarning() {
-  return (
-    <div style={{
-      borderRadius: "var(--radius-card)",
-      border: "1px solid var(--warn)",
-      color: C.fg,
-      padding: "10px 12px",
-      fontSize: 12, lineHeight: "17px", fontWeight: 500,
-    }}>
-      {t("approval.unlimitedWarning")}
     </div>
   );
 }
@@ -659,7 +654,7 @@ export default function DappApprovalPage() {
   }
 
   function approve() {
-    if (state.status !== "ready") return;
+    if (state.status !== "ready" || finished) return;
     setWorking(true);
     setErrorMsg("");
     const needsPassword = state.data.kind === "personal_sign" || state.data.kind === "typed_data" || state.data.kind === "transaction" || state.data.kind === "tron_sign" || state.data.kind === "solana_sign" || state.data.kind === "solana_connect" || state.data.kind === "ton_connect" || state.data.kind === "ton_send";
@@ -670,13 +665,17 @@ export default function DappApprovalPage() {
         id: approvalId,
         ...(needsPassword ? { password } : {}),
       },
-      (response: { ok: boolean; error?: string; final?: boolean } | null) => {
+      (response: { ok: boolean; error?: string; final?: boolean; reason?: string } | null) => {
         if (response?.ok) {
           window.close();
         } else {
           setWorking(false);
           setFinished(Boolean(response?.final));
-          setErrorMsg(response?.error ?? t("approval.actionFailed"));
+          setErrorMsg(
+            response?.reason === "accountChanged"
+              ? t("approval.accountChanged")
+              : (response?.error ?? t("approval.actionFailed")),
+          );
         }
       },
     );
@@ -831,7 +830,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
-          primaryDisabled={!password.trim()}
+          primaryDisabled={finished || !password.trim()}
         />
       </Shell>
     );
@@ -841,16 +840,20 @@ export default function DappApprovalPage() {
 
   if (kind === "typed_data") {
     const td = data.typedDataDisplay ?? {};
+    const permission = data.tokenPermission ?? null;
+    const canSign =
+      Boolean(password.trim()) && !finished && (!permission?.needsConsent || riskAccepted);
     return (
       <Shell>
-        <ApprovalHeader title={t("approval.signTypedData")} onClose={reject} disabled={working} />
+        <ApprovalHeader title={t(permission ? "approval.signPermission" : "approval.signTypedData")} onClose={reject} disabled={working} />
         <ScrollSection>
           <RequestIntro
-            icon={PenLine}
-            text={t("approval.signTypedDataDesc", { domain })}
+            icon={permission ? KeyRound : PenLine}
+            text={t(permission ? "approval.spendPermissionDesc" : "approval.signTypedDataDesc", { domain })}
           />
 
           <ApprovalCard>
+            {permission ? <TokenPermissionRows permission={permission} /> : null}
             <AccountRow address={data.address!} />
 
             {(td.domainName || td.primaryType || td.verifyingContract) && (
@@ -887,13 +890,16 @@ export default function DappApprovalPage() {
             )}
           </ApprovalCard>
 
-          <SigningWarning />
+          {permission ? <TokenPermissionRisks permission={permission} /> : <SigningWarning typedData />}
 
           <div className="appr-form">
+            {permission?.needsConsent ? (
+              <RiskConsent checked={riskAccepted} disabled={working} onChange={setRiskAccepted} />
+            ) : null}
             <PasswordInput
               value={password}
               onChange={setPassword}
-              onEnter={password.trim() ? approve : undefined}
+              onEnter={canSign ? approve : undefined}
               disabled={working}
             />
             {errorMsg && <ErrorLine message={errorMsg} />}
@@ -906,7 +912,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
-          primaryDisabled={!password.trim()}
+          primaryDisabled={!canSign}
         />
       </Shell>
     );
@@ -916,47 +922,31 @@ export default function DappApprovalPage() {
 
   if (kind === "transaction") {
     const tx = data.transaction;
-    const erc20 = tx?.erc20Approve ?? null;
+    const permission = data.tokenPermission ?? null;
+    const canConfirm =
+      Boolean(password.trim()) && !finished && (!permission?.needsConsent || riskAccepted);
     const symbol = tx?.nativeCurrencySymbol ?? "ETH";
-    const hasData = !erc20 && tx?.data && tx.data !== "0x" && tx.data.length > 2;
+    const hasData = !permission && tx?.data && tx.data !== "0x" && tx.data.length > 2;
 
-    const title = erc20 ? t("approval.approveTokenSpending") : t("approval.confirmTransaction");
+    const title = permission ? t("approval.approveTokenSpending") : t("approval.confirmTransaction");
 
     return (
       <Shell>
         <ApprovalHeader title={title} onClose={reject} disabled={working} />
         <ScrollSection>
           <RequestIntro
-            icon={erc20 ? KeyRound : ArrowUpRight}
-            text={erc20 ? t("approval.spendPermissionDesc", { domain }) : t("approval.transactionDesc", { domain }) }
+            icon={permission ? KeyRound : ArrowUpRight}
+            text={permission ? t("approval.spendPermissionDesc", { domain }) : t("approval.transactionDesc", { domain }) }
           />
 
           <ApprovalCard>
+            {permission ? <TokenPermissionRows permission={permission} /> : null}
             <AccountRow address={data.address!} />
 
-            {erc20 ? (
-              <PreviewBox title={t("approval.tokenApproval")}>
-                <div style={{ display: "grid", gap: 8 }}>
-                  <div style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("approval.tokenContract")}</span>
-                    <span style={{ fontSize: 12, fontFamily: C.monoFont, wordBreak: "break-all" }}>{tx?.to}</span>
-                  </div>
-                  <div style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("approval.spender")}</span>
-                    <span style={{ fontSize: 12, fontFamily: C.monoFont, wordBreak: "break-all" }}>{erc20.spender}</span>
-                  </div>
-                  <div style={{ display: "grid", gap: 3 }}>
-                    <span style={{ fontSize: 11, color: C.fgMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{t("common.amount")}</span>
-                    {erc20.isUnlimited ? (
-                      <span style={{ fontSize: 14, fontWeight: 600, color: C.danger }}>{t("approval.unlimited")}</span>
-                    ) : (
-                      <span style={{ fontSize: 12, fontFamily: C.monoFont, wordBreak: "break-all" }}>
-                        {erc20.amountRaw}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </PreviewBox>
+            {permission ? (
+              tx && !isZeroHex(tx.value) ? (
+                <ChangeRows rows={[{ label: t("common.value"), value: formatHexEth(tx.value, symbol) }]} />
+              ) : null
             ) : (
               <PreviewBox title={t("approval.transactionDetails")}>
                 <div style={{ display: "grid", gap: 8 }}>
@@ -994,13 +984,17 @@ export default function DappApprovalPage() {
             )}
           </ApprovalCard>
 
-          {erc20?.isUnlimited ? <UnlimitedApprovalWarning /> : <TransactionWarning />}
+          {permission ? <TokenPermissionRisks permission={permission} /> : null}
+          {permission?.needsConsent || permission?.kind === "revoke" ? null : <TransactionWarning />}
 
           <div className="appr-form">
+            {permission?.needsConsent ? (
+              <RiskConsent checked={riskAccepted} disabled={working} onChange={setRiskAccepted} />
+            ) : null}
             <PasswordInput
               value={password}
               onChange={setPassword}
-              onEnter={password.trim() ? approve : undefined}
+              onEnter={canConfirm ? approve : undefined}
               disabled={working}
             />
             {errorMsg && <ErrorLine message={errorMsg} />}
@@ -1009,11 +1003,11 @@ export default function DappApprovalPage() {
           <OriginNotice domain={domain} method="eth_sendTransaction" />
         </ScrollSection>
         <ApprovalFooter
-          primaryLabel={erc20 ? t("approval.approve") : t("approval.confirm")}
+          primaryLabel={permission ? t("approval.approve") : t("approval.confirm")}
           onPrimary={approve}
           onReject={reject}
           working={working}
-          primaryDisabled={!password.trim()}
+          primaryDisabled={!canConfirm}
         />
       </Shell>
     );
@@ -1062,6 +1056,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
+          primaryDisabled={finished}
         />
       </Shell>
     );
@@ -1118,6 +1113,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
+          primaryDisabled={finished}
         />
       </Shell>
     );
@@ -1180,6 +1176,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
+          primaryDisabled={finished}
         />
       </Shell>
     );
@@ -1223,7 +1220,7 @@ export default function DappApprovalPage() {
             )}
           </ApprovalCard>
 
-          <SigningWarning />
+          <TransactionWarning />
 
           <div className="appr-form">
             <PasswordInput
@@ -1242,7 +1239,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
-          primaryDisabled={!password.trim()}
+          primaryDisabled={finished || !password.trim()}
         />
       </Shell>
     );
@@ -1309,7 +1306,7 @@ export default function DappApprovalPage() {
     const needsConsent =
       solanaPreview !== null && (solanaPreview.status !== "ok" || risks.length > 0);
     const canSign =
-      solanaPreview !== null && (!needsConsent || riskAccepted) && Boolean(password.trim());
+      solanaPreview !== null && (!needsConsent || riskAccepted) && Boolean(password.trim()) && !finished;
     return (
       <Shell>
         <ApprovalHeader title={t("approval.signSolanaTx")} onClose={reject} disabled={working} />
@@ -1341,15 +1338,7 @@ export default function DappApprovalPage() {
 
           <div className="appr-form">
             {needsConsent ? (
-              <label className="appr-consent">
-                <input
-                  type="checkbox"
-                  checked={riskAccepted}
-                  disabled={working}
-                  onChange={(e) => setRiskAccepted(e.target.checked)}
-                />
-                <span>{t("approval.solanaConsent")}</span>
-              </label>
+              <RiskConsent checked={riskAccepted} disabled={working} onChange={setRiskAccepted} />
             ) : null}
             <PasswordInput
               value={password}
@@ -1421,7 +1410,7 @@ export default function DappApprovalPage() {
           onPrimary={approve}
           onReject={reject}
           working={working}
-          primaryDisabled={!password.trim()}
+          primaryDisabled={finished || !password.trim()}
         />
       </Shell>
     );
@@ -1470,15 +1459,7 @@ export default function DappApprovalPage() {
 
           <div className="appr-form">
             {risks.length > 0 ? (
-              <label className="appr-consent">
-                <input
-                  type="checkbox"
-                  checked={riskAccepted}
-                  disabled={working}
-                  onChange={(e) => setRiskAccepted(e.target.checked)}
-                />
-                <span>{t("approval.solanaConsent")}</span>
-              </label>
+              <RiskConsent checked={riskAccepted} disabled={working} onChange={setRiskAccepted} />
             ) : null}
             <PasswordInput
               value={password}
@@ -1565,6 +1546,7 @@ export default function DappApprovalPage() {
         onPrimary={approve}
         onReject={reject}
         working={working}
+        primaryDisabled={finished}
       />
     </Shell>
   );

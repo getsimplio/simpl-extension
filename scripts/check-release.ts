@@ -36,6 +36,7 @@ const steps: Step[] = [
   { name: "Privacy / storage / logs", cmd: "npm run --silent check:privacy" },
   { name: "Manifest release validation", cmd: "npm run --silent check:manifest" },
   { name: "dApp permission regression", cmd: "npm run --silent check:dapp" },
+  { name: "Token access requests", cmd: "npm run --silent check:token-permission" },
   { name: "Solana adapter", cmd: "npm run --silent check:solana" },
   { name: "Solana approval preview", cmd: "npm run --silent check:solana-preview" },
   { name: "TON websites", cmd: "npm run --silent check:ton-connect" },
