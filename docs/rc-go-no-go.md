@@ -1,6 +1,6 @@
 # Release Candidate: Go / No-Go
 
-**Product:** simpl wallet extension (Chrome, Manifest V3), version `0.1.1`
+**Product:** simpl wallet extension (Chrome, Manifest V3), version `0.1.2`
 **Date:** 2026-12-27
 **Verdict:** **not yet.** The code and the store materials are ready; the items under
 "Before submission" are open. Submitting is a human decision.

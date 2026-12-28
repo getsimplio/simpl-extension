@@ -93,6 +93,30 @@ for (const doc of ["docs/privacy-policy.md", "docs/store-listing.md", "docs/secu
   );
 }
 
+// The store rejects listings that list names or repeat a word ("keyword spam",
+// Yellow Argon). 0.1.1 was rejected for naming all seven networks.
+console.log("\nStore summary and description are not keyword lists:");
+const NETWORK_NAMES = /\b(ethereum|bnb chain|base|solana|bitcoin|tron|ton)\b/gi;
+const STOP_WORDS = new Set(["and", "you", "the", "your", "can"]);
+const description = (read("docs/store-listing.md").split("**Description**")[1] ?? "")
+  .split("## Privacy tab")[0]
+  .split("\n")
+  .filter((line) => line.startsWith(">"))
+  .join("\n");
+check("description found in docs/store-listing.md", description.length > 200);
+const summary: string = manifest.description ?? "";
+check(`summary fits 132 characters (${summary.length})`, summary.length > 0 && summary.length <= 132);
+for (const [name, text] of [["summary", summary], ["description", description]]) {
+  const networks = new Set((text.match(NETWORK_NAMES) ?? []).map((n) => n.toLowerCase()));
+  check(`${name} names at most two networks`, networks.size <= 2, [...networks].join(", "));
+  const counts = new Map<string, number>();
+  for (const word of text.toLowerCase().match(/[a-z]{3,}/g) ?? []) {
+    if (!STOP_WORDS.has(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  const repeated = [...counts].filter(([, n]) => n > 5).map(([word, n]) => `${word} ×${n}`);
+  check(`${name} repeats no word more than 5 times`, repeated.length === 0, repeated.join(", "));
+}
+
 // Required release docs exist.
 console.log("\nRequired release docs present:");
 for (const doc of [
