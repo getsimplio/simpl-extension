@@ -1,7 +1,7 @@
 # Chrome Web Store: listing and form answers
 
 Copy each block into the matching field of the developer dashboard. Checked against the
-code on 2026-12-27. Keep it in step with the code: the store compares the listing and the
+code on 2026-12-28. Keep it in step with the code: the store compares the listing and the
 privacy fields with what the extension does.
 
 ## Store listing tab
@@ -17,30 +17,33 @@ privacy fields with what the extension does.
 
 **Description**
 
+Name at most two networks and don't list them: the store rejected 0.1.1 for "keyword spam"
+(Yellow Argon) because the summary and the description listed all seven. `check:store-docs`
+enforces it.
+
 > simpl is a self-custodial crypto wallet. Your recovery phrase and private keys are encrypted on your device and never sent to anyone, including us.
 >
-> NETWORKS
-> Ethereum, BNB Chain, Base, Solana, Bitcoin, TRON and TON. Sepolia, Bitcoin Testnet and Solana Devnet are there for testing.
+> It works with seven networks, including Bitcoin and Ethereum, and shows everything you hold in one place.
 >
 > WHAT YOU CAN DO
 > • Create a wallet, or import one with a recovery phrase or private key
 > • Keep several accounts, and watch any address without its keys
-> • See balances, prices and activity in one place
-> • Send and receive coins and tokens. On TON you can send GRAM, USDT, NOT and DOGS
-> • Swap tokens within one network or between networks, with the fee, the rate and the minimum you receive shown before you confirm
-> • Connect to websites that support Ethereum, TRON or Solana wallets
-> • Use it as a popup, in the side panel or in a full tab, in a dark or light theme
+> • See balances, prices and activity together
+> • Send and receive coins and tokens. Which tokens you can send depends on the network
+> • Swap tokens, with the fee, the rate and the minimum you receive shown before you confirm
+> • Connect to websites and approve their requests one by one
+> • Open it as a popup, in the side panel or in a full tab, in a dark or light theme
 >
 > YOU APPROVE EVERYTHING
-> Every connection, network switch, signature and transaction opens its own window. For Solana transactions the window shows what leaves your wallet and what arrives, and warns when a website asks for control of your tokens. On Ethereum, BNB Chain and Base it tells you who would be allowed to spend which token, how much and until when. Swaps on Ethereum, BNB Chain and Base are checked against the network before you sign. You can disconnect a website at any time, and the wallet locks itself after the time you choose.
+> Every connection, network switch, signature and transaction opens its own window. It explains the request and warns you when a website asks for control of your tokens. You can disconnect a website at any time, and simpl locks itself after the time you choose.
 >
 > FEES
-> The wallet is free. Swaps can include a simpl fee, which you see before you confirm. Blockchain networks charge their own fees.
+> The app is free. Swaps can include a simpl fee, which you see before you confirm. Blockchains charge their own fees.
 >
 > DATA
-> The wallet has no analytics and no ads. To show balances and make swaps, it sends your public addresses, swap amounts and transactions to blockchain nodes and simpl servers. simpl servers keep swap quotes and sent swaps to show you the result. Details: https://getsimpl.io/privacy
+> There are no analytics and no ads. To show balances and make swaps, simpl sends your public addresses, amounts and transactions to blockchain nodes and our servers. The servers keep quotes and sent swaps to show you the result. Details: https://getsimpl.io/privacy
 >
-> Crypto transactions cannot be undone. Keep your recovery phrase safe: if you lose it, nobody can restore your wallet.
+> Crypto transactions cannot be undone. Keep your recovery phrase safe: if you lose it, nobody can restore your funds.
 
 ## Privacy tab
 
@@ -84,6 +87,6 @@ be live before submission)
 
 ## Distribution tab
 
-- Visibility for the first upload: **Unlisted**, to check the store copy by link, then Public.
+- Visibility: **Public** (decided by the owner, 2026-12-27).
 - Trader declaration (EU): the account owner answers it. DIA SOFT DOO offers the wallet as a
   business, so "trader" is the likely answer; its contact details become public.

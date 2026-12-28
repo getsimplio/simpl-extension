@@ -7,7 +7,7 @@ Solana, Bitcoin, and TRON** from one minimal interface — send, receive, swap,
 bridge, view your portfolio and asset details, connect to dApps via an injected
 provider and WalletConnect, and approve every signature explicitly.
 
-> **Status:** early / pre-1.0 (`0.1.1`). Self-custodial — you hold your keys.
+> **Status:** early / pre-1.0 (`0.1.2`). Self-custodial — you hold your keys.
 > Use at your own risk and always keep an independent backup of your recovery
 > phrase.
 

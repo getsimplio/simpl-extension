@@ -1,6 +1,6 @@
 {
   "name": "simpl-extension",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "simpl — a clean, self-custodial multi-chain crypto wallet browser extension (EVM, Solana, Bitcoin, TRON).",
   "type": "module",
   "private": true,
