@@ -55,6 +55,7 @@ import {
   type ChartPoint,
   type CandlePoint,
 } from "../components/PriceChart";
+import type { WalletNft } from "../../core/nft/nft.types";
 import { walletService } from "../../core/wallet/wallet.service";
 import { customTokenService } from "../../core/tokens/custom-token.service";
 import { hiddenAssetService } from "../../core/tokens/hidden-asset.service";
@@ -91,7 +92,9 @@ import { useTranslation, t } from "../../i18n";
 // The History tab pulls in bridge/live-activity code — load it on first use.
 const HomeActivity = lazy(() => import("../components/ActivityList"));
 
-export type HomeTab = "assets" | "history";
+const NftGallery = lazy(() => import("../components/NftGallery"));
+
+export type HomeTab = "assets" | "nft" | "history";
 
 type CachedPortfolio = {
   assets: WalletAssetBalance[];
@@ -112,6 +115,8 @@ type HomePageProps = {
   tab: HomeTab;
   onTabChange: (tab: HomeTab) => void;
   onViewTransaction: (item: TransactionHistoryItem) => void;
+  onOpenNft: (nft: WalletNft) => void;
+  onAddNft: () => void;
   selectedAccount: WalletAccount | null;
   walletState: WalletState;
   onAccounts: () => void;
@@ -2334,6 +2339,39 @@ export function HomePage(props: HomePageProps) {
     </div>
   );
 
+  const chainFamily = getChainFamily(selectedChainId);
+  const supportsNfts =
+    ["evm", "solana", "ton"].includes(chainFamily) && selectedChainId !== SOLANA_DEVNET_CHAIN_ID;
+  // The remembered tab may not exist on this network or in this layout.
+  const activeTab: HomeTab =
+    (props.tab === "nft" && !supportsNfts) || (props.tab === "history" && splitHistory)
+      ? "assets"
+      : props.tab;
+
+  const nftList = (
+    <Suspense fallback={<div className="home-empty">{t("common.loading")}</div>}>
+      <NftGallery
+        accountId={props.selectedAccount.id}
+        chainId={selectedChainId}
+        onAdd={chainFamily === "evm" ? props.onAddNft : null}
+        onOpen={props.onOpenNft}
+      />
+    </Suspense>
+  );
+
+  const tabButton = (tab: HomeTab, label: string) => (
+    <button
+      type="button"
+      role="tab"
+      id={`home-tab-${tab}`}
+      aria-selected={tab === activeTab}
+      className="home-tab"
+      onClick={() => props.onTabChange(tab)}
+    >
+      {label}
+    </button>
+  );
+
   const historyList = (
     <Suspense fallback={<div className="home-empty">{t("common.loading")}</div>}>
       <HomeActivity
@@ -2555,10 +2593,17 @@ export function HomePage(props: HomePageProps) {
           <>
             <section className="home-main">
               <div className="home-tabs">
-                <h2 className="home-panel-title">{t("home.assets")}</h2>
-                {addTokenButton}
+                {supportsNfts ? (
+                  <div className="home-tabs__list" role="tablist">
+                    {tabButton("assets", t("home.assets"))}
+                    {tabButton("nft", t("nft.tab"))}
+                  </div>
+                ) : (
+                  <h2 className="home-panel-title">{t("home.assets")}</h2>
+                )}
+                {activeTab === "nft" ? null : addTokenButton}
               </div>
-              {assetList}
+              {activeTab === "nft" ? nftList : assetList}
             </section>
             <section className="home-aside">
               <div className="home-tabs">
@@ -2571,37 +2616,16 @@ export function HomePage(props: HomePageProps) {
           <>
             <div className="home-tabs">
               <div className="home-tabs__list" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  id="home-tab-assets"
-                  aria-selected={props.tab === "assets"}
-                  className="home-tab"
-                  onClick={() => props.onTabChange("assets")}
-                >
-                  {t("home.assets")}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id="home-tab-history"
-                  aria-selected={props.tab === "history"}
-                  className="home-tab"
-                  onClick={() => props.onTabChange("history")}
-                >
-                  {t("home.history")}
-                </button>
+                {tabButton("assets", t("home.assets"))}
+                {supportsNfts ? tabButton("nft", t("nft.tab")) : null}
+                {tabButton("history", t("home.history"))}
               </div>
 
-              {addTokenButton}
+              {activeTab === "nft" ? null : addTokenButton}
             </div>
-            {props.tab === "history" ? (
-              <div role="tabpanel" aria-labelledby="home-tab-history">
-                {historyList}
-              </div>
-            ) : (
-              <div role="tabpanel" aria-labelledby="home-tab-assets">{assetList}</div>
-            )}
+            <div role="tabpanel" aria-labelledby={`home-tab-${activeTab}`}>
+              {activeTab === "history" ? historyList : activeTab === "nft" ? nftList : assetList}
+            </div>
           </>
         )}
       </div>

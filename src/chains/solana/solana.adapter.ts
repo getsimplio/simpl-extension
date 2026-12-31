@@ -19,6 +19,7 @@ import { solanaErrorFor } from "./solana.errors";
 import { getSolBalanceLamports } from "./solana.balance";
 import { resolveTokenMetadata } from "./solana.tokens";
 import { fetchSolanaPortfolio } from "./solana.portfolio-api";
+import { isNftHolding } from "./solana.nfts";
 import {
   getSolanaTransactionStatus,
   loadSolanaActivity,
@@ -144,6 +145,8 @@ export async function getSolanaPortfolio(
     const custom = customByMint.get(token.mint);
     const known = resolveTokenMetadata(token.mint);
     const decimals = token.decimals;
+    // A single indivisible unit is an NFT and lives in the NFT tab.
+    if (isNftHolding(token) && !known.isVerified && !custom) continue;
     const formatted =
       token.uiAmountString ?? formatTokenAmount(token.amount ?? "0", decimals);
 

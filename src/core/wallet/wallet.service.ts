@@ -55,8 +55,10 @@ import { TON_NATIVE_TOKEN, resolveTrustedJetton } from "../../chains/ton/ton.tok
 import { JETTON_FEE_RESERVE_NANO } from "../../chains/ton/ton.jetton-transfer";
 import {
   prepareJettonTransfer,
+  prepareTonNftTransfer,
   sendJetton,
   sendTonDappMessages,
+  sendTonNft,
   sendTonSwap,
 } from "../../chains/ton/ton.transactions";
 import {
@@ -65,6 +67,7 @@ import {
   type TonProofReply,
 } from "../../chains/ton/ton.connect";
 import type { TonSwapOrder } from "../../chains/ton/ton.swap";
+import { NFT_FEE_RESERVE_NANO } from "../../chains/ton/ton.nfts";
 import type { KeyPair } from "@ton/crypto";
 import {
   getRequiredSolanaConfigByChainId,
@@ -83,6 +86,12 @@ import {
   prepareSplTransfer,
   sendSplTransfer,
 } from "../../chains/solana/solana.spl-transfer";
+import {
+  prepareProgrammableNftTransfer,
+  sendProgrammableNft,
+} from "../../chains/solana/solana.nft-transfer";
+import { buildEvmNftTransfer, previewEvmNftTransfer } from "../nft/evm-nft";
+import { NftError, type NftSendPreview, type WalletNft } from "../nft/nft.types";
 import {
   formatTokenAmount,
   lamportsToSol,
@@ -1286,6 +1295,114 @@ export class WalletService {
       comment,
       onSubmitted,
     });
+  }
+
+  // Check an NFT transfer and work out its cost without signing anything.
+  async previewNftSend(input: {
+    nft: WalletNft;
+    toAddress: string;
+    quantity: bigint;
+  }): Promise<NftSendPreview> {
+    const { nft, toAddress, quantity } = input;
+    if (nft.standard === "erc721" || nft.standard === "erc1155") {
+      return previewEvmNftTransfer(nft, toAddress, quantity);
+    }
+    if (nft.standard === "ton") {
+      await prepareTonNftTransfer({
+        config: getRequiredTonConfigByChainId(nft.chainId),
+        fromAddress: nft.owner,
+        toAddress,
+        nftAddress: nft.contract,
+      });
+      return {
+        networkFee: nanoToTon(NFT_FEE_RESERVE_NANO),
+        networkFeeIsMaximum: true,
+        nativeSymbol: TON_NATIVE_TOKEN.symbol,
+        accountDeposit: null,
+      };
+    }
+    const transfer = {
+      config: getRequiredSolanaConfigByChainId(nft.chainId),
+      ownerAddress: nft.owner,
+      mintAddress: nft.contract,
+      recipient: toAddress,
+    };
+    const plan =
+      nft.standard === "solanaProgrammable"
+        ? await prepareProgrammableNftTransfer(transfer)
+        : await prepareSplTransfer({ ...transfer, amount: 1n, expectedDecimals: 0 });
+    return {
+      networkFee: lamportsToSol(plan.networkFeeLamports),
+      networkFeeIsMaximum: false,
+      nativeSymbol: "SOL",
+      accountDeposit:
+        plan.accountRentLamports > 0n ? lamportsToSol(plan.accountRentLamports) : null,
+    };
+  }
+
+  // Send an NFT from the selected account, on the NFT's own network. The caller
+  // is responsible for user approval.
+  async sendNft(input: {
+    nft: WalletNft;
+    toAddress: string;
+    quantity: bigint;
+    onSubmitted?: (hash: string) => void;
+  }): Promise<SendTokenOnChainResult> {
+    const { nft, toAddress: recipient, quantity, onSubmitted } = input;
+    const walletState = await this.storage.getWalletState();
+    const account = this.getRequiredSelectedAccount(walletState);
+
+    if (account.type === "watch") {
+      throw new Error("Watch-only wallet cannot send transactions.");
+    }
+    // The gallery may have been opened for another account.
+    const assertOwner = (address: string) => {
+      if (address !== nft.owner) throw new NftError("NFT_NOT_OWNED");
+    };
+
+    if (nft.standard === "erc721" || nft.standard === "erc1155") {
+      assertOwner(account.address);
+      const { hash, explorerUrl } = await this.sendPreparedTransactionForChain({
+        transaction: buildEvmNftTransfer(nft, recipient, quantity),
+        chainId: nft.chainId,
+        expectedAccountId: account.id,
+      });
+      return { hash, explorerUrl };
+    }
+
+    const payload = await this.getDecryptedPayloadForSensitiveOperation();
+    if (nft.standard === "ton") {
+      const material = this.deriveTonMaterialForAccount(account, payload);
+      assertOwner(material.address);
+      const { hash, explorerUrl } = await sendTonNft({
+        config: getRequiredTonConfigByChainId(nft.chainId),
+        keyPair: material.keyPair,
+        fromAddress: material.address,
+        toAddress: recipient,
+        nftAddress: nft.contract,
+        onSubmitted,
+      });
+      return { hash, explorerUrl };
+    }
+
+    const config = getRequiredSolanaConfigByChainId(nft.chainId);
+    const material = this.deriveSolanaMaterialForAccount(account, payload);
+    assertOwner(material.address);
+    const transfer = {
+      config,
+      fromSecretKey: material.secretKey,
+      mintAddress: nft.contract,
+      recipient,
+      onSubmitted,
+    };
+    const { signature } =
+      nft.standard === "solanaProgrammable"
+        ? await sendProgrammableNft(transfer)
+        : await sendSplTransfer({ ...transfer, amount: 1n, expectedDecimals: 0 });
+    return {
+      hash: signature,
+      explorerUrl: getSolanaTransactionExplorerUrl(config, signature),
+    };
   }
 
   async sendSelectedPreparedTransaction(input: {

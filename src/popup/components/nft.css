@@ -1,0 +1,188 @@
+/* NFT tab, details and sending. Values come from terminal.css. */
+
+.nft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 12px var(--gutter);
+}
+
+.nft-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-1);
+  cursor: pointer;
+  text-align: left;
+}
+
+.nft-image {
+  display: flex;
+  overflow: hidden;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-chip);
+  color: var(--ink-3);
+}
+
+.nft-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.nft-tile:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+}
+
+.nft-tile__name,
+.nft-tile__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nft-tile__name {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.nft-tile__sub {
+  min-height: 16px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nft-gallery__more {
+  padding: 4px var(--gutter) 12px;
+}
+
+.nft-gallery__note {
+  margin: 0;
+  padding: 12px var(--gutter);
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.nft-folded {
+  border-top: 1px solid var(--line);
+}
+
+.nft-folded summary {
+  padding: 12px var(--gutter);
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.nft-folded p {
+  margin: 0;
+  padding: 0 var(--gutter) 12px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.nft-folded button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--gutter);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nft-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+
+.nft-page h1 {
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.nft-page h2 {
+  margin: 0 0 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.nft-page p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nft-page__image {
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+}
+
+.nft-page__actions {
+  display: grid;
+  gap: 8px;
+}
+
+.nft-page__summary {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.nft-page label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+
+.nft-page__address {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.nft-page__found {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nft-title {
+  color: var(--ink-1);
+  font-size: 13px;
+  font-weight: 600;
+}

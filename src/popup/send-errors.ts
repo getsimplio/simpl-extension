@@ -22,6 +22,15 @@ const KEY_BY_CODE: Record<string, TranslationKey> = {
   TRANSACTION_FAILED: "send.err.failed",
   TRANSACTION_EXPIRED: "send.err.expired",
   SOLANA_NETWORK_ERROR: "send.err.network",
+  // NFT
+  NFT_NOT_FOUND: "nft.err.notFound",
+  NFT_NOT_OWNED: "nft.err.notOwned",
+  NFT_BAD_RECIPIENT: "nft.err.recipient",
+  NFT_BAD_QUANTITY: "nft.err.quantity",
+  NFT_TRANSFER_BLOCKED: "nft.err.blocked",
+  NFT_LOCKED: "nft.err.locked",
+  NFT_NO_GAS: "nft.err.noGas",
+  NFT_NETWORK: "send.err.network",
   // TON
   TON_INSUFFICIENT_JETTON_BALANCE: "send.err.insufficientToken",
   TON_INSUFFICIENT_FOR_JETTON_FEE: "send.err.tonFee",
