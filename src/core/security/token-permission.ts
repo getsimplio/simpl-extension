@@ -156,6 +156,32 @@ export function readTransactionPermission(
   }
 }
 
+export type NftTransferCall = {
+  from: string;
+  recipient: string;
+  tokenId: string;
+  // More than one only for ERC-1155.
+  quantity: string;
+};
+
+// safeTransferFrom of ERC-721 (with and without data) and of ERC-1155.
+const NFT_TRANSFER = new Set(["42842e0e", "b88d4fde", "f242432a"]);
+
+/** Who gets which NFT in a contract call, or null when it is not such a call. */
+export function readNftTransfer(data: string | undefined): NftTransferCall | null {
+  const hex = (data ?? "").toLowerCase().replace(/^0x/, "");
+  if (!NFT_TRANSFER.has(hex.slice(0, 8)) || !/^[0-9a-f]{200,}$/.test(hex)) return null;
+  const words = [0, 1, 2, 3].map((index) => hex.slice(8 + index * 64, 72 + index * 64));
+  const isMulti = hex.startsWith("f242432a");
+  if (isMulti && words[3].length !== 64) return null;
+  return {
+    from: getAddress(`0x${words[0].slice(24)}`),
+    recipient: getAddress(`0x${words[1].slice(24)}`),
+    tokenId: BigInt(`0x${words[2]}`).toString(),
+    quantity: isMulti ? BigInt(`0x${words[3]}`).toString() : "1",
+  };
+}
+
 type RecordLike = Record<string, unknown>;
 
 function asRecord(value: unknown): RecordLike {

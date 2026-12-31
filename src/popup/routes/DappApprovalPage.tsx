@@ -15,7 +15,7 @@ import {
 import { t, useTranslation } from "../../i18n";
 import { formatChainBadge } from "../../core/networks/chain-display";
 import type { SolanaTransactionPreview } from "../../chains/solana/solana.preview";
-import type { TokenPermission } from "../../core/security/token-permission";
+import { readNftTransfer, type TokenPermission } from "../../core/security/token-permission";
 import {
   RiskConsent,
   TokenPermissionRisks,
@@ -923,6 +923,7 @@ export default function DappApprovalPage() {
   if (kind === "transaction") {
     const tx = data.transaction;
     const permission = data.tokenPermission ?? null;
+    const nftTransfer = permission ? null : readNftTransfer(tx?.data);
     const canConfirm =
       Boolean(password.trim()) && !finished && (!permission?.needsConsent || riskAccepted);
     const symbol = tx?.nativeCurrencySymbol ?? "ETH";
@@ -941,6 +942,17 @@ export default function DappApprovalPage() {
 
           <ApprovalCard>
             {permission ? <TokenPermissionRows permission={permission} /> : null}
+            {nftTransfer ? (
+              <ChangeRows
+                rows={[
+                  {
+                    label: t("nft.youSend"),
+                    value: `NFT #${nftTransfer.tokenId}${nftTransfer.quantity === "1" ? "" : ` × ${nftTransfer.quantity}`}`,
+                  },
+                  { label: t("send.recipientAddress"), value: nftTransfer.recipient },
+                ]}
+              />
+            ) : null}
             <AccountRow address={data.address!} />
 
             {permission ? (
@@ -953,7 +965,7 @@ export default function DappApprovalPage() {
                   {tx && (
                     <>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, fontSize: 13 }}>
-                        <span style={{ color: C.fgMuted, flexShrink: 0 }}>{t("common.to")}</span>
+                        <span style={{ color: C.fgMuted, flexShrink: 0 }}>{t(nftTransfer ? "nft.contract" : "common.to")}</span>
                         <span style={{ fontWeight: 600, fontFamily: C.monoFont, fontSize: 12, textAlign: "right", wordBreak: "break-all" }}>
                           {tx.to}
                         </span>

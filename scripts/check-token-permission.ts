@@ -6,6 +6,7 @@
 
 import { AbiCoder, id } from "ethers";
 import {
+  readNftTransfer,
   readTransactionPermission,
   readTypedDataPermission,
   signedPrimaryType,
@@ -33,6 +34,17 @@ function call(signature: string, values: unknown[]): string {
 }
 
 console.log("START TOKEN PERMISSION CHECK\n\nTransactions:");
+{
+  const single = readNftTransfer(call("safeTransferFrom(address,address,uint256)", [OWNER, SPENDER, 1204n]));
+  check("an NFT transfer names the recipient and the token",
+    single?.from === OWNER && single.recipient === SPENDER && single.tokenId === "1204" && single.quantity === "1", single);
+  const several = readNftTransfer(
+    call("safeTransferFrom(address,address,uint256,uint256,bytes)", [OWNER, SPENDER, 7n, 3n, "0x"]));
+  check("an ERC-1155 transfer names the quantity", several?.tokenId === "7" && several.quantity === "3", several);
+  check("other calls and cut-off data are not NFT transfers",
+    readNftTransfer(call("transfer(address,uint256)", [SPENDER, 1n])) === null &&
+      readNftTransfer("0x42842e0e00") === null && readNftTransfer(undefined) === null);
+}
 {
   const approve = (amount: bigint, to = USDT, chainId = 1) =>
     readTransactionPermission(call("approve(address,uint256)", [SPENDER, amount]), to, chainId);
