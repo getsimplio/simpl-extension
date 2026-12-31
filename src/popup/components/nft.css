@@ -1,0 +1,473 @@
+/* NFT tab, details, sending and adding. Values come from terminal.css. */
+
+/* ── Tab on Home ────────────────────────────────────────────── */
+
+.nft-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px 8px;
+  padding: 12px var(--gutter);
+}
+
+.nft-tile {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-1);
+  cursor: pointer;
+  text-align: left;
+}
+
+.nft-image {
+  display: flex;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-chip);
+  color: var(--ink-3);
+}
+
+.nft-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.nft-tile__count {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 0 5px;
+  border-radius: var(--radius-card);
+  background: var(--bg-canvas);
+  font: 500 11px/17px var(--font-mono);
+}
+
+.nft-tile__name,
+.nft-tile__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nft-tile__name {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.nft-tile__sub {
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.nft-empty {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 28px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+}
+
+.nft-empty strong {
+  color: var(--ink-1);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nft-empty .btn {
+  margin-top: 10px;
+}
+
+.nft-gallery__more {
+  padding: 0 var(--gutter) 12px;
+}
+
+.nft-gallery__note {
+  margin: 0;
+  padding: 12px var(--gutter);
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.nft-folded {
+  border-top: 1px solid var(--line);
+}
+
+.nft-folded summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 var(--gutter);
+  background: var(--bg-card);
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  list-style: none;
+}
+
+.nft-folded summary span {
+  color: var(--ink-3);
+  font: 400 12px/16px var(--font-mono);
+}
+
+.nft-folded summary svg {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+.nft-folded[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.nft-folded p {
+  margin: 0;
+  padding: 10px var(--gutter);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.nft-folded button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--gutter);
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Pages ──────────────────────────────────────────────────── */
+
+html .nft-page > .screen-body {
+  padding: 0 !important;
+}
+
+.nft-title {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nft-network {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.nft-label {
+  display: block;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+.nft-block,
+.nft-section {
+  border-bottom: 1px solid var(--line);
+}
+
+.nft-block {
+  padding: 12px var(--gutter);
+}
+
+.nft-section > .nft-label {
+  padding: 12px var(--gutter) 0;
+}
+
+.nft-block--plain {
+  border-bottom: 0;
+}
+
+.nft-block h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-1);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.nft-block p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nft-block .nft-label + p {
+  margin-top: 6px;
+}
+
+.nft-block--sent {
+  background: var(--bg-card);
+}
+
+.nft-block--sent h2 {
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.nft-block--sent svg,
+.nft-found h2 svg {
+  flex: none;
+  color: var(--secure);
+}
+
+.nft-hero {
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-card);
+}
+
+.nft-hero .nft-image {
+  width: 248px;
+  margin: 0 auto;
+}
+
+.nft-hidden-picture {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  height: 160px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.nft-note {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.nft-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+
+.nft-note[data-danger] svg {
+  color: var(--danger);
+}
+
+.nft-rows {
+  margin: 0;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+
+.nft-section .nft-rows {
+  border-bottom: 0;
+}
+
+.nft-rows div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.nft-rows div + div {
+  border-top: 1px solid var(--line);
+}
+
+.nft-rows dt {
+  flex: none;
+  max-width: 50%;
+  color: var(--ink-3);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.nft-rows dd {
+  min-width: 0;
+  margin: 0;
+  padding: 7px 0;
+  color: var(--ink-1);
+  font: 500 12px/18px var(--font-mono);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.nft-identity {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-card);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.nft-identity strong {
+  display: block;
+  color: var(--ink-1);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.nft-block .nft-address {
+  font: 400 13px/21px var(--font-mono);
+  word-break: break-all;
+}
+
+.nft-address strong {
+  color: var(--ink-1);
+  font-weight: 600;
+}
+
+.nft-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.nft-fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nft-input {
+  position: relative;
+  display: block;
+}
+
+html .nft-input .input {
+  width: 100%;
+  padding-right: 92px !important;
+}
+
+.nft-paste {
+  position: absolute;
+  top: 8px;
+  right: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.nft-field-error {
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.nft-found {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+
+.nft-found h2 {
+  height: 32px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-chip);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.nft-found .nft-identity,
+.nft-found .nft-rows {
+  padding-right: 12px;
+  padding-left: 12px;
+}
+
+.nft-found .nft-rows {
+  border-bottom: 0;
+}
+
+.nft-footer {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 12px var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--bg-card);
+}
+
+.nft-footer .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nft-tile:focus-visible,
+.nft-folded summary:focus-visible,
+.nft-folded button:focus-visible,
+.nft-paste:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+html .nft-footer a.btn {
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+html .nft-input .input {
+  font: 400 12px/18px var(--font-mono) !important;
+}
+
+/* Full-page tab: the buttons keep the width of the form above them. */
+html[data-simple-surface="fullscreen"] .nft-footer {
+  padding-inline: max(var(--gutter), calc((100% - var(--form-w, 100%)) / 2 + var(--gutter)));
+}

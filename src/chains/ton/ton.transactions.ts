@@ -41,6 +41,7 @@ import {
   buildTonComment,
   getJettonWalletAddress,
 } from "./ton.jetton-transfer";
+import { NFT_ATTACHED_NANO, NFT_FEE_RESERVE_NANO, buildNftTransferBody } from "./ton.nfts";
 import { toTonMessage, tonOutflow, type TonDappMessage } from "./ton.connect";
 import { buildTonSwapMessage, tonSwapGasNeeded, type TonSwapOrder } from "./ton.swap";
 import { getTonJettonBalances } from "./ton.jettons";
@@ -278,6 +279,40 @@ export async function sendJetton(params: SendJettonParams): Promise<SendNativeTo
         sender: plan.sender,
         comment: params.comment,
       }),
+    }),
+  ]);
+}
+
+export type SendTonNftParams = Omit<TonSendBase, "comment"> & {
+  // NFT item contract.
+  nftAddress: string;
+};
+
+// Checks an NFT transfer with public data only. Who owns the item is enforced by
+// its own contract: a transfer from anyone else is refused and the gas returns.
+export async function prepareTonNftTransfer(
+  params: Pick<SendTonNftParams, "config" | "fromAddress" | "toAddress" | "nftAddress">,
+): Promise<{ info: TonWalletInformation; item: Address; recipient: Address }> {
+  const item = Address.parse(params.nftAddress);
+  const { address: recipient } = resolveRecipient(params.toAddress);
+  if (recipient.equals(item) || recipient.equals(Address.parse(params.fromAddress))) {
+    throw tonErrorFor("TON_RECIPIENT_NOT_WALLET");
+  }
+  const info = await getTonWalletInformation(params.fromAddress, params.config);
+  if (info.balanceNano < NFT_FEE_RESERVE_NANO) {
+    throw tonErrorFor("TON_INSUFFICIENT_FOR_JETTON_FEE");
+  }
+  return { info, item, recipient };
+}
+
+export async function sendTonNft(params: SendTonNftParams): Promise<SendNativeTonResult> {
+  const { info, item, recipient } = await prepareTonNftTransfer(params);
+  return signAndBroadcast(params, info, [
+    internal({
+      to: item,
+      value: NFT_ATTACHED_NANO,
+      bounce: true,
+      body: buildNftTransferBody({ recipient, sender: Address.parse(params.fromAddress) }),
     }),
   ]);
 }

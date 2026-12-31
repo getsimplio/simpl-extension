@@ -14,6 +14,7 @@
 //   GET  /account?address=
 //   GET  /history?address=&limit=
 //   GET  /jettons?address=
+//   GET  /nfts?address=&offset=
 //   POST /send-boc            { boc }
 //   GET  /tx/status?account=&hash=
 //   GET  /prices/spot?vs=usd,eur            (kept; gateway market-data route)
@@ -82,6 +83,18 @@ export type TonJettonsDto = {
   jettons?: TonJettonDto[];
   balances?: TonJettonDto[];
 };
+
+export type TonNftDto = {
+  address?: string;
+  collectionName?: string | null;
+  name?: string | null;
+  description?: string | null;
+  imageUrls?: string[];
+  attributes?: Array<{ name?: string; value?: string }>;
+  trusted?: boolean;
+};
+
+export type TonNftsDto = { items?: TonNftDto[]; nextOffset?: number | null };
 
 export type TonSendBocResultDto = {
   ok?: boolean;
@@ -223,6 +236,15 @@ export const tonApiClient = {
       config,
       `/jettons?address=${encodeURIComponent(address)}`,
       "TON_JETTON_FETCH_FAILED",
+    );
+  },
+
+  // One page of the NFTs an address holds. Throws TON_PROVIDER_UNAVAILABLE.
+  getNfts(config: TonChainConfig, address: string, offset: number): Promise<TonNftsDto> {
+    return requestJson<TonNftsDto>(
+      config,
+      `/nfts?address=${encodeURIComponent(address)}&offset=${offset}`,
+      "TON_PROVIDER_UNAVAILABLE",
     );
   },
 

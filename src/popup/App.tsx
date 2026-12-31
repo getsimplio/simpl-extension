@@ -15,6 +15,7 @@ import { UnlockPage } from "./routes/UnlockPage";
 import { HomePage, type HomeTab } from "./routes/HomePage";
 import type { TransactionHistoryItem } from "../core/transactions/transaction-history.service";
 import { parseBackupStatus, markSkipped, toSecuritySettingsPatch } from "../core/security/backup-status";
+import type { WalletNft } from "../core/nft/nft.types";
 import { openSidePanel } from "./surface-actions";
 import { isNativeSwapEnabled } from "../core/config/swap-asset-availability";
 import { useBridgeAssetAllowlist } from "./hooks/useSwapAssetAllowlist";
@@ -49,6 +50,8 @@ const ImportAccountPage = lazy(() =>
 const AddCustomTokenPage = lazy(() =>
   import("./routes/AddCustomTokenPage").then((m) => ({ default: m.AddCustomTokenPage })),
 );
+const NftPage = lazy(() => import("./routes/NftPage").then((m) => ({ default: m.NftPage })));
+const AddNftPage = lazy(() => import("./routes/AddNftPage").then((m) => ({ default: m.AddNftPage })));
 const SendPage = lazy(() => import("./routes/SendPage").then((m) => ({ default: m.SendPage })));
 const RevealSeedPage = lazy(() => import("./routes/RevealSeedPage").then((m) => ({ default: m.RevealSeedPage })));
 const RevealPrivateKeyPage = lazy(() =>
@@ -129,6 +132,8 @@ export type PopupRoute =
   | "add-watch-wallet"
   | "import-account"
   | "add-custom-token"
+  | "nft"
+  | "add-nft"
   | "reveal-seed"
   | "reveal-private-key"
   | "backup-verify"
@@ -287,6 +292,7 @@ export function App() {
   const [viewState, setViewState] = useState<PopupViewState | null>(null);
   const [selectedAsset, setSelectedAsset] =
     useState<WalletAssetBalance | null>(null);
+  const [selectedNft, setSelectedNft] = useState<WalletNft | null>(null);
   const [selectedTransaction, setSelectedTransaction] =
     useState<TransactionHistoryItem | null>(null);
   // Asset preselected as the receive/TO token when Swap is opened from an
@@ -613,6 +619,11 @@ export function App() {
     onSettings={() => setRoute("settings")}
     onAddCustomToken={() => setRoute("add-custom-token")}
     onSendAsset={openSendPage}
+    onOpenNft={(nft) => {
+      setSelectedNft(nft);
+      setRoute("nft");
+    }}
+    onAddNft={() => setRoute("add-nft")}
     onRefresh={refresh}
     onHistory={() => setRoute("transaction-history")}
     onBackup={() => setRoute("backup-verify")}
@@ -911,6 +922,36 @@ export function App() {
               await syncViewState();
               setRoute("home");
             }}
+          />
+        );
+
+      case "nft":
+        if (!viewState.selectedAccount || !selectedNft) {
+          return null;
+        }
+
+        return (
+          <NftPage
+            nft={selectedNft}
+            account={viewState.selectedAccount}
+            onBack={() => {
+              setSelectedNft(null);
+              setRoute("home");
+            }}
+          />
+        );
+
+      case "add-nft":
+        if (!viewState.walletState || !viewState.selectedAccount) {
+          return null;
+        }
+
+        return (
+          <AddNftPage
+            account={viewState.selectedAccount}
+            chainId={viewState.walletState.selectedChainId}
+            onBack={() => setRoute("home")}
+            onAdded={() => setRoute("home")}
           />
         );
 

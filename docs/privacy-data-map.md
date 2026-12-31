@@ -20,6 +20,7 @@ RPC nodes and to data/market/swap APIs required to operate the wallet.
 | Account addresses | Local storage | Show balances, build transactions | Sent to **RPC nodes** and **swap/bridge APIs** as the `from`/`taker` when you query balances or request a quote (inherent to using a blockchain) | Local until removed; third parties per their own policies | Remove account / reset | Required for functionality |
 | Balances | Fetched live from RPC; cached locally | Portfolio / asset view | Derived from RPC queries (node sees address + IP) | Cache cleared on lock/refresh | Reset / clear data | Required for functionality |
 | Transaction history | Read from chain / explorers; some local metadata | Activity view, asset details | Queried from RPC / explorer / Simpl API | Local cache; chain data is public & permanent | Reset / clear data | Required for functionality |
+| NFTs | Contracts added by hand and hidden items: local storage | Show and send NFTs | TON and Solana lists: the public address goes to the Simpl API. EVM: ownership is read from an RPC node | Local until reset | Hide an item; reset / clear data | Required for functionality |
 | Swap check and result | EVM address, unsigned swap transaction, quote id, transaction hash | Check a swap before signing; show promised vs received amounts | Sent to the Simpl API; the check itself is not stored, quotes and sent swaps are | Unconfirmed reports stay on the device up to 7 days; on-chain data is public & permanent | Reset / clear data | Required for functionality |
 | Connected sites & dApp approvals | Local storage | Remember which origins you approved | **No** (local only) | Until revoked | Connected Sites page → revoke | Not transmitted |
 | Token / market prices & charts | Fetched from the Simpl API gateway (`api.getsimpl.io`); CoinGecko is an upstream source **behind** the gateway, not contacted directly | Show fiat values & charts | Request sends **token contract address + chainId + range** (public identifiers), **not** your wallet address | Not retained by the wallet beyond cache | n/a | Required for functionality |
@@ -38,7 +39,10 @@ RPC nodes and to data/market/swap APIs required to operate the wallet.
   portfolio, and the swap/bridge proxy.
 - WalletConnect / Reown relay + verify/explorer APIs — only when the user
   initiates a WalletConnect session.
-- IPFS / Arweave gateways — Solana off-chain token metadata only.
+- IPFS / Arweave gateways, and the host an NFT or token names for its own
+  metadata — public descriptions and pictures. The host sees the IP address, as
+  with any picture on the web, never the wallet address. NFTs that look like
+  spam are not loaded until the user asks.
 
 The exact host allowlist (matching `host_permissions`) is in
 `docs/endpoint-inventory.md`.
