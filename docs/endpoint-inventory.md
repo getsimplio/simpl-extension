@@ -44,10 +44,10 @@ they are declared explicitly. `host_permissions` no longer uses `<all_urls>`.
 | `api.devnet.solana.com` | Solana devnet RPC | `chains/solana/solana.config.ts`, chain-registry |
 | `api.trongrid.io` | TRON JSON-RPC / TronGrid API | chain-registry, TRON adapter |
 | `blockstream.info` | Bitcoin Esplora API (mainnet `/api`, testnet `/testnet/api`) | chain-registry, BTC adapter |
-| `api.getsimpl.io` | **Primary gateway** — prices/charts, TON RPC (`/v1/ton`), Solana portfolio, LI.FI bridge proxy, swap proxy, provider health, runtime config (`/v1/config/runtime`) | `core/prices/*`, `core/bridge/lifi-bridge.service.ts`, `core/swaps/*`, `core/ton/*`, `chains/solana/solana.portfolio-api.ts`, `core/api/provider-health.service.ts`, `core/config/runtime-config.service.ts` |
+| `api.getsimpl.io` | **Primary gateway** — prices/charts, TON RPC and NFT list (`/v1/ton`), Solana portfolio, LI.FI bridge proxy, swap proxy, provider health, runtime config (`/v1/config/runtime`) | `core/prices/*`, `core/bridge/lifi-bridge.service.ts`, `core/swaps/*`, `core/ton/*`, `chains/solana/solana.portfolio-api.ts`, `core/api/provider-health.service.ts`, `core/config/runtime-config.service.ts` |
 | `api.0x.org` (not in `host_permissions`) | 0x swap API — **production must use the Simpl swap proxy**; direct calls (with a client-side `0x-api-key`) are a DEV-only fallback and `getZeroXBaseUrl()` throws in a production build if the proxy is unset | `core/swap/zeroXSwapService.ts` |
 | `*.walletconnect.com`, `*.walletconnect.org` | WalletConnect verify / explorer / relay-discovery over HTTPS (relay itself is WSS, governed by CSP) | `@reown/walletkit` + `@walletconnect/core` in `background/walletconnect-offscreen.ts` |
-| `arweave.net`, `ipfs.io`, `cloudflare-ipfs.com`, `dweb.link`, `gateway.pinata.cloud` | Solana off-chain token/NFT **metadata JSON** gateways | `chains/solana/solana.tokens.ts` |
+| `arweave.net`, `ipfs.io`, `cloudflare-ipfs.com`, `dweb.link`, `gateway.pinata.cloud` | Off-chain token/NFT **metadata JSON** and picture gateways | `core/tokens/offchain-metadata.ts`, `core/nft/nft-media.ts` |
 
 ## NOT in `host_permissions` (by design)
 
@@ -65,7 +65,7 @@ they are declared explicitly. `host_permissions` no longer uses `<all_urls>`.
 
 `chains/solana/solana.tokens.ts` also fetches metadata from **arbitrary on-chain
 `https://` URIs** (a token can point its metadata anywhere). With `<all_urls>`
-removed, such fetches now rely on the target host's CORS headers instead of the
+removed (NFT metadata on every network works the same way, `core/nft/nft-media.ts`), such fetches now rely on the target host's CORS headers instead of the
 extension's blanket grant: CORS-permissive hosts still work, restrictive ones
 degrade gracefully (the token still renders from on-chain data; off-chain
 name/logo enrichment is skipped).

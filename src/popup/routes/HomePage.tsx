@@ -2359,6 +2359,19 @@ export function HomePage(props: HomePageProps) {
     </Suspense>
   );
 
+  const addNftButton =
+    chainFamily === "evm" ? (
+      <button
+        type="button"
+        className="home-add-token"
+        aria-label={t("nft.add")}
+        onClick={props.onAddNft}
+      >
+        <Plus size={14} aria-hidden="true" />
+        {t("nft.tab")}
+      </button>
+    ) : null;
+
   const tabButton = (tab: HomeTab, label: string) => (
     <button
       type="button"
@@ -2601,7 +2614,7 @@ export function HomePage(props: HomePageProps) {
                 ) : (
                   <h2 className="home-panel-title">{t("home.assets")}</h2>
                 )}
-                {activeTab === "nft" ? null : addTokenButton}
+                {activeTab === "nft" ? addNftButton : addTokenButton}
               </div>
               {activeTab === "nft" ? nftList : assetList}
             </section>
@@ -2621,7 +2634,7 @@ export function HomePage(props: HomePageProps) {
                 {tabButton("history", t("home.history"))}
               </div>
 
-              {activeTab === "nft" ? null : addTokenButton}
+              {activeTab === "nft" ? addNftButton : addTokenButton}
             </div>
             <div role="tabpanel" aria-labelledby={`home-tab-${activeTab}`}>
               {activeTab === "history" ? historyList : activeTab === "nft" ? nftList : assetList}

@@ -29,6 +29,7 @@ const steps: Step[] = [
   { name: "Swaps with BTC, TRON and TON", cmd: "npm run --silent check:cross-swap" },
   { name: "Swaps inside TON", cmd: "npm run --silent check:ton-swap" },
   { name: "Activity and received transfers", cmd: "npm run --silent check:activity" },
+  { name: "NFTs", cmd: "npm run --silent check:nft" },
   { name: "Runtime config fallback", cmd: "npm run --silent check:runtime-config" },
   { name: "UI primitives / chain labels", cmd: "npm run --silent check:ui" },
   { name: "Asset budget", cmd: "npm run --silent check:assets" },

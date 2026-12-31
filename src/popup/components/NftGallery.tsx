@@ -3,6 +3,7 @@
 // The NFT tab on Home: everything the selected account holds on the selected
 // network. Likely spam and hidden items stay folded below, without pictures.
 
+import { ChevronRight, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getNetworkDisplayName, isSolanaChainId } from "../../core/networks/chain-registry";
 import { loadNftPage } from "../../core/nft/nft.service";
@@ -13,6 +14,9 @@ import { useTranslation } from "../../i18n";
 import { useNftMedia } from "../hooks/useNftMedia";
 import { NftImage } from "./NftImage";
 import "./nft.css";
+
+const ENOUGH = 9;
+const PAGES_AT_ONCE = 4;
 
 type NftGalleryProps = {
   accountId: string;
@@ -27,11 +31,9 @@ function NftTile({ nft, onOpen }: { nft: WalletNft; onOpen: () => void }) {
   return (
     <button type="button" className="nft-tile" aria-busy={loading} onClick={onOpen}>
       <NftImage urls={media?.imageUrls ?? []} alt="" />
+      {nft.quantity === "1" ? null : <span className="nft-tile__count">×{nft.quantity}</span>}
       <span className="nft-tile__name">{media?.name ?? nft.name}</span>
-      <span className="nft-tile__sub">
-        {nft.quantity === "1" ? "" : `×${nft.quantity} `}
-        {nft.collection ?? ""}
-      </span>
+      <span className="nft-tile__sub">{nft.collection ?? ""}</span>
     </button>
   );
 }
@@ -50,7 +52,11 @@ function FoldedList({
   if (items.length === 0) return null;
   return (
     <details className="nft-folded">
-      <summary>{title}</summary>
+      <summary>
+        {title}
+        <span>{items.length}</span>
+        <ChevronRight size={14} aria-hidden="true" />
+      </summary>
       {note ? <p>{note}</p> : null}
       {items.map((nft) => (
         <button key={nft.id} type="button" onClick={() => onOpen(nft)}>
@@ -76,13 +82,21 @@ export function NftGallery({ accountId, chainId, onAdd, onOpen }: NftGalleryProp
       if (from === null) setItems([]);
       try {
         const owner = await walletService.getSelectedReceiveAddress();
-        const page = await loadNftPage({ chainId, owner, cursor: from });
-        if (request !== requestRef.current) return;
+        const found: WalletNft[] = [];
+        let next = from;
+        // A page may hold little but spam, so a few are read at once.
+        for (let read = 0; read < PAGES_AT_ONCE; read += 1) {
+          const page = await loadNftPage({ chainId, owner, cursor: next });
+          if (request !== requestRef.current) return;
+          found.push(...page.items);
+          next = page.cursor;
+          if (next === null || found.filter((item) => !item.suspicious).length >= ENOUGH) break;
+        }
         setItems((current) => {
           const known = new Set(current.map((item) => item.id));
-          return [...current, ...page.items.filter((item) => !known.has(item.id))];
+          return [...current, ...found.filter((item) => !known.has(item.id))];
         });
-        setCursor(page.cursor);
+        setCursor(next);
         setStatus("ready");
       } catch {
         if (request !== requestRef.current) return;
@@ -117,13 +131,19 @@ export function NftGallery({ accountId, chainId, onAdd, onOpen }: NftGalleryProp
       ) : null}
 
       {status === "ready" && clean.length === 0 && cursor === null ? (
-        <div className="home-empty">
+        <div className="nft-empty">
           <strong>{t("nft.emptyTitle")}</strong>
           <span>
             {t(onAdd ? "nft.emptyAddBody" : "nft.emptyBody", {
               chain: getNetworkDisplayName(chainId),
             })}
           </span>
+          {onAdd ? (
+            <button type="button" className="btn primary" onClick={onAdd}>
+              <Plus size={14} aria-hidden="true" />
+              {t("nft.add")}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -138,28 +158,22 @@ export function NftGallery({ accountId, chainId, onAdd, onOpen }: NftGalleryProp
         </div>
       ) : null}
 
-      {status === "ready" && (cursor !== null || onAdd) ? (
+      {status === "ready" && cursor !== null ? (
         <div className="nft-gallery__more">
-          {cursor !== null ? (
-            <button type="button" className="btn secondary full" onClick={() => void load(cursor)}>
-              {t("nft.showMore")}
-            </button>
-          ) : (
-            <button type="button" className="btn secondary full" onClick={() => onAdd?.()}>
-              {t("nft.add")}
-            </button>
-          )}
+          <button type="button" className="btn secondary full" onClick={() => void load(cursor)}>
+            {t("nft.showMore")}
+          </button>
         </div>
       ) : null}
 
       <FoldedList
-        title={t("nft.spam", { count: String(spam.length) })}
+        title={t("nft.spam")}
         note={t("nft.spamNote")}
         items={spam}
         onOpen={onOpen}
       />
       <FoldedList
-        title={t("nft.hidden", { count: String(hidden.length) })}
+        title={t("nft.hidden")}
         items={hidden}
         onOpen={onOpen}
       />

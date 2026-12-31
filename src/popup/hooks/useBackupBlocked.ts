@@ -15,7 +15,7 @@ export function useBackupBlocked(account: WalletAccount): boolean {
       const decision = evaluateRiskAction("send", {
         locked: false,
         watchOnly: account.type === "watch",
-        secretKind: account.type,
+        secretKind: account.type === "importedMnemonic" ? "mnemonic" : account.type,
         backup: parseBackupStatus(settings),
         backupUnknown: isMigratedUnknown(settings),
       });

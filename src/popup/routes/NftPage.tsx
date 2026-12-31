@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { isAddress } from "ethers";
-import { ChevronLeft } from "lucide-react";
+import { Check, ExternalLink, EyeOff } from "lucide-react";
 import { isValidSolanaAddress } from "../../chains/solana/solana.address";
 import { isValidTonAddress } from "../../chains/ton/ton.address";
 import type { WalletAccount } from "../../core/accounts/account.types";
@@ -21,19 +21,14 @@ import type { NftSendPreview, WalletNft } from "../../core/nft/nft.types";
 import { transactionHistoryService } from "../../core/transactions/transaction-history.service";
 import { walletService } from "../../core/wallet/wallet.service";
 import { useTranslation } from "../../i18n";
-import { Alert } from "../../ui/primitives";
 import { NftImage } from "../components/NftImage";
+import { NftHeader, NftIdentity, NftNote, NftRows, PasteButton, shortAddress } from "../components/NftParts";
 import { useAutoLockHold } from "../hooks/useAutoLock";
 import { useBackupBlocked } from "../hooks/useBackupBlocked";
 import { useNftMedia } from "../hooks/useNftMedia";
 import { getSendErrorMessage, isUnconfirmedSend } from "../send-errors";
-import "../components/nft.css";
 
 type Step = "details" | "form" | "review" | "sent";
-
-function shortAddress(address: string): string {
-  return `${address.slice(0, 6)}…${address.slice(-4)}`;
-}
 
 function isRecipient(chainId: number, address: string): boolean {
   if (isSolanaChainId(chainId)) return isValidSolanaAddress(address);
@@ -47,15 +42,6 @@ function explorerUrl(nft: WalletNft): string | null {
   if (isSolanaChainId(nft.chainId)) return `${base}/token/${nft.contract}`;
   if (isTonChainId(nft.chainId)) return `${base}/${nft.contract}`;
   return `${base}/nft/${nft.contract}/${nft.tokenId}`;
-}
-
-function Meta({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="send-meta-row">
-      <span className="send-meta-label">{label}</span>
-      <strong className="send-meta-value" title={value}>{value}</strong>
-    </div>
-  );
 }
 
 export function NftPage({
@@ -82,13 +68,15 @@ export function NftPage({
   useAutoLockHold(sending);
 
   const name = media?.name ?? nft.name;
-  const pictures = showPicture ? media?.imageUrls ?? [] : [];
   const to = recipient.trim();
   const amount = /^\d{1,78}$/u.test(quantity) ? BigInt(quantity) : 0n;
   const recipientValid = isRecipient(nft.chainId, to);
   const amountValid = amount > 0n && amount <= BigInt(nft.quantity);
   const network = getNetworkDisplayName(nft.chainId);
   const link = explorerUrl(nft);
+  const addressLabel = t(nft.tokenId ? "nft.contract" : "common.address");
+  const quantityRow = (value: string): [string, string] | null =>
+    nft.quantity === "1" ? null : [t("nft.quantity"), value];
 
   useEffect(() => {
     if (step !== "review") return;
@@ -168,125 +156,145 @@ export function NftPage({
     }
   }
 
-  const summary = (
-    <div className="nft-page__summary">
-      <NftImage urls={pictures} alt="" />
-      <div>
-        <h1>{name}</h1>
-        {nft.collection ? <p>{nft.collection}</p> : null}
-      </div>
-    </div>
+  function toggleHidden() {
+    nftStore.setHidden(nft.id, !hidden);
+    // Hiding is done with the item; showing it again keeps it open.
+    if (hidden) setHidden(false);
+    else onBack();
+  }
+
+  const canSend = account.type !== "watch" && !backupBlocked;
+  const hideButton = (
+    <button
+      type="button"
+      className={`btn lg ${nft.suspicious && !hidden ? "primary" : "secondary"}`}
+      onClick={toggleHidden}
+    >
+      <EyeOff size={16} aria-hidden="true" />
+      {t(hidden ? "nft.unhide" : "nft.hide")}
+    </button>
   );
+  const networkTag = <span className="nft-network">{network}</span>;
 
-  return (
-    <div className="ext-popup" data-screen-label="NFT" data-flow={step === "review" ? "review" : undefined}>
-      <div className="bar-top">
-        <button
-          className="icbtn"
-          type="button"
-          onClick={back}
-          disabled={sending}
-          aria-label={t("common.back")}
-        >
-          <ChevronLeft size={20} aria-hidden="true" />
-        </button>
-        <span className="nft-title">{t(step === "details" ? "nft.tab" : "nft.sendTitle")}</span>
-      </div>
-
-      <div className="screen-body">
-        {step === "details" ? (
-          <div className="nft-page">
-            {nft.suspicious ? <Alert tone="warning">{t("nft.spamNote")}</Alert> : null}
-            <div className="nft-page__image">
-              <NftImage urls={pictures} alt={name} />
-            </div>
-            {!showPicture ? (
-              <button type="button" className="btn secondary full" onClick={() => setShowPicture(true)}>
-                {t("nft.showPicture")}
-              </button>
-            ) : null}
-            <h1>{name}</h1>
-
-            {account.type === "watch" ? null : backupBlocked ? (
-              <Alert tone="warning" title={t("send.backupRequiredTitle")}>
-                {t("send.backupRequiredBody")}
-              </Alert>
-            ) : (
-              <button type="button" className="btn primary lg full" onClick={() => setStep("form")}>
-                {t("home.send")}
-              </button>
-            )}
-
-            <div>
-              {nft.collection ? <Meta label={t("nft.collection")} value={nft.collection} /> : null}
-              {nft.quantity !== "1" ? <Meta label={t("nft.quantity")} value={nft.quantity} /> : null}
-              {nft.tokenId ? <Meta label={t("nft.tokenId")} value={nft.tokenId} /> : null}
-              <Meta label={t("common.network")} value={network} />
-              <Meta label={t("common.address")} value={shortAddress(nft.contract)} />
-            </div>
-
-            {media?.description ? (
-              <section>
-                <h2>{t("nft.description")}</h2>
-                <p>{media.description}</p>
-              </section>
-            ) : null}
-
-            {media && media.attributes.length > 0 ? (
-              <section>
-                <h2>{t("nft.properties")}</h2>
-                {media.attributes.map((attribute, index) => (
-                  <Meta key={index} label={attribute.name} value={attribute.value} />
-                ))}
-              </section>
-            ) : null}
-
-            <div className="nft-page__actions">
-              {link ? (
-                <a className="btn secondary full" href={link} target="_blank" rel="noreferrer">
-                  {t("common.viewOnExplorer")}
-                </a>
-              ) : null}
-              <button
-                type="button"
-                className="btn secondary full"
-                onClick={() => {
-                  nftStore.setHidden(nft.id, !hidden);
-                  setHidden(!hidden);
-                }}
+  if (step === "details") {
+    return (
+      <div className="ext-popup nft-page" data-screen-label="NFT">
+        <NftHeader
+          title={t("nft.tab")}
+          onBack={back}
+          aside={
+            link ? (
+              <a
+                className="icbtn"
+                href={link}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t("common.viewOnExplorer")}
+                title={t("common.viewOnExplorer")}
               >
-                {t(hidden ? "nft.unhide" : "nft.hide")}
-              </button>
+                <ExternalLink size={16} aria-hidden="true" />
+              </a>
+            ) : null
+          }
+        />
+        <div className="screen-body">
+          {nft.suspicious ? (
+            <div className="nft-block"><NftNote>{t("nft.spamNote")}</NftNote></div>
+          ) : null}
+          {showPicture ? (
+            <div className="nft-hero">
+              <NftImage urls={media?.imageUrls ?? []} alt={name} />
             </div>
+          ) : (
+            <div className="nft-block nft-block--plain">
+              <div className="nft-hidden-picture">
+                <span>{t("nft.pictureOff")}</span>
+                <button type="button" className="btn secondary" onClick={() => setShowPicture(true)}>
+                  {t("nft.showPicture")}
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="nft-block nft-block--name">
+            <h2>{name}</h2>
+            {nft.collection ? <p>{nft.collection}</p> : null}
           </div>
-        ) : null}
+          {account.type !== "watch" && backupBlocked ? (
+            <div className="nft-block">
+              <NftNote>{t("send.backupRequiredBody")}</NftNote>
+            </div>
+          ) : null}
+          <NftRows
+            rows={[
+              quantityRow(nft.quantity),
+              [t("common.network"), network],
+              [addressLabel, shortAddress(nft.contract)],
+              nft.tokenId ? [t("nft.tokenId"), nft.tokenId] : null,
+            ]}
+          />
+          {media?.description ? (
+            <section className="nft-block">
+              <h3 className="nft-label">{t("nft.description")}</h3>
+              <p>{media.description}</p>
+            </section>
+          ) : null}
+          {media && media.attributes.length > 0 ? (
+            <section className="nft-section">
+              <h3 className="nft-label">{t("nft.properties")}</h3>
+              <NftRows rows={media.attributes.map(({ name: label, value }) => [label, value])} />
+            </section>
+          ) : null}
+        </div>
+        <div className="nft-footer">
+          {hideButton}
+          {canSend ? (
+            <button
+              type="button"
+              className={`btn lg ${nft.suspicious ? "secondary" : "primary"}`}
+              onClick={() => setStep("form")}
+            >
+              {t("home.send")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
-        {step === "form" ? (
-          <form
-            className="nft-page"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (recipientValid && amountValid) setStep("review");
-            }}
-          >
-            {summary}
+  if (step === "form") {
+    return (
+      <form
+        className="ext-popup nft-page"
+        data-screen-label="Send NFT"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (recipientValid && amountValid) setStep("review");
+        }}
+      >
+        <NftHeader title={t("nft.sendTitle")} onBack={back} aside={networkTag} />
+        <div className="screen-body">
+          <NftIdentity nft={nft} media={media} />
+          <div className="nft-block nft-block--plain nft-fields">
             <label>
-              {t("send.recipientAddress")}
-              <input
-                className="input lg"
-                value={recipient}
-                autoComplete="off"
-                spellCheck={false}
-                aria-invalid={to.length > 0 && !recipientValid}
-                onChange={(event) => setRecipient(event.target.value)}
-              />
+              <span className="nft-label">{t("send.recipientAddress")}</span>
+              <span className="nft-input">
+                <input
+                  className="input lg"
+                  value={recipient}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-invalid={to.length > 0 && !recipientValid}
+                  onChange={(event) => setRecipient(event.target.value)}
+                />
+                <PasteButton onPaste={setRecipient} />
+              </span>
               {to.length > 0 && !recipientValid ? (
-                <span className="send-field-error">{t("send.invalidRecipient")}</span>
+                <span className="nft-field-error">{t("send.invalidRecipient")}</span>
               ) : null}
             </label>
             {nft.quantity !== "1" ? (
               <label>
-                {t("nft.quantity")}
+                <span className="nft-label">{t("nft.quantity")}</span>
                 <input
                   className="input lg"
                   value={quantity}
@@ -295,96 +303,118 @@ export function NftPage({
                   onChange={(event) => setQuantity(event.target.value.trim())}
                 />
                 {!amountValid ? (
-                  <span className="send-field-error">{t("nft.err.quantity")}</span>
+                  <span className="nft-field-error">{t("nft.err.quantity")}</span>
                 ) : null}
               </label>
             ) : null}
-            <button
-              type="submit"
-              className="btn primary lg full"
-              disabled={!recipientValid || !amountValid}
-            >
-              {t("common.continue")}
-            </button>
-          </form>
-        ) : null}
+          </div>
+          <NftRows
+            rows={[
+              quantityRow(nft.quantity),
+              [t("common.from"), shortAddress(nft.owner)],
+              [t("common.network"), network],
+            ]}
+          />
+        </div>
+        <div className="nft-footer">
+          <button type="submit" className="btn primary lg" disabled={!recipientValid || !amountValid}>
+            {t("send.reviewTransfer")}
+          </button>
+        </div>
+      </form>
+    );
+  }
 
-        {step === "review" ? (
-          <div className="nft-page">
-            {summary}
-            <section>
-              <h2>{t("common.to")}</h2>
-              <p className="nft-page__address">{to}</p>
-            </section>
-            <div>
-              {nft.quantity !== "1" ? (
-                <Meta label={t("nft.quantity")} value={amount.toString()} />
-              ) : null}
-              <Meta label={t("common.from")} value={shortAddress(nft.owner)} />
-              <Meta label={t("common.network")} value={network} />
-              <Meta
-                label={t("send.networkFee")}
-                value={
-                  preview
-                    ? `${preview.networkFeeIsMaximum ? "≤" : "≈"} ${preview.networkFee} ${preview.nativeSymbol}`
-                    : error
-                      ? "—"
-                      : t("common.loading")
-                }
-              />
-              {preview?.accountDeposit ? (
-                <Meta
-                  label={t("send.accountDeposit")}
-                  value={`${preview.accountDeposit} ${preview.nativeSymbol}`}
-                />
-              ) : null}
-            </div>
+  if (step === "review") {
+    const fee = preview
+      ? `${preview.networkFeeIsMaximum ? "≤" : "≈"} ${preview.networkFee} ${preview.nativeSymbol}`
+      : error
+        ? "—"
+        : t("common.loading");
+    return (
+      <div className="ext-popup nft-page" data-screen-label="Review NFT" data-flow="review">
+        <NftHeader title={t("send.reviewTransfer")} onBack={back} disabled={sending} />
+        <div className="screen-body">
+          <NftIdentity nft={nft} media={media} label={t("nft.youSend")} />
+          <section className="nft-block">
+            <h3 className="nft-label">{t("send.recipientAddress")}</h3>
+            <p className="nft-address">
+              <strong>{to.slice(0, 6)}</strong>
+              {to.slice(6, -4)}
+              <strong>{to.slice(-4)}</strong>
+            </p>
+          </section>
+          <NftRows
+            rows={[
+              quantityRow(amount.toString()),
+              [t("common.from"), shortAddress(nft.owner)],
+              [t("common.network"), network],
+              [t("send.networkFee"), fee],
+              preview?.accountDeposit
+                ? [t("send.accountDeposit"), `${preview.accountDeposit} ${preview.nativeSymbol}`]
+                : null,
+            ]}
+          />
+          <div className="nft-block">
             {error ? (
-              <Alert tone="danger" title={t("send.error")}>{getSendErrorMessage(error, t)}</Alert>
+              <NftNote danger>{getSendErrorMessage(error, t)}</NftNote>
             ) : (
-              <Alert tone="warning">{t("send.checkCarefullyBody")}</Alert>
+              <NftNote>{t("nft.reviewNote")}</NftNote>
             )}
-            <div className="nft-page__actions">
-              <button
-                type="button"
-                className="btn primary lg full"
-                disabled={!preview || sending}
-                aria-busy={sending}
-                onClick={() => void send()}
-              >
-                {t(sending ? "send.sending" : "nft.sendTitle")}
-              </button>
-              <button
-                type="button"
-                className="btn secondary lg full"
-                disabled={sending}
-                onClick={() => setStep("form")}
-              >
-                {t("send.editDetails")}
-              </button>
-            </div>
           </div>
-        ) : null}
+        </div>
+        <div className="nft-footer">
+          <button
+            type="button"
+            className="btn secondary lg"
+            disabled={sending}
+            onClick={() => setStep("form")}
+          >
+            {t("nft.edit")}
+          </button>
+          <button
+            type="button"
+            className="btn primary lg"
+            disabled={!preview || sending}
+            aria-busy={sending}
+            onClick={() => void send()}
+          >
+            {t(sending ? "send.sending" : "nft.sendTitle")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
-        {step === "sent" ? (
-          <div className="nft-page">
-            {summary}
-            <div role="status">
-              <h1>{t("send.transactionSent")}</h1>
-              <p>{t("nft.sentBody")}</p>
-            </div>
-            <div className="nft-page__actions">
-              {txUrl ? (
-                <a className="btn secondary lg full" href={txUrl} target="_blank" rel="noreferrer">
-                  {t("common.viewOnExplorer")}
-                </a>
-              ) : null}
-              <button type="button" className="btn primary lg full" onClick={onBack}>
-                {t("common.done")}
-              </button>
-            </div>
-          </div>
+  return (
+    <div className="ext-popup nft-page" data-screen-label="NFT sent">
+      <NftHeader title={t("nft.sendTitle")} onBack={onBack} />
+      <div className="screen-body">
+        <div className="nft-block nft-block--sent" role="status">
+          <h2>
+            <Check size={18} aria-hidden="true" />
+            {t("send.transactionSent")}
+          </h2>
+          <p>{t(isTonChainId(nft.chainId) ? "nft.sentBodyTon" : "nft.sentBody")}</p>
+        </div>
+        <NftIdentity nft={nft} media={media} />
+        <NftRows
+          rows={[
+            quantityRow(amount.toString()),
+            [t("common.to"), shortAddress(to)],
+            [t("common.network"), network],
+          ]}
+        />
+      </div>
+      <div className="nft-footer">
+        {txUrl ? (
+          <a className="btn secondary lg" href={txUrl} target="_blank" rel="noreferrer">
+            {t("common.viewOnExplorer")}
+          </a>
         ) : null}
+        <button type="button" className="btn primary lg" onClick={onBack}>
+          {t("common.done")}
+        </button>
       </div>
     </div>
   );

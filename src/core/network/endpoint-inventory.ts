@@ -45,7 +45,7 @@ export const ENDPOINT_INVENTORY: readonly EndpointPolicy[] = [
     category: "simpl-api",
     origin: "api.getsimpl.io",
     purpose:
-      "First-party gateway: prices/charts, TON RPC (/v1/ton), received transfers (/v1/evm/history, /v1/tron/history), Solana portfolio, LI.FI bridge proxy, swap proxy, provider health, runtime config (/v1/config/runtime), union token catalog (/v1/tokens/catalog). Upstream API keys live server-side.",
+      "First-party gateway: prices/charts, TON RPC and NFT list (/v1/ton), received transfers (/v1/evm/history, /v1/tron/history), Solana portfolio, LI.FI bridge proxy, swap proxy, provider health, runtime config (/v1/config/runtime), union token catalog (/v1/tokens/catalog). Upstream API keys live server-side.",
     environment: "all",
     permissionRequired: true,
     mustUseProxy: false,
@@ -156,7 +156,7 @@ export const ENDPOINT_INVENTORY: readonly EndpointPolicy[] = [
       allowsRawTxData: false,
     }),
   ),
-  // ── Solana off-chain token metadata gateways ────────────────────────────────
+  // ── Off-chain token and NFT metadata gateways ───────────────────────────────
   ...(
     [
       ["meta-arweave", "arweave.net"],
@@ -170,7 +170,7 @@ export const ENDPOINT_INVENTORY: readonly EndpointPolicy[] = [
       id,
       category: "token-metadata",
       origin,
-      purpose: "Solana off-chain token/NFT metadata JSON (ipfs:// / ar:// resolution).",
+      purpose: "Off-chain token/NFT metadata JSON and pictures (ipfs:// / ar:// resolution).",
       environment: "all",
       permissionRequired: true,
       mustUseProxy: false,
