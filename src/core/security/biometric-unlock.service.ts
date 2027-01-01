@@ -96,7 +96,31 @@ export class BiometricUnlockService {
     }
 
     const prfSalt = this.randomBytes(32);
+    const { credentialId, prfOutput } = await this.createCredential(input, prfSalt);
 
+    const key = await this.deriveKey(prfOutput);
+    const iv = this.randomBytes(12);
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv },
+      key,
+      this.textToBytes(input.secret),
+    );
+
+    return {
+      credentialId,
+      prfSalt: this.bytesToBase64(prfSalt),
+      iv: this.bytesToBase64(iv),
+      wrappedSecret: this.bytesToBase64(new Uint8Array(ciphertext)),
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  // Create the biometric credential and return its key material. The iPhone app
+  // replaces this and evaluatePrf (ios/web/src/biometric.ts).
+  protected async createCredential(
+    input: BiometricEnrollInput,
+    prfSalt: CryptoBytes,
+  ): Promise<{ credentialId: string; prfOutput: BufferSource }> {
     let credential: PublicKeyCredential;
     try {
       const created = await navigator.credentials.create({
@@ -148,26 +172,12 @@ export class BiometricUnlockService {
 
     // Some platforms return the PRF result straight from create(); others only
     // confirm `enabled` and require a follow-up get() to evaluate it.
-    let prfOutput = extensions.prf.results?.first;
+    let prfOutput: BufferSource | undefined = extensions.prf.results?.first;
     if (!prfOutput) {
       prfOutput = await this.evaluatePrf(credentialId, prfSalt);
     }
 
-    const key = await this.deriveKey(prfOutput);
-    const iv = this.randomBytes(12);
-    const ciphertext = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      key,
-      this.textToBytes(input.secret),
-    );
-
-    return {
-      credentialId,
-      prfSalt: this.bytesToBase64(prfSalt),
-      iv: this.bytesToBase64(iv),
-      wrappedSecret: this.bytesToBase64(new Uint8Array(ciphertext)),
-      createdAt: new Date().toISOString(),
-    };
+    return { credentialId, prfOutput };
   }
 
   async unlock(
@@ -214,11 +224,11 @@ export class BiometricUnlockService {
   // Run a WebAuthn assertion and return the PRF output for `salt`. An optional
   // `signal` lets the caller abort a hung prompt (e.g. a side panel that never
   // surfaces the OS dialog); an abort surfaces as a "cancelled" BiometricError.
-  private async evaluatePrf(
+  protected async evaluatePrf(
     credentialId: string,
     salt: BufferSource,
     signal?: AbortSignal,
-  ): Promise<ArrayBuffer> {
+  ): Promise<BufferSource> {
     let assertion: Credential | null;
     biometricDebug("credentials.get:start");
     try {

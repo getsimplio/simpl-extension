@@ -13,6 +13,7 @@ import {
   BiometricError,
 } from "../../core/security/biometric-unlock.service";
 import { detectBiometricPlatform } from "../../core/security/biometric-unlock.helpers";
+import { isNativeApp } from "../../core/platform/native-app";
 import { biometricDebug } from "../../core/security/biometric-debug";
 import { consumeBiometricAutoPromptSuppression } from "../biometric-autoprompt";
 import { getCurrentSurface } from "../surface";
@@ -264,7 +265,7 @@ export function UnlockPage({
   useEffect(() => {
     if (!biometricConfig) return;
     let active = true;
-    consumeBiometricAutoPromptSuppression();
+    const suppressed = consumeBiometricAutoPromptSuppression();
     const surface = getCurrentSurface();
 
     // Every surface — popup, fullscreen AND side panel — runs the same platform
@@ -284,6 +285,8 @@ export function UnlockPage({
           hasWrappedSecret: Boolean(biometricConfig.wrappedSecret),
         });
         setBiometricUsable(available);
+        // Face ID in the iPhone app needs no tap, so opening the app asks for it.
+        if (available && !suppressed && isNativeApp()) void handleBiometricUnlock();
       })
       .catch(() => {
         if (!active) return;

@@ -1,0 +1,4 @@
+www/
+build/
+Signing.local.xcconfig
+xcuserdata/

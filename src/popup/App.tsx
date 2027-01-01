@@ -22,6 +22,7 @@ import { useBridgeAssetAllowlist } from "./hooks/useSwapAssetAllowlist";
 import { useAutoLock } from "./hooks/useAutoLock";
 import { suppressBiometricAutoPromptOnce } from "./biometric-autoprompt";
 import { isWatchOnly } from "../core/accounts/account.types";
+import { isNativeApp } from "../core/platform/native-app";
 import { isRemoteFeatureEnabled } from "../core/config/feature-gate";
 import { BottomNav, type BottomNavTab } from "./components/BottomNav";
 import { SimplLogo } from "../ui/components/SimplLogo";
@@ -532,7 +533,7 @@ export function App() {
         }
         onSelect={handleNavSelect}
         settingsActive={route === "settings"}
-        onSettings={isFullscreen ? () => setRoute("settings") : undefined}
+        onSettings={isFullscreen || isNativeApp() ? () => setRoute("settings") : undefined}
       />
     );
   }

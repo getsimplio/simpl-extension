@@ -431,8 +431,8 @@ export const id: TranslationDictionary = {
   "security.connectedSites": "Situs terhubung",
   "security.connectedSitesSub": "Tinjau dApp yang terhubung secara berkala.",
   "security.dangerZone": "Zona Berbahaya",
-  "security.dangerZoneDesc": "Tindakan ini dapat menghapus data dompet dari browser ini.",
-  "security.clearWallet": "Hapus dompet dari browser",
+  "security.dangerZoneDesc": "Tindakan ini dapat menghapus data dompet dari perangkat ini.",
+  "security.clearWallet": "Hapus dompet dari perangkat",
   "security.clearWalletSub": "Hapus data dompet terenkripsi lokal dari perangkat ini.",
   "security.autoLockOptions": "Opsi kunci otomatis",
   "security.autoLockDesc": "Pilih kapan simpl mengunci setelah tidak aktif.",
@@ -443,7 +443,7 @@ export const id: TranslationDictionary = {
   "security.clearConfirmLabel": "Konfirmasi hapus dompet",
   "security.clearConfirmTitle": "Hapus dompet?",
   "security.clearConfirmBody":
-    "Dompet, akun, token impor, aktivitas lokal, dan pengaturan khusus dompet Anda akan dihapus dari browser ini. Pastikan frasa pemulihan Anda telah dicadangkan dengan aman sebelum melanjutkan.",
+    "Dompet, akun, token impor, aktivitas lokal, dan pengaturan khusus dompet Anda akan dihapus dari perangkat ini. Pastikan frasa pemulihan Anda telah dicadangkan dengan aman sebelum melanjutkan.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Masukkan alamat TRON yang valid.",
@@ -466,6 +466,9 @@ export const id: TranslationDictionary = {
   "send.assetToSend": "Aset untuk dikirim",
   "send.error": "Kesalahan pengiriman",
   "send.recipientAddress": "Alamat penerima",
+  "send.scanAddress": "Pindai kode QR",
+  "send.cameraUnavailable":
+    "Kamera tidak tersedia. Izinkan akses kamera untuk simpl di pengaturan iPhone.",
   "send.pasteAddress": "Tempel alamat dari clipboard",
   "send.switchCurrency": "Ganti mata uang jumlah",
   "send.feesEstimatedOffline": "Perkiraan (offline)",
@@ -749,7 +752,7 @@ export const id: TranslationDictionary = {
   "accounts.removeWatchOnlyBody":
     "Ini akan menghapus alamat watch-only ini dari simpl di perangkat ini. Anda dapat menambahkannya lagi nanti.",
   "accounts.removeAccountBody":
-    "Ini akan menghapus akun ini dari ekstensi hanya di perangkat ini. Pastikan Anda dapat memulihkannya sebelum melanjutkan.",
+    "Ini akan menghapus akun ini dari simpl hanya di perangkat ini. Pastikan Anda dapat memulihkannya sebelum melanjutkan.",
   "accounts.passwordToRemoveHelp": "Diperlukan untuk menghapus akun ini dari simpl.",
   "accounts.exportPrivateKey": "Ekspor kunci privat",
   "accounts.exportWarning":

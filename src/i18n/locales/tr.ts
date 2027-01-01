@@ -436,8 +436,8 @@ export const tr: TranslationDictionary = {
   "security.connectedSites": "Bağlı siteler",
   "security.connectedSitesSub": "Bağlı dApp'leri düzenli olarak gözden geçirin.",
   "security.dangerZone": "Tehlikeli Bölge",
-  "security.dangerZoneDesc": "Bu işlemler cüzdan verilerini bu tarayıcıdan kaldırabilir.",
-  "security.clearWallet": "Cüzdanı tarayıcıdan temizle",
+  "security.dangerZoneDesc": "Bu işlemler cüzdan verilerini bu cihazdan kaldırabilir.",
+  "security.clearWallet": "Cüzdanı cihazdan temizle",
   "security.clearWalletSub": "Yerel şifreli cüzdan verilerini bu cihazdan kaldır.",
   "security.autoLockOptions": "Otomatik kilit seçenekleri",
   "security.autoLockDesc": "simpl'in hareketsizlikten sonra ne zaman kilitleneceğini seçin.",
@@ -448,7 +448,7 @@ export const tr: TranslationDictionary = {
   "security.clearConfirmLabel": "Cüzdanı temizleme onayı",
   "security.clearConfirmTitle": "Cüzdan temizlensin mi?",
   "security.clearConfirmBody":
-    "Cüzdanınız, hesaplarınız, içe aktarılan tokenlar, yerel etkinlikler ve cüzdana özgü ayarlar bu tarayıcıdan kaldırılacaktır. Devam etmeden önce kurtarma ifadenizin güvenli bir şekilde yedeklendiğinden emin olun.",
+    "Cüzdanınız, hesaplarınız, içe aktarılan tokenlar, yerel etkinlikler ve cüzdana özgü ayarlar bu cihazdan kaldırılacaktır. Devam etmeden önce kurtarma ifadenizin güvenli bir şekilde yedeklendiğinden emin olun.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Geçerli bir TRON adresi girin.",
@@ -471,6 +471,9 @@ export const tr: TranslationDictionary = {
   "send.assetToSend": "Gönderilecek varlık",
   "send.error": "Gönderim hatası",
   "send.recipientAddress": "Alıcı adresi",
+  "send.scanAddress": "QR kodu tara",
+  "send.cameraUnavailable":
+    "Kamera kullanılamıyor. iPhone ayarlarından simpl için kamera erişimine izin verin.",
   "send.pasteAddress": "Adresi panodan yapıştır",
   "send.switchCurrency": "Tutar para birimini değiştir",
   "send.feesEstimatedOffline": "Tahmini (çevrimdışı)",
@@ -754,7 +757,7 @@ export const tr: TranslationDictionary = {
   "accounts.removeWatchOnlyBody":
     "Bu, bu yalnızca izleme adresini bu cihazda simpl'den kaldırır. Daha sonra tekrar ekleyebilirsiniz.",
   "accounts.removeAccountBody":
-    "Bu, bu hesabı yalnızca bu cihazda uzantıdan kaldırır. Devam etmeden önce geri yükleyebileceğinizden emin olun.",
+    "Bu, bu hesabı yalnızca bu cihazda simpl'den kaldırır. Devam etmeden önce geri yükleyebileceğinizden emin olun.",
   "accounts.passwordToRemoveHelp": "Bu hesabı simpl'den kaldırmak için gereklidir.",
   "accounts.exportPrivateKey": "Özel anahtarı dışa aktar",
   "accounts.exportWarning":

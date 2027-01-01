@@ -441,8 +441,8 @@ export const es419: TranslationDictionary = {
   "security.connectedSites": "Sitios conectados",
   "security.connectedSitesSub": "Revisa las dApps conectadas con regularidad.",
   "security.dangerZone": "Zona de peligro",
-  "security.dangerZoneDesc": "Estas acciones pueden eliminar los datos de la billetera de este navegador.",
-  "security.clearWallet": "Borrar la billetera del navegador",
+  "security.dangerZoneDesc": "Estas acciones pueden eliminar los datos de la billetera de este dispositivo.",
+  "security.clearWallet": "Borrar la billetera del dispositivo",
   "security.clearWalletSub": "Elimina los datos cifrados locales de la billetera de este dispositivo.",
   "security.autoLockOptions": "Opciones de bloqueo automático",
   "security.autoLockDesc": "Elige cuándo se bloquea simpl tras inactividad.",
@@ -453,7 +453,7 @@ export const es419: TranslationDictionary = {
   "security.clearConfirmLabel": "Confirmación para borrar la billetera",
   "security.clearConfirmTitle": "¿Borrar la billetera?",
   "security.clearConfirmBody":
-    "Tu billetera, cuentas, tokens importados, actividad local y ajustes específicos de la billetera se eliminarán de este navegador. Asegúrate de tener un respaldo seguro de tu frase de recuperación antes de continuar.",
+    "Tu billetera, cuentas, tokens importados, actividad local y ajustes específicos de la billetera se eliminarán de este dispositivo. Asegúrate de tener un respaldo seguro de tu frase de recuperación antes de continuar.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Ingresa una dirección TRON válida.",
@@ -476,6 +476,9 @@ export const es419: TranslationDictionary = {
   "send.assetToSend": "Activo a enviar",
   "send.error": "Error de envío",
   "send.recipientAddress": "Dirección del destinatario",
+  "send.scanAddress": "Escanear código QR",
+  "send.cameraUnavailable":
+    "La cámara no está disponible. Permite que simpl acceda a la cámara en los ajustes del iPhone.",
   "send.pasteAddress": "Pegar dirección desde el portapapeles",
   "send.switchCurrency": "Cambiar moneda del monto",
   "send.feesEstimatedOffline": "Estimado (sin conexión)",
@@ -759,7 +762,7 @@ export const es419: TranslationDictionary = {
   "accounts.removeWatchOnlyBody":
     "Esto eliminará esta dirección de solo lectura de simpl en este dispositivo. Puedes agregarla de nuevo más tarde.",
   "accounts.removeAccountBody":
-    "Esto eliminará esta cuenta de la extensión solo en este dispositivo. Asegúrate de poder restaurarla antes de continuar.",
+    "Esto eliminará esta cuenta de simpl solo en este dispositivo. Asegúrate de poder restaurarla antes de continuar.",
   "accounts.passwordToRemoveHelp": "Necesaria para eliminar esta cuenta de simpl.",
   "accounts.exportPrivateKey": "Exportar clave privada",
   "accounts.exportWarning":

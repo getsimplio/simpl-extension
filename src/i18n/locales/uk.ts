@@ -435,8 +435,8 @@ export const uk: TranslationDictionary = {
   "security.connectedSites": "Підключені сайти",
   "security.connectedSitesSub": "Регулярно переглядайте підключені dApp.",
   "security.dangerZone": "Небезпечна зона",
-  "security.dangerZoneDesc": "Ці дії можуть видалити дані гаманця з цього браузера.",
-  "security.clearWallet": "Видалити гаманець із браузера",
+  "security.dangerZoneDesc": "Ці дії можуть видалити дані гаманця з цього пристрою.",
+  "security.clearWallet": "Видалити гаманець із пристрою",
   "security.clearWalletSub": "Видалити локальні зашифровані дані гаманця з цього пристрою.",
   "security.autoLockOptions": "Параметри автоблокування",
   "security.autoLockDesc": "Виберіть, коли simpl блокується після бездіяльності.",
@@ -447,7 +447,7 @@ export const uk: TranslationDictionary = {
   "security.clearConfirmLabel": "Підтвердження видалення гаманця",
   "security.clearConfirmTitle": "Видалити гаманець?",
   "security.clearConfirmBody":
-    "Ваш гаманець, акаунти, імпортовані токени, локальна активність і налаштування гаманця будуть видалені з цього браузера. Перш ніж продовжити, переконайтеся, що ваша фраза відновлення надійно збережена.",
+    "Ваш гаманець, акаунти, імпортовані токени, локальна активність і налаштування гаманця будуть видалені з цього пристрою. Перш ніж продовжити, переконайтеся, що ваша фраза відновлення надійно збережена.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Введіть коректну адресу TRON.",
@@ -470,6 +470,9 @@ export const uk: TranslationDictionary = {
   "send.assetToSend": "Актив для надсилання",
   "send.error": "Помилка надсилання",
   "send.recipientAddress": "Адреса одержувача",
+  "send.scanAddress": "Сканувати QR-код",
+  "send.cameraUnavailable":
+    "Камера недоступна. Дозвольте simpl доступ до камери в налаштуваннях iPhone.",
   "send.pasteAddress": "Вставити адресу з буфера обміну",
   "send.switchCurrency": "Змінити валюту суми",
   "send.feesEstimatedOffline": "Орієнтовно (офлайн)",
@@ -751,7 +754,7 @@ export const uk: TranslationDictionary = {
   "accounts.removeWatchOnlyBody":
     "Це видалить цю адресу лише для перегляду з simpl на цьому пристрої. Ви зможете додати її знову пізніше.",
   "accounts.removeAccountBody":
-    "Це видалить цей акаунт із розширення лише на цьому пристрої. Перш ніж продовжити, переконайтеся, що ви зможете його відновити.",
+    "Це видалить цей акаунт із simpl лише на цьому пристрої. Перш ніж продовжити, переконайтеся, що ви зможете його відновити.",
   "accounts.passwordToRemoveHelp": "Потрібен для видалення цього акаунта з simpl.",
   "accounts.exportPrivateKey": "Експортувати приватний ключ",
   "accounts.exportWarning":

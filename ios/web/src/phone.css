@@ -1,0 +1,56 @@
+/* The extension's side panel layout on an iPhone: full screen, clear of the camera
+   cutout and the home bar. Loaded after the extension's own styles. */
+
+html[data-native="ios"] {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-text-size-adjust: 100%;
+}
+
+html[data-native="ios"] body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html[data-native="ios"] :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html[data-native="ios"] .popup-app-frame {
+  max-width: none !important;
+  padding: var(--safe-top) 0 var(--safe-bottom) !important;
+}
+
+html[data-native="ios"] .popup-app-shell {
+  max-width: none !important;
+}
+
+/* The bar's color continues under the home bar. */
+html[data-native="ios"] .simpl-nav {
+  position: relative;
+}
+
+html[data-native="ios"] .simpl-nav::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: var(--safe-bottom);
+  background: var(--bg-card);
+  content: "";
+}
+
+html[data-native="ios"] .simpl-nav__item--settings {
+  display: inline-flex;
+}
+
+html[data-native="ios"] .send-scan-btn {
+  right: 86px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
