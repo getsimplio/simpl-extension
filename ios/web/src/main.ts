@@ -2,7 +2,7 @@
 // place first; the wallet's own code loads after that (app.tsx).
 import { callNative } from "../../../src/core/platform/native-app";
 import { createFetch } from "./http";
-import { followTheme, nameBiometrics, quietInputs, useNativeClipboard } from "./phone";
+import { followTheme, nameBiometrics, quietInputs, swipeBack, useNativeClipboard } from "./phone";
 import { createStorage, keepLocalStorage, nativeFile } from "./storage";
 
 async function start(): Promise<void> {
@@ -13,6 +13,7 @@ async function start(): Promise<void> {
   await nameBiometrics();
   useNativeClipboard();
   quietInputs();
+  swipeBack();
 
   const { render } = await import("./app");
   render();

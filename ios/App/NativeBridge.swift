@@ -62,7 +62,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply {
         case "http":
             return try await api.send(body)
         case "appearance":
-            controller?.setAppearance(dark: body["dark"] as? Bool ?? true)
+            controller?.setAppearance(dark: body["dark"] as? Bool ?? true, system: body["system"] as? Bool ?? false)
             return true
         default:
             throw NativeError.refused

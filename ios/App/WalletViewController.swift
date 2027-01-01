@@ -55,7 +55,9 @@ final class WalletViewController: UIViewController, WKNavigationDelegate, WKUIDe
         webView.load(URLRequest(url: AppOrigin.start))
     }
 
-    func setAppearance(dark: Bool) {
+    func setAppearance(dark: Bool, system: Bool) {
+        // The page reads the phone's theme through the same setting, so "system" leaves it alone.
+        view.window?.overrideUserInterfaceStyle = system ? .unspecified : (dark ? .dark : .light)
         statusBar = dark ? .lightContent : .darkContent
         setNeedsStatusBarAppearanceUpdate()
     }

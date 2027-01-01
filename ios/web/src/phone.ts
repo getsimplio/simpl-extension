@@ -1,5 +1,6 @@
 // Phone manners the extension's screens don't have on their own.
 import { callNative } from "../../../src/core/platform/native-app";
+import { readStoredThemePreference } from "../../../src/core/theme/theme";
 import { en } from "../../../src/i18n/locales/en";
 import { es419 } from "../../../src/i18n/locales/es-419";
 import { id } from "../../../src/i18n/locales/id";
@@ -72,10 +73,42 @@ export function quietInputs(): void {
   );
 }
 
-/** Status bar text follows the wallet's theme, not the phone's. */
+/** The iPhone's way back: a swipe from the left edge presses the screen's own back button. */
+export function swipeBack(): void {
+  let start: Touch | null = null;
+  document.addEventListener(
+    "touchstart",
+    (event) => {
+      const touch = event.touches[0];
+      start = event.touches.length === 1 && touch && touch.clientX < 24 ? touch : null;
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "touchend",
+    (event) => {
+      const end = event.changedTouches[0];
+      if (!start || !end) return;
+      const across = end.clientX - start.clientX;
+      const down = Math.abs(end.clientY - start.clientY);
+      start = null;
+      if (across < 70 || down > across / 2) return;
+      // A dialog or a sheet covers the page and its back button.
+      if (document.querySelector('[aria-modal="true"], [class*="sheet-backdrop"]')) return;
+      const back = document.querySelector<HTMLButtonElement>(".ext-popup > .bar-top > button.icbtn:first-child");
+      if (back?.offsetParent && !back.disabled) back.click();
+    },
+    { passive: true },
+  );
+}
+
+/** Status bar, keyboard and system dialogs follow the wallet's theme, not the phone's. */
 export function followTheme(): void {
   const root = document.documentElement;
-  const apply = () => void callNative("appearance", { dark: root.dataset.theme !== "light" });
+  const apply = () => void callNative("appearance", {
+      dark: root.dataset.theme !== "light",
+      system: readStoredThemePreference() === "system",
+    });
   apply();
   new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 }
