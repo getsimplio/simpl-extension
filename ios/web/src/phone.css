@@ -54,3 +54,13 @@ html[data-native="ios"] .send-scan-btn {
   align-items: center;
   justify-content: center;
 }
+
+html[data-native="ios"] .input:has(+ .send-scan-btn) {
+  padding-right: 136px !important;
+  text-overflow: ellipsis;
+}
+
+/* Bottom sheets that cover the whole screen. */
+html[data-native="ios"] .swap-settings-modal {
+  padding-bottom: calc(16px + var(--safe-bottom));
+}
