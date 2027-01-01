@@ -27,6 +27,8 @@ import {
   type TonProofReply,
 } from "../chains/ton/ton.connect";
 import { TonError } from "../chains/ton/ton.errors";
+import { loadTonPurchase, purchaseContract } from "../chains/ton/ton.purchase";
+import { TON_MAINNET } from "../chains/ton/ton.config";
 import {
   parseTypedData,
   readTransactionPermission,
@@ -2126,6 +2128,23 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
+// Same for a TON payment that may buy an NFT: the window asks what it buys.
+chrome.runtime.onMessage.addListener(
+  (message: any, _sender, sendResponse: (response: unknown) => void) => {
+    if (message?.type !== "SIMPL_DAPP_TON_PURCHASE") return false;
+
+    const transaction = pendingDappApprovals.get(message.id as string)?.tonTransaction;
+    if (!transaction) {
+      sendResponse({ ok: false, error: "Approval not found." });
+      return true;
+    }
+    void loadTonPurchase(TON_MAINNET, transaction)
+      .then((purchase) => sendResponse({ ok: true, purchase }))
+      .catch((err) => sendResponse({ ok: false, error: getErrorMessage(err) }));
+    return true;
+  },
+);
+
 // Route dApp RPC requests from content scripts. TRON, Solana and TON
 // requests go to their own handlers; everything else uses the EVM handler.
 chrome.runtime.onMessage.addListener(
@@ -2266,6 +2285,7 @@ chrome.runtime.onMessage.addListener(
                           pending.tonTransaction.messages,
                           pending.tonAddress,
                         ),
+                        tonMayBePurchase: purchaseContract(pending.tonTransaction) !== null,
                       }
                     : {}),
                 }

@@ -562,6 +562,8 @@
     }),
     protocolVersion: TON_PROTOCOL_VERSION,
     isWalletBrowser: false,
+    // For the SIMPL dashboard: the approval window names an NFT being bought.
+    showsNftPurchases: true,
 
     async connect(protocolVersion: number, request: unknown): Promise<TonWalletEvent> {
       if (protocolVersion > TON_PROTOCOL_VERSION) {

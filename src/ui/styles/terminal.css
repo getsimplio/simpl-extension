@@ -1838,6 +1838,33 @@ html .unlock-security-card {
   line-height: 20px;
 }
 
+/* The NFT a payment buys. */
+.appr-nft {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+
+.appr-nft strong,
+.appr-nft div > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.appr-nft strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.appr-nft div > span {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .appr-note {
   margin: 0;
   padding: 12px;

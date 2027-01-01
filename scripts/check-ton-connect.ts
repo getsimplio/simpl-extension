@@ -30,6 +30,7 @@ import {
   tonAddressReply,
   type TonDappMessage,
 } from "../src/chains/ton/ton.connect";
+import { purchaseContract, readTonPurchase } from "../src/chains/ton/ton.purchase";
 
 let failures = 0;
 function check(name: string, passed: boolean, detail?: unknown): void {
@@ -215,6 +216,49 @@ const comment = preview(message(OTHER, "1",
 check("a comment is shown without direction overrides", comment.actions[0].comment === "order 7", comment);
 check("any other instruction is a contract call",
   preview(message(CONTRACT, "1", payload)).actions[0].kind === "call");
+
+console.log("\nNFT purchases");
+const SALE = Address.parse(`0:${"ab".repeat(32)}`);
+const saleAddress = SALE.toString();
+const pay = (address: string, amountNano: string, extra: Partial<TonDappMessage> = {}) => ({
+  messages: [{ address, amountNano, payload: null, stateInit: null, ...extra }],
+  validUntil: null,
+});
+check("a plain payment to a bounceable address may be a purchase",
+  purchaseContract(pay(saleAddress, "1")) === SALE.toRawString());
+check("a payment that would not bounce back is not one",
+  purchaseContract(pay(SALE.toString({ bounceable: false }), "1")) === null);
+check("nor is one with an instruction, without value, or with a second message",
+  purchaseContract(pay(saleAddress, "1", { payload: "x" })) === null &&
+    purchaseContract(pay(saleAddress, "0")) === null &&
+    purchaseContract({ messages: [...pay(saleAddress, "1").messages, ...pay(OTHER, "1").messages], validUntil: null }) === null);
+
+const offer = {
+  status: "open",
+  collection: { name: "Ion Gems" },
+  listing: {
+    address: `0:${"cd".repeat(32)}`,
+    name: "Ion Gem #7\u202e",
+    imageUrls: ["https://cdn.example/1.webp", "javascript:alert(1)"],
+    market: "Getgems",
+    saleContract: SALE.toRawString(),
+    priceNano: "150000000000",
+  },
+};
+const buy = (dto: Parameters<typeof readTonPurchase>[0], amount: bigint) =>
+  readTonPurchase(dto, SALE.toRawString(), amount);
+const open = buy(offer, 150_100_000_000n);
+check("an open offer names the NFT and splits the amount",
+  open?.status === "open" && open.name === "Ion Gem #7" && open.price === "150" && open.attached === "0.1" &&
+    open.imageUrls.length === 1, open);
+const raised = buy(offer, 140_000_000_000n);
+check("a payment below the price is stopped", raised?.status === "priceChanged" && raised.price === "150", raised);
+check("so is one for an NFT that is gone", buy({ status: "closed" }, 1n)?.status === "closed");
+check("much more than the price is shown as an ordinary payment", buy(offer, 160_000_000_000n) === null);
+check("so is anything the gateway does not vouch for, or an answer about another contract",
+  buy({ ...offer, status: "unknown" }, 150_100_000_000n) === null &&
+    buy({ ...offer, listing: { ...offer.listing, saleContract: OTHER } }, 150_100_000_000n) === null &&
+    buy({ ...offer, listing: { ...offer.listing, priceNano: "1.5" } }, 150_100_000_000n) === null);
 
 console.log("");
 if (failures > 0) {
