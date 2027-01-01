@@ -22,6 +22,9 @@ import {
   TokenPermissionRows,
 } from "../components/TokenPermission";
 import type { TonAction, TonTransactionPreview } from "../../chains/ton/ton.connect";
+import type { TonPurchase } from "../../chains/ton/ton.purchase";
+import { NftImage } from "../components/NftImage";
+import "../components/nft.css";
 
 // chrome is a global in extension pages
 declare const chrome: typeof globalThis extends { chrome: infer C } ? C : never;
@@ -94,6 +97,8 @@ type PendingData = {
   // The domain a TON ownership proof will name, null when none was asked for.
   tonProofDomain?: string | null;
   tonTransaction?: TonTransactionPreview;
+  // The payment has the shape of an NFT purchase; what it buys is asked separately.
+  tonMayBePurchase?: boolean;
 };
 
 type PageState =
@@ -590,6 +595,53 @@ function TonActionRows({ action }: { action: TonAction }) {
   );
 }
 
+// The NFT a payment buys, and how the amount splits.
+function TonPurchaseRows({
+  purchase,
+  contract,
+}: {
+  purchase: Extract<TonPurchase, { status: "open" }>;
+  contract: string;
+}) {
+  return (
+    <>
+      <div className="appr-nft">
+        <NftImage urls={purchase.imageUrls} alt="" />
+        <div>
+          <strong>{purchase.name}</strong>
+          <span>{purchase.collection}</span>
+        </div>
+      </div>
+      <dl className="appr-rows">
+        <div>
+          <dt>{t("approval.tonBuyPrice")}</dt>
+          <dd>{purchase.price} GRAM</dd>
+        </div>
+        <div>
+          <dt>{t("approval.tonBuyAttached")}</dt>
+          <dd>{purchase.attached} GRAM</dd>
+        </div>
+        <div>
+          <dt>{t("approval.tonBuyMarket")}</dt>
+          <dd>{purchase.market}</dd>
+        </div>
+        <div>
+          <dt>{t("approval.tonBuyNftAddress")}</dt>
+          <dd>
+            <span>{purchase.nft}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>{t("approval.tonContract")}</dt>
+          <dd>
+            <span>{contract}</span>
+          </dd>
+        </div>
+      </dl>
+    </>
+  );
+}
+
 // ─── Page component ───────────────────────────────────────────────────────────
 
 export default function DappApprovalPage() {
@@ -599,6 +651,8 @@ export default function DappApprovalPage() {
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [solanaPreview, setSolanaPreview] = useState<SolanaTransactionPreview | null>(null);
+  // undefined while the wallet is still asking what the payment buys.
+  const [tonPurchase, setTonPurchase] = useState<TonPurchase | undefined>(undefined);
   const [riskAccepted, setRiskAccepted] = useState(false);
   // The request was answered with an error, so there is nothing left to approve.
   const [finished, setFinished] = useState(false);
@@ -630,6 +684,15 @@ export default function DappApprovalPage() {
           return;
         }
         setState({ status: "ready", data: pending });
+        if (pending.tonMayBePurchase) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (chrome as any).runtime.sendMessage(
+            { type: "SIMPL_DAPP_TON_PURCHASE", id: approvalId },
+            (res: { ok: boolean; purchase?: TonPurchase } | null) => {
+              setTonPurchase(res?.purchase ?? null);
+            },
+          );
+        }
         if (pending.kind !== "solana_sign") return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (chrome as any).runtime.sendMessage(
@@ -1432,13 +1495,33 @@ export default function DappApprovalPage() {
 
   if (kind === "ton_send" && data.tonTransaction) {
     const { outgoing, actions, risks } = data.tonTransaction;
+    const checkingPurchase = Boolean(data.tonMayBePurchase) && tonPurchase === undefined;
+    const purchase = tonPurchase?.status === "open" ? tonPurchase : null;
+    // The contract would return this payment, so there is nothing to confirm.
+    const purchaseProblem =
+      tonPurchase?.status === "closed"
+        ? t("approval.tonBuyClosed")
+        : tonPurchase?.status === "priceChanged"
+          ? t("approval.tonBuyPriceChanged", { price: tonPurchase.price })
+          : null;
     const canSend =
-      (risks.length === 0 || riskAccepted) && Boolean(password.trim()) && !finished;
+      (risks.length === 0 || riskAccepted) &&
+      Boolean(password.trim()) &&
+      !finished &&
+      !checkingPurchase &&
+      !purchaseProblem;
     return (
       <Shell>
-        <ApprovalHeader title={t("approval.sendTonTx")} onClose={reject} disabled={working} />
+        <ApprovalHeader
+          title={t(purchase ? "approval.tonBuyTitle" : "approval.sendTonTx")}
+          onClose={reject}
+          disabled={working}
+        />
         <ScrollSection>
-          <RequestIntro icon={ArrowUpRight} text={t("approval.tonTxDesc", { domain })} />
+          <RequestIntro
+            icon={ArrowUpRight}
+            text={t(purchase ? "approval.tonBuyDesc" : "approval.tonTxDesc", { domain })}
+          />
 
           <ApprovalCard>
             <dl className="appr-rows appr-rows--amounts">
@@ -1451,12 +1534,21 @@ export default function DappApprovalPage() {
                 </div>
               ))}
             </dl>
-            {actions.map((action, index) => (
-              <TonActionRows key={index} action={action} />
-            ))}
+            {purchase ? (
+              <TonPurchaseRows purchase={purchase} contract={actions[0]!.recipient} />
+            ) : (
+              actions.map((action, index) => <TonActionRows key={index} action={action} />)
+            )}
             <AccountRow address={data.address!} />
             <ChangeRows rows={[{ label: t("common.network"), value: data.network ?? "TON" }]} />
           </ApprovalCard>
+
+          {checkingPurchase ? (
+            <p className="appr-hint" role="status">{t("approval.tonBuyChecking")}</p>
+          ) : null}
+          {purchaseProblem ? (
+            <p className="appr-risk" role="alert">{purchaseProblem}</p>
+          ) : null}
 
           {risks.map((risk) => (
             <p key={risk} className="appr-risk" role="alert">
@@ -1467,7 +1559,7 @@ export default function DappApprovalPage() {
           {actions.some((action) => action.kind !== "transfer") ? (
             <p className="appr-hint">{t("approval.tonCallHint")}</p>
           ) : null}
-          <p className="appr-hint">{t("approval.tonFeeHint")}</p>
+          <p className="appr-hint">{t(purchase ? "approval.tonBuyHint" : "approval.tonFeeHint")}</p>
 
           <div className="appr-form">
             {risks.length > 0 ? (

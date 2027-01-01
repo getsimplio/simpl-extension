@@ -96,6 +96,20 @@ export type TonNftDto = {
 
 export type TonNftsDto = { items?: TonNftDto[]; nextOffset?: number | null };
 
+// What a sale contract sells. "unknown" is anything the gateway can't vouch for.
+export type TonSaleDto = {
+  status?: string;
+  listing?: {
+    address?: string;
+    name?: string;
+    imageUrls?: string[];
+    market?: string;
+    saleContract?: string;
+    priceNano?: string;
+  };
+  collection?: { name?: string };
+};
+
 export type TonSendBocResultDto = {
   ok?: boolean;
   error?: string;
@@ -244,6 +258,15 @@ export const tonApiClient = {
     return requestJson<TonNftsDto>(
       config,
       `/nfts?address=${encodeURIComponent(address)}&offset=${offset}`,
+      "TON_PROVIDER_UNAVAILABLE",
+    );
+  },
+
+  // The NFT offer behind a sale contract (raw address), read fresh from the chain.
+  getSale(config: TonChainConfig, contract: string): Promise<TonSaleDto> {
+    return requestJson<TonSaleDto>(
+      config,
+      `/market/sale?contract=${encodeURIComponent(contract)}`,
       "TON_PROVIDER_UNAVAILABLE",
     );
   },
