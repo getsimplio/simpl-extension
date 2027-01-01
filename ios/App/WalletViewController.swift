@@ -21,7 +21,7 @@ final class WalletViewController: UIViewController, WKNavigationDelegate, WKUIDe
         configuration.allowsInlineMediaPlayback = true
         configuration.dataDetectorTypes = []
 
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView = WKWebView(frame: view.bounds, configuration: configuration)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.isOpaque = false
@@ -43,7 +43,12 @@ final class WalletViewController: UIViewController, WKNavigationDelegate, WKUIDe
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
         ])
-        loadApp()
+    }
+
+    // WebKit holds the first frame back when a page loads in a view without a size.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if webView.url == nil, !webView.isLoading, !webView.bounds.isEmpty { loadApp() }
     }
 
     private func loadApp() {
