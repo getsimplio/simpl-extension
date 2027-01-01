@@ -2978,7 +2978,7 @@ if (selectedAccount && fromToken && toToken) {
                 >
                   {isCustomPercent
                     ? `${selectedPercent}%`
-                    : "✎"}
+                    : "✎\uFE0E"}
                 </button>
               )}
 
@@ -3002,7 +3002,7 @@ if (selectedAccount && fromToken && toToken) {
               disabled={!fromToken || !toToken}
               aria-label={t("swap.switchTokens")}
             >
-              ↕
+              {"↕\uFE0E"}
             </button>
           </div>
 

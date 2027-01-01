@@ -441,8 +441,8 @@ export const en = {
   "security.connectedSites": "Connected sites",
   "security.connectedSitesSub": "Review connected dApps regularly.",
   "security.dangerZone": "Danger Zone",
-  "security.dangerZoneDesc": "These actions can remove wallet data from this browser.",
-  "security.clearWallet": "Clear wallet from browser",
+  "security.dangerZoneDesc": "These actions can remove wallet data from this device.",
+  "security.clearWallet": "Clear wallet from this device",
   "security.clearWalletSub": "Remove local encrypted wallet data from this device.",
   "security.autoLockOptions": "Auto-lock options",
   "security.autoLockDesc": "Choose when simpl locks after inactivity.",
@@ -453,7 +453,7 @@ export const en = {
   "security.clearConfirmLabel": "Clear wallet confirmation",
   "security.clearConfirmTitle": "Clear wallet?",
   "security.clearConfirmBody":
-    "Your wallet, accounts, imported tokens, local activity, and wallet-specific settings will be removed from this browser. Make sure your recovery phrase is safely backed up before continuing.",
+    "Your wallet, accounts, imported tokens, local activity, and wallet-specific settings will be removed from this device. Make sure your recovery phrase is safely backed up before continuing.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Enter a valid TRON address.",
@@ -476,6 +476,9 @@ export const en = {
   "send.assetToSend": "Asset to send",
   "send.error": "Send error",
   "send.recipientAddress": "Recipient address",
+  "send.scanAddress": "Scan QR code",
+  "send.cameraUnavailable":
+    "The camera is unavailable. Allow camera access for simpl in iPhone settings.",
   "send.pasteAddress": "Paste address from clipboard",
   "send.switchCurrency": "Switch amount currency",
   "send.feesEstimatedOffline": "Estimated (offline)",
@@ -760,7 +763,7 @@ export const en = {
   "accounts.removeWatchOnlyBody":
     "This will remove this watch-only address from simpl on this device. You can add it again later.",
   "accounts.removeAccountBody":
-    "This will remove this account from the extension on this device only. Make sure you can restore it before continuing.",
+    "This will remove this account from simpl on this device only. Make sure you can restore it before continuing.",
   "accounts.passwordToRemoveHelp": "Required to remove this account from simpl.",
   "accounts.exportPrivateKey": "Export private key",
   "accounts.exportWarning":

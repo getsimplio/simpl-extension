@@ -12,6 +12,7 @@ import { walletService } from "../../core/wallet/wallet.service";
 import { storageRepository } from "../../core/storage/storage.repository";
 import { applyThemePreference } from "../../core/theme/theme";
 import { SUPPORTED_LOCALES, useTranslation } from "../../i18n";
+import { isNativeApp } from "../../core/platform/native-app";
 import { openFullscreenApp, openSidePanel } from "../surface-actions";
 import { suppressBiometricAutoPromptOnce } from "../biometric-autoprompt";
 
@@ -659,32 +660,34 @@ export function SettingsPage({
 
         <div className="screen-body settings-body">
           <div className="set-grid">
-            {/* APP — launch mode and display preferences. */}
-            <Section label={t("settings.section.app")}>
-              <ActionRow
-                icon={
-                  defaultOpenMode === "sidePanel" ? (
-                    <PanelIcon />
-                  ) : defaultOpenMode === "fullscreen" ? (
-                    <ExpandIcon />
-                  ) : (
-                    <PopupIcon />
-                  )
-                }
-                tone="neutral"
-                title={t("settings.appBehavior")}
-                subtitle={t("settings.appBehaviorSub")}
-                aside={
-                  <>
-                    <span className="set-row__value">
-                      {t(OPEN_MODE_LABEL_KEYS[defaultOpenMode])}
-                    </span>
-                    <Chevron />
-                  </>
-                }
-                onClick={() => setOpeningBehaviorOpen(true)}
-              />
-            </Section>
+            {/* APP — launch mode and display preferences. A phone app opens one way. */}
+            {isNativeApp() ? null : (
+              <Section label={t("settings.section.app")}>
+                <ActionRow
+                  icon={
+                    defaultOpenMode === "sidePanel" ? (
+                      <PanelIcon />
+                    ) : defaultOpenMode === "fullscreen" ? (
+                      <ExpandIcon />
+                    ) : (
+                      <PopupIcon />
+                    )
+                  }
+                  tone="neutral"
+                  title={t("settings.appBehavior")}
+                  subtitle={t("settings.appBehaviorSub")}
+                  aside={
+                    <>
+                      <span className="set-row__value">
+                        {t(OPEN_MODE_LABEL_KEYS[defaultOpenMode])}
+                      </span>
+                      <Chevron />
+                    </>
+                  }
+                  onClick={() => setOpeningBehaviorOpen(true)}
+                />
+              </Section>
+            )}
 
             {/* SECURITY */}
             <Section label={t("settings.section.security")}>

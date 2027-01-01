@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-simple-surface="sidepanel" data-native="ios">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="format-detection" content="telephone=no, date=no, email=no, address=no" />
+    <!-- Same rules as the extension: only bundled scripts run. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src https: blob:; connect-src 'self' https: wss:; base-uri 'none'; form-action 'none'"
+    />
+    <title>simpl</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

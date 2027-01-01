@@ -8,6 +8,7 @@ import { suppressBiometricAutoPromptOnce } from "../biometric-autoprompt";
 import { BiometricUnlockRow } from "../components/BiometricUnlockRow";
 
 import SeedBackupVerificationPage from "./SeedBackupVerificationPage";
+import { isNativeApp } from "../../core/platform/native-app";
 import ConnectedSitesPage from "./ConnectedSitesPage";
 
 type Snapshot = Record<string, unknown>;
@@ -795,19 +796,22 @@ export default function SecurityCenterPage({
               }
             />
 
-            <ActionRow
-              icon={<LinkIcon />}
-              tone="neutral"
-              title={t("security.connectedSites")}
-              subtitle={t("security.connectedSitesSub")}
-              aside={
-                <>
-                  <Pill tone="neutral">{connectedCount}</Pill>
-                  <Chevron />
-                </>
-              }
-              onClick={() => setShowConnectedSites(true)}
-            />
+            {/* Sites can't connect to the iPhone app. */}
+            {isNativeApp() ? null : (
+              <ActionRow
+                icon={<LinkIcon />}
+                tone="neutral"
+                title={t("security.connectedSites")}
+                subtitle={t("security.connectedSitesSub")}
+                aside={
+                  <>
+                    <Pill tone="neutral">{connectedCount}</Pill>
+                    <Chevron />
+                  </>
+                }
+                onClick={() => setShowConnectedSites(true)}
+              />
+            )}
           </Section>
         </div>
 

@@ -1,0 +1,613 @@
+/* The extension's side panel layout on an iPhone: full screen, clear of the camera
+   cutout and the home bar. Loaded after the extension's own styles. */
+
+html[data-native="ios"] {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  -webkit-text-size-adjust: 100%;
+}
+
+html[data-native="ios"] body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html[data-native="ios"] :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html[data-native="ios"] .popup-app-frame {
+  max-width: none !important;
+  padding: var(--safe-top) 0 var(--safe-bottom) !important;
+}
+
+html[data-native="ios"] .popup-app-shell {
+  max-width: none !important;
+}
+
+/* The bar's color continues under the home bar. */
+html[data-native="ios"] .simpl-nav {
+  position: relative;
+}
+
+html[data-native="ios"] .simpl-nav::after {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: var(--safe-bottom);
+  background: var(--bg-card);
+  content: "";
+}
+
+html[data-native="ios"] .simpl-nav__item--settings {
+  display: inline-flex;
+}
+
+html[data-native="ios"] .send-scan-btn {
+  right: 106px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-native="ios"] .input:has(+ .send-scan-btn) {
+  padding-right: 156px !important;
+  text-overflow: ellipsis;
+}
+
+/* Bottom sheets that cover the whole screen. */
+html[data-native="ios"] .swap-settings-modal {
+  padding-bottom: calc(16px + var(--safe-bottom));
+}
+
+/* ── Phone layout ─────────────────────────────────────────────
+   The side panel is dense and made for a cursor. On the phone: 44px touch targets,
+   16px text, labelled tabs, the main button within reach of the thumb. */
+
+html[data-native="ios"] {
+  --bar-h: 56px;
+  --head-h: 52px;
+  --nav-h: 58px;
+  --gutter: 20px;
+  --radius-card: 14px;
+  --radius-control: 12px;
+  --radius-small: 8px;
+}
+
+/* Controls */
+
+html[data-native="ios"] :is(button, a, [role="button"]) {
+  touch-action: manipulation;
+}
+
+html[data-native="ios"] button:not(:disabled):active {
+  opacity: 0.6;
+}
+
+html[data-native="ios"] .btn.lg {
+  height: 52px !important;
+  min-height: 52px !important;
+  font-size: 17px !important;
+}
+
+html[data-native="ios"] .btn:not(.lg) {
+  min-height: 44px !important;
+  font-size: 15px !important;
+}
+
+/* iOS zooms into a focused field with text under 16px. */
+html[data-native="ios"] :is(input, textarea, select) {
+  font-size: 17px !important;
+}
+
+html[data-native="ios"] .input.lg:not(textarea) {
+  height: 52px !important;
+  min-height: 52px !important;
+}
+
+html[data-native="ios"] .bar-top .icbtn {
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+}
+
+html[data-native="ios"] .bar-top > .icbtn:first-child > span {
+  font-size: 34px !important;
+  font-weight: 300;
+}
+
+html[data-native="ios"] .bar-top > .icbtn:first-child svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+/* Headers: no band, just the page. */
+
+html[data-native="ios"] .bar-top {
+  border-bottom-color: transparent !important;
+  background-color: transparent !important;
+}
+
+html[data-native="ios"] .bar-top > div,
+html[data-native="ios"] .bar-top .acct-title,
+html[data-native="ios"] .bar-top .awatch-header-title,
+html[data-native="ios"] .swap-page-title__name {
+  font-size: 17px !important;
+}
+
+/* The tabs of the main bar are top-level screens: a large title, no way back. */
+
+html[data-native="ios"]
+  .ext-popup:is([data-screen-label="08 Settings"], [data-screen-label="09 Activity"], [data-screen-label="Swap"], [data-screen-label^="Swap –"]):has(~ .simpl-nav)
+  > .bar-top {
+  flex-basis: 60px !important;
+  height: 60px !important;
+  max-height: 60px !important;
+  padding: 0 calc(var(--gutter) - 8px) 0 var(--gutter) !important;
+}
+
+html[data-native="ios"]
+  .ext-popup:is([data-screen-label="08 Settings"], [data-screen-label="09 Activity"], [data-screen-label="Swap"], [data-screen-label^="Swap –"]):has(~ .simpl-nav)
+  > .bar-top
+  > .icbtn:first-child {
+  display: none !important;
+}
+
+html[data-native="ios"]
+  .ext-popup:is([data-screen-label="08 Settings"], [data-screen-label="09 Activity"]):has(~ .simpl-nav)
+  > .bar-top
+  > div:nth-child(2),
+html[data-native="ios"] .ext-popup[data-screen-label^="Swap"]:has(~ .simpl-nav) .swap-page-title__name {
+  font-size: 28px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  line-height: 32px !important;
+}
+
+/* Tab bar */
+
+html[data-native="ios"] .simpl-nav__item {
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+}
+
+html[data-native="ios"] .simpl-nav__item svg {
+  width: 25px;
+  height: 25px;
+}
+
+html[data-native="ios"] .simpl-nav__label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-native="ios"] .simpl-nav__item[aria-current="page"]::before {
+  content: none;
+}
+
+html[data-native="ios"] .simpl-nav__item[aria-current="page"] svg {
+  color: var(--accent);
+}
+
+/* The keyboard already takes half of the screen. */
+html[data-native="ios"] .popup-app-frame:has(:is(input, textarea):focus) > .simpl-nav {
+  display: none;
+}
+
+/* Home */
+
+html[data-native="ios"] [data-screen-label="03 Home"] > .bar-top > :is(.simpl-logo, .icbtn) {
+  display: none !important;
+}
+
+html[data-native="ios"] [data-screen-label="03 Home"] > .bar-top {
+  justify-content: space-between !important;
+}
+
+html[data-native="ios"] :is(.acct-chip, .net-chip) {
+  gap: 8px !important;
+  height: 40px !important;
+  max-width: 48% !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: var(--bg-chip) !important;
+  font-size: 15px !important;
+}
+
+html[data-native="ios"] .home-body .balance-block {
+  justify-items: center;
+  gap: 8px;
+  padding: 20px var(--gutter) 24px !important;
+  background: transparent;
+}
+
+html[data-native="ios"] .home-body .balance-block .lbl {
+  order: 3;
+  justify-content: center;
+}
+
+html[data-native="ios"] .home-body .balance-block .lbl > span:not(.watch-only-badge) {
+  display: none;
+}
+
+html[data-native="ios"] .home-address {
+  height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 18px;
+  background: var(--bg-chip);
+  font-size: 14px;
+}
+
+html[data-native="ios"] .home-total__value {
+  font-size: 46px;
+  line-height: 54px;
+}
+
+html[data-native="ios"] .home-total__value--long {
+  font-size: 32px;
+}
+
+html[data-native="ios"] .home-delta {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+html[data-native="ios"] .actions {
+  gap: 10px !important;
+  overflow: visible;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+html[data-native="ios"] .home-body > .actions {
+  padding: 0 var(--gutter) 24px !important;
+  border: 0;
+}
+
+html[data-native="ios"] .actions .action {
+  gap: 6px !important;
+  height: 76px !important;
+  min-height: 76px !important;
+  max-height: 76px !important;
+  border-radius: 16px !important;
+  background-color: var(--bg-chip) !important;
+}
+
+html[data-native="ios"] .actions .action__icon,
+html[data-native="ios"] .actions .action__icon svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+html[data-native="ios"] .actions .action .a-lbl {
+  font-size: 14px !important;
+  line-height: 18px !important;
+}
+
+html[data-native="ios"] .home-tabs {
+  height: 48px;
+  border-top: 0;
+}
+
+html[data-native="ios"] .home-tab {
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+html[data-native="ios"] .home-tab:first-child {
+  margin-left: 8px;
+}
+
+html[data-native="ios"] .home-tab[aria-selected="true"]::after {
+  right: 12px;
+  left: 12px;
+}
+
+html[data-native="ios"] .home-add-token {
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  font-size: 14px;
+}
+
+html[data-native="ios"] .home-cols {
+  display: none !important;
+}
+
+/* Lists */
+
+html[data-native="ios"] .row {
+  grid-template-columns: 40px minmax(0, 1fr) auto !important;
+  gap: 2px 12px !important;
+  min-height: 68px !important;
+  padding: 10px var(--gutter) !important;
+  border-bottom: 0 !important;
+}
+
+html[data-native="ios"] .row .body .nm {
+  font-size: 17px !important;
+  line-height: 22px !important;
+}
+
+html[data-native="ios"] .row .num .v {
+  font-size: 16px !important;
+  line-height: 22px !important;
+}
+
+html[data-native="ios"] :is(.row .body .sub, .row .num .q) {
+  font-size: 14px !important;
+  line-height: 18px !important;
+}
+
+/* An asset in two lines: name and value, then price with its change and amount. */
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row {
+  grid-template-columns: 40px minmax(0, 1fr) auto !important;
+  gap: 2px 12px !important;
+  align-content: center;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row > :first-child {
+  grid-row: 1 / 3;
+  width: 40px !important;
+  height: 40px !important;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row .body {
+  display: contents !important;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row .nm {
+  grid-area: 1 / 2;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row .sub {
+  grid-area: 2 / 3;
+  text-align: right;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row .num--price {
+  display: flex !important;
+  grid-area: 2 / 2;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  text-align: left;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row .num--price .v {
+  font-size: 14px !important;
+  line-height: 18px !important;
+}
+
+html[data-native="ios"] .home-body [aria-labelledby="home-tab-assets"] .row .num--value {
+  grid-area: 1 / 3;
+}
+
+html[data-native="ios"] .home-backup {
+  margin: 0 var(--gutter) 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-card);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+html[data-native="ios"] .home-empty {
+  font-size: 15px;
+  line-height: 21px;
+}
+
+/* Settings */
+
+html[data-native="ios"]
+  :is(.set-section__label, .select-network-group__label, .acct-section-label, .activity-date-label) {
+  min-height: 40px;
+  padding-top: 12px !important;
+  border-bottom: 0;
+  background: transparent;
+  font-size: 13px !important;
+}
+
+html[data-native="ios"] .set-row {
+  min-height: 64px !important;
+  padding: 10px var(--gutter) !important;
+  border: 0 !important;
+}
+
+html[data-native="ios"] .set-row__title {
+  font-size: 17px !important;
+  line-height: 22px !important;
+}
+
+html[data-native="ios"] .set-row__sub {
+  font-size: 14px !important;
+  line-height: 18px !important;
+}
+
+html[data-native="ios"] .set-row__icon svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+/* Send: the form scrolls, the main button stays above the keyboard. */
+
+html[data-native="ios"] .send-page[data-screen-label="09 Send"] > .screen-body:has(.send-submit) {
+  display: flex !important;
+  flex-direction: column;
+}
+
+html[data-native="ios"] .send-page > .screen-body > form:has(.send-submit) {
+  display: flex !important;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* The card below it already names the asset and its balance. */
+html[data-native="ios"] .send-page[data-screen-label="09 Send"] > .screen-body > .send-hero {
+  display: none !important;
+}
+
+html[data-native="ios"] .send-page .send-submit {
+  position: sticky;
+  flex: 0 0 auto;
+  margin-top: auto !important;
+  z-index: 2;
+  bottom: 0;
+  box-shadow: 0 0 0 12px var(--bg-canvas);
+}
+
+html[data-native="ios"] .send-meta-row {
+  min-height: 44px;
+  font-size: 15px !important;
+}
+
+html[data-native="ios"] :is(.send-meta-label, .send-meta-value) {
+  font-size: 15px !important;
+}
+
+/* One width in every language, so the scan button keeps its place beside it. */
+html[data-native="ios"] .send-paste-btn:not(.send-scan-btn) {
+  width: 92px;
+  padding: 0 4px !important;
+  text-align: center;
+}
+
+html[data-native="ios"] .send-paste-btn {
+  min-height: 36px;
+  font-size: 14px !important;
+}
+
+html[data-native="ios"] :is(.notice, .receive-page .receive-notice) {
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+
+/* Swap */
+
+html[data-native="ios"] .swap-amount-input {
+  font-size: 38px !important;
+}
+
+html[data-native="ios"] .swap-token-pill {
+  height: 44px !important;
+  border-radius: 22px !important;
+  font-size: 16px !important;
+}
+
+html[data-native="ios"] .swap-from-chips {
+  gap: 8px !important;
+}
+
+html[data-native="ios"] .swap-from-chips > button {
+  flex: 1 1 0;
+  min-height: 36px;
+  border-radius: 18px !important;
+  background: var(--bg-chip) !important;
+  font-size: 14px !important;
+}
+
+html[data-native="ios"] .swap-switch-btn {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 22px !important;
+}
+
+html[data-native="ios"] .swap-switch-btn,
+html[data-native="ios"] .swap-token-pill__chevron {
+  font-size: 20px !important;
+  line-height: 1 !important;
+}
+
+html[data-native="ios"] .swap-page > .screen-body {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+html[data-native="ios"] .swap-page .swap-review-cta {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin-top: auto !important;
+  padding-top: 16px;
+  background: linear-gradient(transparent, var(--bg-canvas) 16px);
+}
+
+/* The card around the amount already shows the focus. */
+html[data-native="ios"] .swap-amount-input:focus-visible {
+  outline: none !important;
+}
+
+/* Small things */
+
+html[data-native="ios"] .set-head-chips .net-chip {
+  flex: 0 0 44px !important;
+  justify-content: center;
+  width: 44px !important;
+  max-width: none !important;
+  padding: 0 !important;
+}
+
+html[data-native="ios"] .set-head-chips .net-chip-label {
+  overflow: visible !important;
+  max-width: none !important;
+}
+
+/* The large title already says it. */
+html[data-native="ios"] .activity-intro {
+  display: none;
+}
+
+html[data-native="ios"] :is(.activity-empty-title, .acct-row-name-text, .acct-add-discover__title) {
+  font-size: 17px !important;
+}
+
+html[data-native="ios"] :is(.activity-empty-text, .acct-addr-text, .acct-row-sub, .acct-add-discover__sub) {
+  font-size: 14px !important;
+  line-height: 19px !important;
+}
+
+html[data-native="ios"] .acct-addr-row {
+  min-height: 40px !important;
+}
+
+html[data-native="ios"] .acct-addr-btn {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+html[data-native="ios"] .acct-addr-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+html[data-native="ios"] .set-danger {
+  margin-right: var(--gutter) !important;
+  margin-left: var(--gutter) !important;
+}
+
+html[data-native="ios"] :is(.set-row__title, .acct-add-discover__sub) {
+  overflow: visible !important;
+  white-space: normal !important;
+}
+
+/* The warning icon needs no plate of its own on the notice. */
+html[data-native="ios"] .send-page section > .tok[style*="0.48"] {
+  background: transparent !important;
+}

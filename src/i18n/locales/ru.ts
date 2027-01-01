@@ -435,8 +435,8 @@ export const ru: TranslationDictionary = {
   "security.connectedSites": "Подключённые сайты",
   "security.connectedSitesSub": "Регулярно проверяйте подключённые dApp.",
   "security.dangerZone": "Опасная зона",
-  "security.dangerZoneDesc": "Эти действия могут удалить данные кошелька из этого браузера.",
-  "security.clearWallet": "Удалить кошелёк из браузера",
+  "security.dangerZoneDesc": "Эти действия могут удалить данные кошелька с этого устройства.",
+  "security.clearWallet": "Удалить кошелёк с устройства",
   "security.clearWalletSub": "Удалить локальные зашифрованные данные кошелька с этого устройства.",
   "security.autoLockOptions": "Варианты автоблокировки",
   "security.autoLockDesc": "Выберите, когда simpl блокируется после простоя.",
@@ -447,7 +447,7 @@ export const ru: TranslationDictionary = {
   "security.clearConfirmLabel": "Подтверждение удаления кошелька",
   "security.clearConfirmTitle": "Удалить кошелёк?",
   "security.clearConfirmBody":
-    "Ваш кошелёк, аккаунты, импортированные токены, локальная активность и настройки кошелька будут удалены из этого браузера. Перед продолжением убедитесь, что у вас есть надёжная резервная копия фразы восстановления.",
+    "Ваш кошелёк, аккаунты, импортированные токены, локальная активность и настройки кошелька будут удалены с этого устройства. Перед продолжением убедитесь, что у вас есть надёжная резервная копия фразы восстановления.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Введите корректный адрес TRON.",
@@ -470,6 +470,9 @@ export const ru: TranslationDictionary = {
   "send.assetToSend": "Актив для отправки",
   "send.error": "Ошибка отправки",
   "send.recipientAddress": "Адрес получателя",
+  "send.scanAddress": "Сканировать QR-код",
+  "send.cameraUnavailable":
+    "Камера недоступна. Разрешите simpl доступ к камере в настройках iPhone.",
   "send.pasteAddress": "Вставить адрес из буфера обмена",
   "send.switchCurrency": "Сменить валюту суммы",
   "send.feesEstimatedOffline": "Оценка (офлайн)",
@@ -751,7 +754,7 @@ export const ru: TranslationDictionary = {
   "accounts.removeWatchOnlyBody":
     "Этот адрес только для наблюдения будет удалён из simpl на этом устройстве. Позже вы сможете добавить его снова.",
   "accounts.removeAccountBody":
-    "Этот аккаунт будет удалён из расширения только на этом устройстве. Перед продолжением убедитесь, что сможете его восстановить.",
+    "Этот аккаунт будет удалён из simpl только на этом устройстве. Перед продолжением убедитесь, что сможете его восстановить.",
   "accounts.passwordToRemoveHelp": "Требуется для удаления этого аккаунта из simpl.",
   "accounts.exportPrivateKey": "Экспортировать приватный ключ",
   "accounts.exportWarning":

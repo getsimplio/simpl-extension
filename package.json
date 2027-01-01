@@ -47,6 +47,9 @@
     "build:prod": "npm run build",
     "package:cws": "npm run zip:cws",
     "preview": "vite preview",
+    "ios:typecheck": "tsc --noEmit -p ios/web/tsconfig.json",
+    "ios:test": "tsx --test ios/web/test/*.test.ts",
+    "ios:build": "npm run ios:typecheck && vite build --config ios/web/vite.config.ts",
     "zip:cws": "npm run build && rm -f simpl-cws.zip && cd dist && zip -rqX ../simpl-cws.zip . -x '.DS_Store' '*/.DS_Store' '*.map' && cd .. && echo 'Packaged dist/ -> simpl-cws.zip'"
   },
   "keywords": [

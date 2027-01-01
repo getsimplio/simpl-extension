@@ -1,6 +1,8 @@
 // src/popup/routes/SendPage.tsx
 
 import { useEffect, useState } from "react";
+import { ScanLine } from "lucide-react";
+import { isNativeApp, scanQrAddress } from "../../core/platform/native-app";
 import { useAutoLockHold } from "../hooks/useAutoLock";
 import { isAddress, keccak256 } from "ethers";
 import { useTranslation } from "../../i18n";
@@ -1094,6 +1096,18 @@ export function SendPage({
     }
   }
 
+  async function handleScanAddress() {
+    try {
+      const address = await scanQrAddress();
+      if (address === null) return;
+      setToAddress(address);
+      setToAddressTouched(true);
+      setError(null);
+    } catch {
+      setError(t("send.cameraUnavailable"));
+    }
+  }
+
   function submitForm() {
     setError(null);
     setToAddressTouched(true);
@@ -1452,8 +1466,18 @@ export function SendPage({
                   onBlur={() => {
                     if (toAddress.length > 0) setToAddressTouched(true);
                   }}
-                  style={{ paddingRight: 72, width: "100%" }}
+                  style={{ paddingRight: isNativeApp() ? 124 : 72, width: "100%" }}
                 />
+                {isNativeApp() ? (
+                  <button
+                    type="button"
+                    className="send-paste-btn send-scan-btn"
+                    onClick={() => void handleScanAddress()}
+                    aria-label={t("send.scanAddress")}
+                  >
+                    <ScanLine size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="send-paste-btn"

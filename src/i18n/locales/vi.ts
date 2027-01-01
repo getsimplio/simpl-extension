@@ -432,8 +432,8 @@ export const vi: TranslationDictionary = {
   "security.connectedSites": "Trang web đã kết nối",
   "security.connectedSitesSub": "Thường xuyên xem lại các dApp đã kết nối.",
   "security.dangerZone": "Vùng nguy hiểm",
-  "security.dangerZoneDesc": "Các hành động này có thể xóa dữ liệu ví khỏi trình duyệt này.",
-  "security.clearWallet": "Xóa ví khỏi trình duyệt",
+  "security.dangerZoneDesc": "Các hành động này có thể xóa dữ liệu ví khỏi thiết bị này.",
+  "security.clearWallet": "Xóa ví khỏi thiết bị",
   "security.clearWalletSub": "Xóa dữ liệu ví đã mã hóa cục bộ khỏi thiết bị này.",
   "security.autoLockOptions": "Tùy chọn tự động khóa",
   "security.autoLockDesc": "Chọn thời điểm simpl khóa sau khi không hoạt động.",
@@ -444,7 +444,7 @@ export const vi: TranslationDictionary = {
   "security.clearConfirmLabel": "Xác nhận xóa ví",
   "security.clearConfirmTitle": "Xóa ví?",
   "security.clearConfirmBody":
-    "Ví, tài khoản, token đã nhập, hoạt động cục bộ và cài đặt riêng của ví sẽ bị xóa khỏi trình duyệt này. Hãy chắc chắn rằng cụm từ khôi phục của bạn đã được sao lưu an toàn trước khi tiếp tục.",
+    "Ví, tài khoản, token đã nhập, hoạt động cục bộ và cài đặt riêng của ví sẽ bị xóa khỏi thiết bị này. Hãy chắc chắn rằng cụm từ khôi phục của bạn đã được sao lưu an toàn trước khi tiếp tục.",
 
   // ── Send (additions) ─────────────────────────────────────────────────────
   "send.invalidTronAddress": "Nhập địa chỉ TRON hợp lệ.",
@@ -467,6 +467,9 @@ export const vi: TranslationDictionary = {
   "send.assetToSend": "Tài sản cần gửi",
   "send.error": "Lỗi gửi",
   "send.recipientAddress": "Địa chỉ người nhận",
+  "send.scanAddress": "Quét mã QR",
+  "send.cameraUnavailable":
+    "Không dùng được camera. Hãy cho phép simpl truy cập camera trong cài đặt iPhone.",
   "send.pasteAddress": "Dán địa chỉ từ bộ nhớ tạm",
   "send.switchCurrency": "Đổi đơn vị tiền tệ",
   "send.feesEstimatedOffline": "Ước tính (ngoại tuyến)",
@@ -749,7 +752,7 @@ export const vi: TranslationDictionary = {
   "accounts.removeWatchOnlyBody":
     "Thao tác này sẽ xóa địa chỉ chỉ xem này khỏi simpl trên thiết bị này. Bạn có thể thêm lại sau.",
   "accounts.removeAccountBody":
-    "Thao tác này sẽ xóa tài khoản này khỏi tiện ích chỉ trên thiết bị này. Hãy chắc chắn bạn có thể khôi phục nó trước khi tiếp tục.",
+    "Thao tác này sẽ xóa tài khoản này khỏi simpl chỉ trên thiết bị này. Hãy chắc chắn bạn có thể khôi phục nó trước khi tiếp tục.",
   "accounts.passwordToRemoveHelp": "Bắt buộc để xóa tài khoản này khỏi simpl.",
   "accounts.exportPrivateKey": "Xuất khóa riêng tư",
   "accounts.exportWarning":

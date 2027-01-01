@@ -1,7 +1,9 @@
 // Main navigation: four destinations. In the popup it is a sticky icon-only bar,
 // so labels live in aria-label/title. In a wide full-page tab fullscreen.css turns
-// it into a sidebar with visible labels, and Settings joins as a fifth item.
+// it into a sidebar with visible labels, and Settings joins as a fifth item. In the
+// iPhone app sites can't connect, so Settings takes the place of Connected sites.
 import { Activity, ArrowLeftRight, LayoutGrid, SlidersHorizontal, Wallet } from "lucide-react";
+import { isNativeApp } from "../../core/platform/native-app";
 import { useTranslation } from "../../i18n";
 
 export type BottomNavTab = "wallet" | "swap" | "activity" | "apps";
@@ -22,12 +24,13 @@ export function BottomNav({
   onSettings,
 }: BottomNavProps) {
   const { t } = useTranslation();
-  const items = [
+  const allItems = [
     { tab: "wallet", Icon: Wallet, label: t("nav.wallet") },
     { tab: "swap", Icon: ArrowLeftRight, label: t("home.swap") },
     { tab: "activity", Icon: Activity, label: t("activity.title") },
     { tab: "apps", Icon: LayoutGrid, label: t("connectedSites.title") },
   ] as const;
+  const items = isNativeApp() ? allItems.filter(({ tab }) => tab !== "apps") : allItems;
 
   return (
     <nav className="simpl-nav" aria-label={t("nav.main")}>

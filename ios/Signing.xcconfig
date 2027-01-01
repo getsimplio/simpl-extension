@@ -1,0 +1,6 @@
+// The identifier of test builds. "io.getsimpl.wallet" stays free for the App Store:
+// an identifier registered with a free Apple ID can't be moved to a company account.
+SIMPL_BUNDLE_ID = io.getsimpl.wallet.dev
+
+// Your own team and identifier, kept out of git (see README.md).
+#include? "Signing.local.xcconfig"
